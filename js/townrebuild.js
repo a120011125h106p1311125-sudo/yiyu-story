@@ -158,6 +158,7 @@ var signCache={};
 function signTex(text,sub){
  if(signCache[text])return signCache[text];
  var c=document.createElement('canvas');c.width=512;c.height=128;var g=c.getContext('2d');
+ g.setTransform(1,0,0,1,0,0); // v70.65 canvas 恆正向繪字，不鏡像
  g.fillStyle='rgba(10,22,40,0.88)';g.beginPath();g.roundRect(6,14,500,100,22);g.fill();
  g.strokeStyle='rgba(125,220,255,0.95)';g.lineWidth=5;g.stroke();
  g.fillStyle='#eaf7ff';g.textAlign='center';
@@ -208,8 +209,24 @@ function ensureGuards(R){
     transparent:true,depthWrite:false,depthTest:false,opacity:0.94}));
    sign.userData.__gateGuard=1;sign.userData.__gateGuardSign=gi;sign.frustumCulled=false;R.ZONE.group.add(sign);
   }
+  /* v70.65 守衛名牌鏡像反字修復：名牌建立時 scale.x 為正、canvas
+     無鏡像，但未鎖正值——朝向翻面類寫入一旦把 scale.x 寫成負值，
+     文字即左右鏡像，ensureGuards 800ms 守正一次救不回期間畫面。
+     比照 npcart lockPlate 鎖定名牌 scale.x 只接受正值（本體 sprite
+     不鎖、朝向不變），貼圖 repeat/offset/rotation 一併守正。 */
+  if(!sign.userData.__signTextLock){
+   var signCur=Math.abs(sign.scale.x)||1.9;
+   try{Object.defineProperty(sign.scale,'x',{configurable:true,enumerable:true,
+    get:function(){return signCur;},
+    set:function(v){signCur=Math.abs(v)||1.9;}});
+    sign.userData.__signTextLock=1;}catch(e){}
+  }
   sign.center.set(0.5,0);sign.renderOrder=42;sign.visible=true;
   sign.scale.set(1.9,0.475,1);sign.position.set(gx,2.32,-18.4);
+  if(sign.material){sign.material.rotation=0;
+   var signMap=sign.material.map;
+   if(signMap){signMap.repeat.set(1,1);signMap.offset.set(0,0);
+    signMap.wrapS=signMap.wrapT=THREE.ClampToEdgeWrapping;}}
  });
  for(var i=2;i<guards.length;i++)disposeObj(guards[i]);
 }

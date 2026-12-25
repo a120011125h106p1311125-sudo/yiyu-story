@@ -27,7 +27,7 @@
 
   const STEPS = [
     { t: '冒險開始', d: '用 <b>WASD／方向鍵</b> 移動，按住 <b>Shift</b> 加速。', b: '開始冒險', act: () => go(1) },
-    { t: '接受第一個委託', d: '到普隆德拉中央的 <b>委託板</b>，接下「草原的綠色訪客」。', b: '打開委託板', act: () => { if (window.__QUEST__) window.__QUEST__.open(); } },
+    { t: '接受第一個委託', d: '到普隆德拉中央的 <b>委託板</b>，接下「草原的綠色訪客」。你在南門：<b>往北</b>進普隆德拉中央接委託，接完再回南門草原打怪。（v70.69 前置教學怪由 tutorial.js 接管：南門先擊退 3 隻綠芽史萊姆再進此步）', b: '打開委託板', act: () => { if (window.__QUEST__) window.__QUEST__.open(); } },
     { t: '接下委託', d: '在委託板選擇 <b>接受並前往</b>，系統會自動帶你到南門草原。', b: '', act: null },
     { t: '擊退綠芽史萊姆', d: '在南門草原擊退 <b>10 隻</b> 綠芽史萊姆。', b: '前往目標', act: () => { const q = q1(); if (q && window.__QUEST__) { window.__QUEST__.goQuest(q); window.__QUEST__.close(); } } },
     { t: '回報委託', d: '回到普隆德拉 <b>委託板</b>，領取經驗、金幣與獎勵。', b: '回委託板', act: () => { const q = q1(); if (q && window.__QUEST__) { window.__QUEST__.goQuest(q); window.__QUEST__.close(); } } },

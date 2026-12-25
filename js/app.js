@@ -25757,7 +25757,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
         '</div>' +
         '<div class="lb-hero"><span class="lb-hero-ring"></span><img alt="" src="assets/embedded/b8ce6a5bc307fbef3b3a7f7fd351d3bce1a5510e.png"></div>' +
         '<div class="lb-login">' +
-          '<div class="lb-login-bar">RO 2.5D ONLINE<em>v18</em></div>' +
+          '<div class="lb-login-bar">RO 2.5D ONLINE<em>v70.59</em></div>' +
           '<div class="lb-login-body">' +
             '<button class="lb-btn primary" id="lbStart">開始冒險<i class="en">Start Game</i></button>' +
             '<button class="lb-btn" id="lbImport">匯入存檔</button>' +

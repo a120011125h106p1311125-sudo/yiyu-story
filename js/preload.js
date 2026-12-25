@@ -54,15 +54,18 @@
 
   var cur = currentJob();
   // v70.47 南門怪物 idle/walk 先載（露芽蟲等本體必須出現，不要程序fallback）
+  // v70.59 URL 與 visfix/mobart 登記(?v=722)對齊吃同一快取,
+  // 舊 ?v=747 預載了另一份、進場仍冷載=既有存檔只剩名牌
   ['poring','mush','dewbug','mossling','worm'].forEach(function(k){
-    load('assets/mob/'+k+'/idle0.webp?v=747', true);
-    load('assets/mob/'+k+'/walk0.webp?v=747', false);
+    load('assets/mob/'+k+'/idle0.webp?v=722', true);
+    load('assets/mob/'+k+'/idle1.webp?v=722', false);
+    load('assets/mob/'+k+'/walk0.webp?v=722', false);
   });
-  // v70.58 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
+  // v70.59 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
   // 進場後才載）；與 index preload 同 URL 吃同一快取
-  load('assets/map/south_full.webp?v=758', true);
-  load('assets/map/prontera_center_full.webp?v=758', true);
-  load('assets/char/npc/guard2.webp?v=758', true);
+  load('assets/map/south_full.webp?v=759', true);
+  load('assets/map/prontera_center_full.webp?v=759', true);
+  load('assets/char/npc/guard2.webp?v=759', true);
   // 1) 目前職業立刻高優先預載（進遊戲前通常已載完）
   load('assets/char/' + cur + '_sheet.webp' + suffix(cur), true);
   // 2) 其餘職業閒置逐張預載
@@ -77,5 +80,5 @@
   }
   setTimeout(idleNext, 20000); // v70.47 其他職業延遲20s，不搶南門怪物/地圖載入
 
-  window.__PRELOAD__ = { version: '70.58', currentJob: cur, done: done };
+  window.__PRELOAD__ = { version: '70.59', currentJob: cur, done: done };
 })();

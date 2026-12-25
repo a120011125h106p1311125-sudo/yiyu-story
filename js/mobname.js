@@ -52,7 +52,7 @@
     return el;
   }
 
-  // v70.58 名牌群聚去重疊：舊版每隻獨立定位，怪群圍玩家時名牌
+  // v70.59 名牌群聚去重疊：舊版每隻獨立定位，怪群圍玩家時名牌
   // 全疊同一列互相遮蓋。改收集後迭代：矩形重疊(寬以 offsetWidth、
   // 高16px)時把較高者上移一列(17px)，最多上移3列；只上移不下移，
   // 保證名牌底永遠在本體內容頂上方、不落入身體。
@@ -66,7 +66,7 @@
       var cols = [0, 1, -1, 2, -2];
       var done = false;
       for (var ci = 0; ci < cols.length && !done; ci++) {
-        for (var row = 0; row <= 3 && !done; row++) {
+        for (var row = 0; row <= 5 && !done; row++) { // v70.59 群聚名牌最多上移5列
           var cx = baseX + cols[ci] * (t.w + 10);
           var cy = t.baseY - row * 17;
           var hit = placed.some(function (o) {
@@ -75,7 +75,7 @@
           if (!hit) { t.x = cx; t.y = cy; done = true; }
         }
       }
-      if (!done) { t.y = t.baseY - 51; }
+      if (!done) { t.y = t.baseY - 85; }
       placed.push(t);
     });
     return list;
@@ -89,7 +89,7 @@
     var hideAll = window.__LOBBY_ON__ || (wmap && wmap.classList.contains('on'));
     var player = R.player;
     var alive = new Set();
-    var placed = []; // v70.58 群聚名牌去重疊收集區
+    var placed = []; // v70.59 群聚名牌去重疊收集區
     R.G.monsters.forEach(function (m) {
       if (!m || !m.pos) return;
       alive.add(m);
@@ -153,7 +153,7 @@
         return;
       }
       var tagX = s.x + (geo.cx - 0.5) * bw * pxPerUnit;
-      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 24; // v70.58 名牌底=內容頂上方24px，下方留血條位（血條底=頂上方6px、高5px）且不落入本體
+      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 24; // v70.59 名牌底=內容頂上方24px，下方留血條位（血條底=頂上方6px、高5px）且不落入本體
       if (tagX < -60 || tagX > window.innerWidth + 60 || tagY < 10 || tagY > window.innerHeight + 40) {
         if (el.style.display !== 'none') el.style.display = 'none';
         return;
@@ -180,5 +180,5 @@
     tick._prev = alive;
   }
   requestAnimationFrame(tick);
-  window.__MOBNAME__ = { version: '70.58', deoverlap: deoverlap };
+  window.__MOBNAME__ = { version: '70.59', deoverlap: deoverlap };
 })();

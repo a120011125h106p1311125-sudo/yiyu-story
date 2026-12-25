@@ -140,47 +140,75 @@
         Math.abs(m.pos.x - p.pos.x) < 30 && Math.abs(m.pos.z - p.pos.z) < 30;
     });
     if (!mons.length) return 0;
-    var rad = function (m) { return Math.max(0.95, Math.min(1.18, (m.size || 2) * 0.44)); }; // v70.58 半徑對齊縮小後sprite內容寬+螢幕縱向重疊，兩怪中心距約2.1
+    var rad = function (m) { return Math.max(1.06, Math.min(1.30, (m.size || 2) * 0.50)); }; // v70.59 半徑加大:舊0.95~1.18中心距~2.1但sprite高1.95經俯角投影縱向仍疊,改橢圓度量(見下)
     var petSp = window.__PET__ && window.__PET__.on &&
       window.__PET__.sprite && window.__PET__.sprite();
-    var anchors = [[p.pos.x, p.pos.z, 0.78]];
-    if (petSp && petSp.visible) anchors.push([petSp.position.x, petSp.position.z, 0.70]);
+    var anchors = [[p.pos.x, p.pos.z, 0.86]];
+    if (petSp && petSp.visible) anchors.push([petSp.position.x, petSp.position.z, 0.80]);
     if (R.ZONE.id === 'prt_fild08') {
-      anchors.push([-4.2, -18.4, 0.70]); anchors.push([4.2, -18.4, 0.70]); // v70.58 守衛新站位
+      anchors.push([-4.2, -18.4, 0.80]); anchors.push([4.2, -18.4, 0.80]); // v70.59 守衛站位
     }
     var moved = 0;
-    for (var pass = 0; pass < 3; pass++) { // v70.58 三趟收斂群聚
+    // v70.59 分離實機仍疊根因:舊版歐氏中心距2.1只夠橫向,sprite高1.95
+    // 在俯角投影下前後(z)相距2.1仍大面積重疊,且追擊怪全朝玩家同點
+    // 收斂、切向無力分開。改:橢圓度量 d=hypot(dx,dz*0.60)(z向需更大
+    // 實際間距才算分開)+四趟全修正+仇恨怪環繞切向推力(依序號分配
+    // 環繞角,怪群圍成環而非疊同一點)。邏輯座標 m.pos 直接修正,
+    // sprite 同步在下方;攻擊判定 range+0.85>=2.35,環半徑2.2不影響出手。
+    var ZS = 0.60;
+    var aggroNear = mons.filter(function (m) {
+      return m.aggro && Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z) < 5.5;
+    });
+    for (var pass = 0; pass < 4; pass++) {
       mons.forEach(function (m, i) {
         anchors.forEach(function (c) {
           var dx = m.pos.x - c[0], dz = m.pos.z - c[1];
-          var d = Math.hypot(dx, dz), minD = rad(m) + c[2];
+          var d = Math.hypot(dx, dz * ZS), minD = rad(m) + c[2];
           if (d >= minD) return;
-          if (d < 0.001) { var a = i * 2.39996; dx = Math.cos(a); dz = Math.sin(a); d = 1; }
-          var step = Math.min(minD - d, 0.22);
-          m.pos.x += (dx / d) * step; m.pos.z += (dz / d) * step; moved++;
+          if (d < 0.001) { var a = i * 2.39996; dx = Math.cos(a); dz = Math.sin(a) / ZS; d = 1; }
+          var step = Math.min(minD - d, 0.30);
+          m.pos.x += (dx / d) * step; m.pos.z += (dz * ZS / d) * step / ZS; moved++;
         });
         for (var j = i + 1; j < mons.length; j++) {
           var n = mons[j];
           var dx2 = n.pos.x - m.pos.x, dz2 = n.pos.z - m.pos.z;
-          var d2 = Math.hypot(dx2, dz2), minD2 = rad(m) + rad(n);
+          var d2 = Math.hypot(dx2, dz2 * ZS), minD2 = rad(m) + rad(n);
           if (d2 >= minD2) continue;
           if (d2 < 0.001) {
             var a2 = (i * 7 + j) * 2.39996;
-            dx2 = Math.cos(a2); dz2 = Math.sin(a2); d2 = 1;
+            dx2 = Math.cos(a2); dz2 = Math.sin(a2) / ZS; d2 = 1;
           }
-          var push = Math.min((minD2 - d2) / 2, 0.22);
-          var ux = dx2 / d2, uz = dz2 / d2;
+          var push = Math.min((minD2 - d2) / 2, 0.30);
+          var ux = dx2 / d2, uz = dz2 * ZS / d2 / ZS;
           m.pos.x -= ux * push; m.pos.z -= uz * push;
           n.pos.x += ux * push; n.pos.z += uz * push; moved++;
         }
       });
-    }
-    // 城門安全區：玩家進門洞範圍怪不追進來圍殺（守衛站崗區）
-    if (R.ZONE.id === 'prt_fild08' && p.pos.z < -16.5 && Math.abs(p.pos.x) < 7) {
-      mons.forEach(function (m) {
-        if (m.aggro) { m.aggro = false; if (m.state === 'chase' || m.state === 'windup') m.state = 'return'; }
-        if (m.pos.z < -15.5 && Math.abs(m.pos.x) < 7) m.pos.z = -15.5;
+      // 環繞槽位:仇恨怪依序號分配環繞角,朝槽位切向移動分開
+      if (aggroNear.length > 1) aggroNear.forEach(function (m, i) {
+        var ang = (i / aggroNear.length) * Math.PI * 2 + 0.6;
+        var tx = p.pos.x + Math.cos(ang) * 2.25;
+        var tz = p.pos.z + Math.sin(ang) * 2.25 / ZS * 0.82;
+        var dx = tx - m.pos.x, dz = tz - m.pos.z;
+        var d = Math.hypot(dx, dz);
+        if (d > 0.15) {
+          var st = Math.min(d * 0.16, 0.085);
+          m.pos.x += (dx / d) * st; m.pos.z += (dz / d) * st; moved++;
+        }
       });
+    }
+    // 城門安全區(v70.59 擴大):玩家接近門洞(z<-13.5)怪即脫仇恨、
+    // 不得越過 z=-14.5 進門洞/中央圍殺(舊版 z<-16.5 才生效,
+    // 玩家在門前已被圍 HP42/80)。中央區怪由 townrebuild 清除。
+    if (R.ZONE.id === 'prt_fild08' && p.pos.z < -13.5 && Math.abs(p.pos.x) < 8) {
+      mons.forEach(function (m) {
+        if (m.aggro) { m.aggro = false; if (m.state === 'chase' || m.state === 'windup' || m.state === 'alert') m.state = 'return'; }
+        if (m.pos.z < -14.5 && Math.abs(m.pos.x) < 8) m.pos.z = -14.5;
+        if (m.windup) m.windup = 0;
+      });
+    }
+    if (R.ZONE.id === 'prontera') {
+      mons.forEach(function (m) { m.aggro = false; if (m.windup) m.windup = 0; });
     }
     mons.forEach(function (m) {
       if (m.sprite) { m.sprite.position.x = m.pos.x; m.sprite.position.z = m.pos.z; }
@@ -195,7 +223,34 @@
      毛毛實看進拱門仍南門。改矩形區：南門 |x|<5.5 且 z<-19.8
      （門洞前）→中央；中央 |x|<5.5 且 z>30.8→南門。warp 後
      1.2s 驗證 ZONE.id，未切換（TRANSIT 卡住）強制 buildZone。 */
-  var gateCd = 0;
+  var gateCd = 0, gateTarget759 = null, gateTries759 = 0;
+  // v70.59 A 進中央失敗根因鏈:app warpTo 在 buildZone throw 時
+  // TRANSIT.busy 永不重置,之後所有 warpTo 全 no-op,玩家留在南門
+  // 北側米色建築區、怪持續追擊、地點字仍南門;舊 gateTick 只在
+  // 1.2s 後強制 buildZone 一次且吞掉例外,失敗就放棄。改:觸發後
+  // 多段驗證(0.7/1.5/2.6/4s),未切換就直接 buildZone 重試(繞過
+  // TRANSIT),切換後驗證中央怪已清/整圖平面存在並叫 townrebuild
+  // 守衛補齊;例外記錄到 __GATE_ERR759__ 不吞。
+  function gateVerify759(to) {
+    var R = window.__RO3__;
+    if (!R || !R.ZONE || window.__LOBBY_ON__) return;
+    if (R.ZONE.id !== to) {
+      gateTries759++;
+      try { R.buildZone(to); } catch (e) { window.__GATE_ERR759__ = String(e && e.message || e); }
+    }
+    if (R.ZONE.id === to) {
+      gateTarget759 = null; gateTries759 = 0;
+      try { if (window.__TOWNREBUILD__) window.__TOWNREBUILD__.guardBodies(R); } catch (e) {}
+      syncMiniName759(R);
+    }
+  }
+  function syncMiniName759(R) {
+    R = R || window.__RO3__;
+    if (!R || !R.ZONE) return;
+    var nm = document.querySelector('#mini .mini-name');
+    var M = R.WORLD_MAPS && R.WORLD_MAPS[R.ZONE.id];
+    if (nm && M && nm.textContent !== M.cn) nm.textContent = M.cn;
+  }
   function gateTick() {
     var R = window.__RO3__;
     if (!R || !R.player || !R.ZONE || window.__LOBBY_ON__ || window.__GPAUSE__) return;
@@ -207,13 +262,13 @@
     else if (R.ZONE.id === 'prontera' && Math.abs(p.x) < 5.5 && p.z > 30.8) to = 'prt_fild08';
     if (!to) return;
     gateCd = now + 3000;
-    try { R.warpTo(to); } catch (e) {}
-    setTimeout(function () {
-      var R2 = window.__RO3__;
-      if (R2 && R2.ZONE && R2.ZONE.id !== to && !window.__LOBBY_ON__) {
-        try { R2.buildZone(to); } catch (e) {}
-      }
-    }, 1200);
+    gateTarget759 = to; gateTries759 = 0;
+    // 進門先脫仇恨,怪不跟進中央
+    if (R.G && R.G.monsters) R.G.monsters.forEach(function (m) { m.aggro = false; if (m.windup) m.windup = 0; });
+    try { R.warpTo(to); } catch (e) { window.__GATE_ERR759__ = String(e && e.message || e); }
+    [700, 1500, 2600, 4000].forEach(function (ms) {
+      setTimeout(function () { if (gateTarget759 === to) gateVerify759(to); }, ms);
+    });
   }
 
   /* ---------- 前版 小地圖：整圖底圖取代實心綠圓 ----------
@@ -222,10 +277,10 @@
      漸層+格線；傳送點/怪/玩家點放大重畫。 */
   var miniImgs = {};
   function miniImg(file) {
-    if (!miniImgs[file]) { var im = new Image(); im.src = file + '?v=758'; miniImgs[file] = im; }
+    if (!miniImgs[file]) { var im = new Image(); im.src = file + '?v=759'; miniImgs[file] = im; }
     return miniImgs[file];
   }
-  // v70.58 小地圖單一繪製路徑：舊版 app updateMinimap 每100ms填
+  // v70.59 小地圖單一繪製路徑：舊版 app updateMinimap 每100ms填
   // 實心色圓、fix754 rAF 再疊整圖（未 clearRect、整圖寬264<336
   // 留底色環），兩寫入者競寫=整圖/實心圓反覆切換。改由 render
   // 鉤子在 app updateUI 之後、paint 之前每幀 clearRect 全重畫，
@@ -294,11 +349,14 @@
     g.save();
     g.translate(C + p.pos.x * k, C + p.pos.z * k);
     g.rotate(a);
-    g.fillStyle = '#fff'; g.strokeStyle = 'rgba(10,20,30,0.95)'; g.lineWidth = 2.5;
-    g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9);
+    // v70.59 玩家標記加大加描邊+白光暈,與傳送青菱形/怪紅粉圓可分
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath(); g.arc(0, 0, 15, 0, 6.2832); g.fill();
+    g.fillStyle = '#fff'; g.strokeStyle = 'rgba(5,15,30,1)'; g.lineWidth = 3.6;
+    g.beginPath(); g.moveTo(0, -15); g.lineTo(11, 12); g.lineTo(0, 5.5); g.lineTo(-11, 12);
     g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#1d6fd1';
-    g.beginPath(); g.arc(0, 0, 3.2, 0, 6.2832); g.fill();
+    g.fillStyle = '#0b5fd7'; g.strokeStyle = '#fff'; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(0, 0, 4.6, 0, 6.2832); g.fill(); g.stroke();
     g.restore();
     g.restore();
     g.strokeStyle = 'rgba(240,250,255,0.95)'; g.lineWidth = 4;
@@ -306,9 +364,9 @@
   }
   function rafLoop758() {
     requestAnimationFrame(rafLoop758);
-    if (!renderHookOn) { try { separateTick(); } catch (e) {} } // v70.58 分離改 render 鉤子（app 更新後、繪製前），rAF 只作鉤子未就緒保底
+    if (!renderHookOn) { try { separateTick(); } catch (e) {} } // v70.59 分離改 render 鉤子（app 更新後、繪製前），rAF 只作鉤子未就緒保底
     try { gateTick(); } catch (e) {}
-    if (!renderHookOn) { try { drawMini758(); } catch (e) {} } // v70.58 鉤子就緒後小地圖只走 render 路徑
+    if (!renderHookOn) { try { drawMini758(); } catch (e) {} } // v70.59 鉤子就緒後小地圖只走 render 路徑
   }
   requestAnimationFrame(rafLoop758);
 
@@ -331,12 +389,20 @@
       } else if (ov.style.display !== 'flex') ov.style.display = 'flex';
     }
     var badge = document.getElementById('verBig');
+    var menu759 = document.querySelector('#sysMenu.on');
+    // v70.59 A 開選單版號仍可見:watcher 綁舊 menu 元素/visfix 每2s
+    // 寫回 display。改每100ms以 querySelector 現查同步 body class,
+    // CSS !important 為最終裁決,與 B 一致隱藏。
+    document.body.classList.toggle('sys-open758', !!menu759);
     if (badge) {
-      var menu = document.getElementById('sysMenu');
-      var hideBadge = window.__LOBBY_ON__ || (menu && menu.classList.contains('on'));
+      var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
+      if (badge.textContent !== 'v70.59') badge.textContent = 'v70.59';
     }
+    // v70.59 標題面板 v18(app.min 大廳模板寫死)統一 v70.59
+    var loginEm = document.querySelector('.lb-login-bar em');
+    if (loginEm && loginEm.textContent !== 'v70.59') loginEm.textContent = 'v70.59';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -412,7 +478,7 @@
   setInterval(function () { try { folkTick(); } catch (e) {} }, 500);
 
 
-  /* ================= v70.58 實看未過修復（render 鉤子統一最終寫入） =================
+  /* ================= v70.59 實看未過修復（render 鉤子統一最終寫入） =================
      根因總覽（mock 過、實機無效的共同原因）：app tick 的 rAF 在
      世界 boot 時才註冊，包裝模組 rAF 在 script 載入時註冊，
      幀序為包裝→app：包裝修正後 app updateMonster 重設怪
@@ -430,10 +496,13 @@
     skel: { cx: 0.527, top: 0.930 }, crab: { cx: 0.539, top: 0.715 },
     egg: { cx: 0.559, top: 0.848 }, xporing: { cx: 0.613, top: 0.711 }
   };
+  var MOB_CAP759 = { dewbug: 1.48, worm: 1.58, poring: 1.72, mush: 1.80, mossling: 1.68, crab: 1.72 };
   function mobWant758(m) {
     var boss = m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss';
-    return boss ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2)
-                : Math.min(Math.max((m.size || 2) * 0.82, 1.35), 1.95);
+    if (boss) return Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2);
+    // v70.59 橫寬怪(露芽蟲內容寬接近格寬)封頂更低,不寬於玩家
+    var cap = MOB_CAP759[m.mobKey || m.type] || 1.95;
+    return Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap);
   }
   function texOk758(t) {
     if (!t || !t.image) return false;
@@ -461,7 +530,7 @@
         if (m.shadow) {
           m.shadow.position.set(m.pos.x, m.pos.y + 0.055, m.pos.z);
           m.shadow.scale.set(want * 0.78, want * 0.44, 1);
-          if (m.shadow.material) m.shadow.material.opacity = 0.62;
+          if (m.shadow.material) m.shadow.material.opacity = 0.74; // v70.59 影子加深貼地
           m.shadow.renderOrder = 4;
         }
       }
@@ -492,13 +561,13 @@
       var moving758 = Math.abs(p.vx || 0) + Math.abs(p.vz || 0) > 0.4;
       if (moving758) {
         var ph = (p.walkT2 || 0) * Math.PI;
-        p.sprite.position.y += (0.5 - 0.5 * Math.cos(ph)) * 0.055;
-        if (p.sprite.material) p.sprite.material.rotation += Math.sin(ph / 2) * 0.022;
+        p.sprite.position.y += (0.5 - 0.5 * Math.cos(ph)) * 0.095; // v70.59 bob 可見但不晃(舊0.055看不出)
+        if (p.sprite.material) p.sprite.material.rotation += Math.sin(ph / 2) * 0.030;
       }
       if (p.shadow) {
         p.shadow.position.set(p.pos.x, p.pos.y + 0.055, p.pos.z);
         p.shadow.scale.set(1.72, 0.94, 1);
-        if (p.shadow.material) p.shadow.material.opacity = 0.66;
+        if (p.shadow.material) p.shadow.material.opacity = 0.76; // v70.59 玩家影子加深
         p.shadow.renderOrder = 4;
       }
     }
@@ -531,7 +600,7 @@
         var tppu = Math.abs(tsx.x - ts.x);
         var tAnchor = petSp.center ? petSp.center.y : 0;
         var tagX = ts.x + (0.539 - 0.5) * Math.abs(petSp.scale.x) * tppu;
-        var tagY = ts.y - (0.76 - tAnchor) * Math.abs(petSp.scale.y) * tppu - 6;
+        var tagY = ts.y - (0.76 - tAnchor) * Math.abs(petSp.scale.y) * tppu - 2; // v70.59 名牌貼內容頂不偏上
         if (ts.visible !== false && tppu > 0 && tagX > -30 && tagX < window.innerWidth + 30 && tagY > 30) {
           petTag.style.display = 'block';
           petTag.style.left = tagX + 'px';
@@ -540,21 +609,23 @@
         } else if (petTag.style.display !== 'none') petTag.style.display = 'none';
       }
     }
-    // 6) 小地圖單路徑（app 實心圓同幀被覆蓋）
+    // 6) 小地圖單路徑（app 實心圓同幀被覆蓋）+地點字同步 ZONE
     try { drawMini758(); } catch (e) {}
+    try { syncMiniName759(R); } catch (e) {}
     // 7) 守衛/名牌板/攤位尺寸節流守正
     var now758 = Date.now();
     if (R.ZONE.id === 'prt_fild08' && now758 - lastGuard758 > 500) {
       lastGuard758 = now758;
       try { if (window.__TOWNREBUILD__) window.__TOWNREBUILD__.ensureNpcs(R); } catch (e) {}
     }
-    if (R.ZONE.id === 'prontera' && now758 - lastPlate758 > 700) {
+    if ((R.ZONE.id === 'prontera' || R.ZONE.id === 'prt_fild08') && now758 - lastPlate758 > 700) {
       lastPlate758 = now758;
       try { shrinkPlates758(R); } catch (e) {}
     }
     // 8) 互動提示/名牌/泡泡對位
     try { hintTick758(R); } catch (e) {}
     try { bubbleTick758(R); } catch (e) {}
+    try { plusTagTick759(R); } catch (e) {}
   }
   // 中央 NPC 名牌板 3.0x0.8 巨牌蓋 NPC 與玩家下半身 -> 2.0x0.53，
   // 位置貼本體頭頂上方；攤位 sprite 高封頂 2.05 不蓋玩家動線。
@@ -570,6 +641,13 @@
       } else if (o.renderOrder === 40 && Math.abs(o.scale.y) > 2.05) {
         var k = 2.05 / Math.abs(o.scale.y);
         o.scale.set(o.scale.x * k, 2.05, 1);
+        n++;
+      } else if (R.ZONE.id === 'prt_fild08' && o.renderOrder < 18 &&
+                 Math.abs(o.scale.y) > 4.6 && Math.abs(o.scale.x) < 20) {
+        // v70.59 南門巨型樹冠封頂:殘留拼貼樹 sprite 高封4.6
+        // (整圖內樹木為圖面構圖,不在此列)
+        var k2 = 4.6 / Math.abs(o.scale.y);
+        o.scale.set(o.scale.x * k2, 4.6, 1);
         n++;
       }
     });
@@ -629,6 +707,48 @@
         el.style.top = (s.y - 6) + 'px';
       }
     });
+    // v70.59 三個「嗨，冒險者!」泡泡重疊:居民 key 隨座標變動繞過
+    // 冷卻、pool 三格同時 on 且錨點相近。收集可見泡泡,矩形重疊
+    // 者依序上移一列(34px)錯開,不遮本體。
+    var bubs = [];
+    document.querySelectorAll('.atm-bub.on').forEach(function (el) {
+      var x = parseFloat(el.style.left), y = parseFloat(el.style.top);
+      if (isFinite(x) && isFinite(y)) bubs.push({ el: el, x: x, y: y, w: el.offsetWidth || 110 });
+    });
+    bubs.sort(function (a, b) { return a.y - b.y; });
+    var placedB = [];
+    bubs.forEach(function (b) {
+      var y = b.y, guard = 0;
+      while (guard++ < 4 && placedB.some(function (o) {
+        return Math.abs(b.x - o.x) < (b.w + o.w) / 2 + 6 && Math.abs(y - o.y) < 34;
+      })) y -= 34;
+      if (y !== b.y) b.el.style.top = y + 'px';
+      placedB.push({ x: b.x, y: y, w: b.w });
+    });
+  }
+  // v70.59 NPC 名牌錨點:townplus tagY=3.95(攤位原高3.82時期),
+  // 攤位已封頂2.05、老闆2.0,名牌落在攤位屋頂/建築上。依名牌文字
+  // 對應本體座標,以世界Y2.25(副本入口2.35)重投影貼本體頭頂;
+  // npcart swapAll 設 tagY2.4 為輔,本處 render 前最終寫入為主。
+  var PLUS_TAG759 = {
+    '委託板': [-5.4, 12.0, 2.18], '雜貨商人': [5.4, 12.0, 2.30],
+    '旅館': [-7.6, -2.2, 2.30], '每日商人': [7.6, -2.2, 2.30],
+    '副本入口': [0, 16.5, 2.35], '委託人艾蓮': [-8.8, 9.2, 2.30]
+  };
+  function plusTagTick759(R) {
+    if (!R || !R.ZONE || R.ZONE.id !== 'prontera' || !R.toScreen) return;
+    document.querySelectorAll('.plusTag').forEach(function (el) {
+      if (el.style.display === 'none') return;
+      var pos = PLUS_TAG759[(el.textContent || '').trim()];
+      if (!pos) return;
+      var ty = R.terrainY ? R.terrainY(pos[0], pos[1]) : 0;
+      var s = R.toScreen(pos[0], ty + pos[2], pos[1]);
+      if (!isFinite(s.x) || !isFinite(s.y) || s.visible === false) return;
+      el.style.left = s.x + 'px';
+      el.style.top = s.y + 'px';
+      el.style.transform = 'translate(-50%,-100%)';
+    });
+    // 居民/功能 NPC 3D 名牌板(renderOrder38)貼本體:shrinkPlates 已守
   }
   function installRenderHook758() {
     var R = window.__RO3__;
@@ -653,13 +773,17 @@
     renderHookOn = true;
     return true;
   }
-  if (!installRenderHook758()) {
-    var hookIv758 = setInterval(function () {
-      if (installRenderHook758()) clearInterval(hookIv758);
-    }, 60);
-  }
+  installRenderHook758();
+  // v70.59 永久守候:就地進世界/重建 renderer 後舊鉤子失效,
+  // 分離/小地圖/血條全退回被 app 覆寫(A 既有存檔路徑)。每500ms
+  // 檢查 renderer 身分,換了就重裝;renderHookOn 反映真實狀態。
+  setInterval(function () {
+    var R = window.__RO3__;
+    renderHookOn = !!(R && R.renderer && R.renderer.__hook758);
+    if (!renderHookOn) installRenderHook758();
+  }, 500);
 
-  /* ---------- v70.58 載入遮罩：整圖/本體就緒前不露淡藍空白 ----------
+  /* ---------- v70.59 載入遮罩：整圖/本體就緒前不露淡藍空白 ----------
      根因：#loading(#bfe3ff,z50) 在第一幀 render 後就關閉，
      但南門整圖(939KB)與職業表尚未載完，且名牌(z60)在遮罩
      之上，畫面=整片淡藍只剩名牌/血條數秒。改自有遮罩
@@ -688,6 +812,27 @@
     }
     var sp = R.player.sprite;
     if (!sp || !sp.material || !texOk758(sp.material.map)) return false;
+    // v70.59 A/B 不一致根因:既有存檔冷快取進場時遮罩只等整圖+玩家,
+    // 怪/寵貼圖未到就放行=只剩名牌血條;新角色在暖快取下正常。
+    // 遮罩改等近距怪本體貼圖可用(visfix canvas 保底也算可用)、
+    // 寵物本體、南門守衛就緒才放行,既有/新角色一致。
+    var p = R.player;
+    if (R.G && R.G.monsters) {
+      for (var i = 0; i < R.G.monsters.length; i++) {
+        var m = R.G.monsters[i];
+        if (!m || m.dead || !m.pos) continue;
+        if (Math.abs(m.pos.x - p.pos.x) + Math.abs(m.pos.z - p.pos.z) > 36) continue;
+        if (!m.sprite || !m.sprite.material || !texOk758(m.sprite.material.map)) return false;
+      }
+    }
+    if (window.__PET__ && window.__PET__.on) {
+      var petSp = window.__PET__.sprite && window.__PET__.sprite();
+      if (!petSp || !petSp.material || !texOk758(petSp.material.map)) return false;
+    }
+    if (R.ZONE.id === 'prt_fild08' && window.__TOWNREBUILD__ && window.__TOWNREBUILD__.guardState) {
+      var gs = window.__TOWNREBUILD__.guardState(R);
+      if (gs.count < 2 || gs.texOk < 2) return false;
+    }
     return true;
   }
   function loadMaskTick758() {
@@ -715,7 +860,7 @@
   setInterval(function () { try { loadMaskTick758(); } catch (e) {} }, 90);
   try { loadMaskTick758(); } catch (e) {}
 
-  /* ---------- v70.58 UI 佈局：版號單一/選單不蓋右欄/Slot 可讀 ---------- */
+  /* ---------- v70.59 UI 佈局：版號單一/選單不蓋右欄/Slot 可讀 ---------- */
   function uiCss758() {
     if (document.getElementById('uiCss758')) return;
     var st = document.createElement('style');
@@ -724,8 +869,18 @@
       '#ver{display:none!important}' + // 版號只留左上徽章
       // 系統選單注入9顆入口後高約600px、bottom160向上蓋滿右欄
       // (小地圖/地點字/Lv/MVP)：限高捲動，頂部不侵入右欄區
-      '#sysMenu{max-height:max(150px,calc(100vh - 470px));overflow-y:auto;width:204px}' +
+      '#sysMenu{max-height:max(180px,calc(100vh - 210px));overflow-y:auto;width:204px;z-index:95}' +
       'body.sys-open758 #verBig{display:none!important}' +
+      // v70.59 選單開啟零重疊:浮鈕(波利跟隨/公會 bottom262/312
+      // z90)與 MVP 雷達(top254)壓選單按鈕/匯入存檔一帶,開啟時
+      // 一律讓位隱藏,關閉自動恢復;選單限高捲動不蓋右欄上方
+      'body.sys-open758 #petChip,body.sys-open758 #guildBtn,' +
+      'body.sys-open758 #mvpRadar{display:none!important}' +
+      // v70.59 大廳角色貼台座:預覽 canvas pad16 使腳底浮空,
+      // 下移貼齊台座橢圓,選中上浮改小
+      '.lb-spot canvas{transform:translateY(15px)}' +
+      '.lb-slot.sel .lb-spot canvas{transform:translateY(7px) scale(1.04)}' +
+      '.lb-ped{margin-top:-14px}' +
       '#lvchip{z-index:70;background:rgba(255,255,255,.92)}' +
       '#bgmBtn{z-index:70}' +
       '#mini{z-index:65}' +
@@ -755,5 +910,5 @@
     }
   })();
 
-  window.__FIX754__ = { version: '70.58', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini758: drawMini758, stateTick758: stateTick758, stateTick757: stateTick758, preRender758: preRender758, worldReady758: worldReady758, loadMaskTick758: loadMaskTick758, shrinkPlates758: shrinkPlates758, hintTick758: hintTick758, bubbleTick758: bubbleTick758, mobWant758: mobWant758, installRenderHook758: installRenderHook758, renderHookOn: function () { return renderHookOn; } };
+  window.__FIX754__ = { version: '70.59', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini758: drawMini758, stateTick758: stateTick758, stateTick757: stateTick758, preRender758: preRender758, worldReady758: worldReady758, loadMaskTick758: loadMaskTick758, shrinkPlates758: shrinkPlates758, hintTick758: hintTick758, bubbleTick758: bubbleTick758, mobWant758: mobWant758, installRenderHook758: installRenderHook758, gateVerify759: gateVerify759, syncMiniName759: syncMiniName759, plusTagTick759: plusTagTick759, renderHookOn: function () { return renderHookOn; } };
 })();

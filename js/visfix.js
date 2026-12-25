@@ -24,7 +24,7 @@
 (function () {
   'use strict';
   if (window.__VISFIX__) return;
-  var V = '?v=758';
+  var V = '?v=759';
   var cache = {};
   var RATE = { idle: 0.20, walk: 0.12, attack: 0.11, hurt: 0.10, death: 0.35 };
   // 前版 內容 bbox 實測（idle0 alpha，256格）：cx=內容中心佔格、
@@ -114,6 +114,38 @@
       });
       mat.__visLock = true;
     } catch (e) {}
+  }
+  // v70.59 本體保底圖:A 既有存檔冷快取時生圖幀未到、texNormal 又是
+  // 1x1 透明 canvas(attach 覆寫程序圖),怪只剩名牌血條。改每怪種
+  // 一張 canvas 保底本體(色塊剪影+眼睛,僅載入期),生圖就緒自動
+  // 升級(lockMap 允許 canvas->生圖);永不只剩名牌。
+  var fallbackCache759 = {};
+  function fallbackTex759(key) {
+    if (fallbackCache759[key]) return fallbackCache759[key];
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 256;
+      var g = c.getContext('2d');
+      var hue = 0; for (var i = 0; i < String(key).length; i++) hue = (hue * 31 + String(key).charCodeAt(i)) % 360;
+      g.fillStyle = 'rgba(20,30,20,0.25)';
+      g.beginPath(); g.ellipse(128, 232, 62, 14, 0, 0, 6.29); g.fill();
+      g.fillStyle = 'hsl(' + hue + ',55%,58%)';
+      g.strokeStyle = 'hsl(' + hue + ',55%,32%)'; g.lineWidth = 6;
+      g.beginPath(); g.ellipse(128, 150, 72, 82, 0, 0, 6.29); g.fill(); g.stroke();
+      g.fillStyle = 'hsl(' + hue + ',60%,72%)';
+      g.beginPath(); g.ellipse(128, 182, 42, 44, 0, 0, 6.29); g.fill();
+      g.fillStyle = '#20202c';
+      g.beginPath(); g.ellipse(102, 128, 10, 14, 0, 0, 6.29); g.fill();
+      g.beginPath(); g.ellipse(154, 128, 10, 14, 0, 0, 6.29); g.fill();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(105, 122, 3.5, 0, 6.29); g.fill();
+      g.beginPath(); g.arc(157, 122, 3.5, 0, 6.29); g.fill();
+      var t = new THREE.CanvasTexture(c);
+      t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = false;
+      if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+      fallbackCache759[key] = t;
+      return t;
+    } catch (e) { return null; }
   }
   function texReady(tex) {
     if (tex && tex.image && tex.image.naturalWidth > 1) {
@@ -233,6 +265,8 @@
           if (idleTex && texReady(idleTex)) {
             if (sp.material.map !== idleTex) { sp.material.map = idleTex; sp.material.needsUpdate = true; }
             m.__visLastTex = idleTex;
+          } else if (!texUsable(sp.material.map) && fallbackTex759(key)) {
+            sp.material.map = fallbackTex759(key); sp.material.needsUpdate = true;
           } else if (m.texNormal && texUsable(m.texNormal) && sp.material.map !== m.texNormal) {
             // v70.51 生圖幀未到：顯示原 canvas 本體（舊版掛未載完 idle 空圖
             // 蓋掉 canvas，hasArtTex 又誤判 true = 只剩名牌無本體）
@@ -256,7 +290,8 @@
         if (sp.material.alphaTest) sp.material.alphaTest = 0;
         if (sp.material.color) sp.material.color.setHex(0xffffff); // v70.11 全還原白，防變暗
         if (sp.center && (sp.center.x !== 0.5 || sp.center.y !== cy755)) sp.center.set(0.5, cy755);
-        var want = (m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.35), 1.95); // v70.58 怪內容高≤約1.55<玩家2.05；app每幀重設scale=m.size，fix754 render鉤子為最終寫入者，本處同步同公式
+        var cap759 = { dewbug: 1.48, worm: 1.58, poring: 1.72, mush: 1.80, mossling: 1.68, crab: 1.72 }[key] || 1.95;
+        var want = (m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap759); // v70.59 橫寬怪封頂,與 fix754 同公式
         if (Math.abs(Math.abs(sp.scale.y) - want) > want * 0.12) {
           var sgn = sp.scale.x < 0 ? -1 : 1;
           sp.scale.set(sgn * want, want, 1);
@@ -280,10 +315,11 @@
           if (texReady(htex) && m.flash.material.map !== htex) { m.flash.material.map = htex; m.flash.material.needsUpdate = true; }
         }
       }
-      // v70.53 本體守衛：map 不可用時還原上一張好幀/可用 canvas，永不只剩名牌
+      // v70.59 本體守衛：map 不可用時還原上一張好幀/可用 canvas/
+      // 保底本體，永不只剩名牌
       if (!m.dead && sp.material && !texUsable(sp.material.map)) {
         var rescue = (m.__visLastTex && texUsable(m.__visLastTex)) ? m.__visLastTex
-          : (texUsable(m.texNormal) ? m.texNormal : null);
+          : (texUsable(m.texNormal) ? m.texNormal : fallbackTex759(key));
         if (rescue && sp.material.map !== rescue) { sp.material.map = rescue; sp.material.needsUpdate = true; }
         if (rescue) { sp.visible = true; sp.material.opacity = 1; }
       }
@@ -357,8 +393,14 @@
     var pet = window.__PET__ && window.__PET__.sprite && window.__PET__.sprite();
     if (!pet || !R) return 0;
     var fixed = 0;
-    // v70.53 寵物本體守衛：換圖 teardown 後補回場景、位置 NaN 時拉回玩家身邊
-    if (R.ZONE && R.ZONE.group && pet.parent !== R.ZONE.group) { try { R.ZONE.group.add(pet); fixed++; } catch (e) {} }
+    // v70.59 寵物本體守衛:舊版把寵物補回 ZONE.group,換圖 teardown
+    // 遍歷 group 把寵物材質 dispose,之後本體透明只剩名牌(A 既有
+    // 寵物進南門/中央消失)。改掛 scene(同玩家,不被 teardown 碰),
+    // 材質 needsUpdate 重上傳。
+    if (R.scene && pet.parent !== R.scene) {
+      try { R.scene.add(pet); fixed++; } catch (e) {}
+      if (pet.material) pet.material.needsUpdate = true;
+    }
     if (!isFinite(pet.position.x) || !isFinite(pet.position.y) || !isFinite(pet.position.z)) {
       if (R.player && R.player.pos) pet.position.set(R.player.pos.x + 1.15, R.player.pos.y, R.player.pos.z + 0.55);
       fixed++;
@@ -568,7 +610,7 @@
     var player = R.player;
     R.G.monsters.forEach(function (m) {
       if (!m || !m.bar || !m.pos) return;
-      var show = !m.dead && (!player || !player.pos || Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z) < 34 || m.aggro || (player && player.target === m)); // v70.58 血條普遍顯示（舊版只受傷/仇恨/鎖定才顯示=多數怪無血條）
+      var show = !m.dead && (!player || !player.pos || Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z) < 34 || m.aggro || (player && player.target === m)); // v70.59 血條普遍顯示（舊版只受傷/仇恨/鎖定才顯示=多數怪無血條）
       if (!show) { if (m.bar.style.display !== 'none') m.bar.style.display = 'none'; return; }
       var sp2 = m.sprite;
       var bx0 = sp2 ? sp2.position.x : m.pos.x;
@@ -585,7 +627,7 @@
       var bh3 = sp2 ? Math.abs(sp2.scale.y) : (m.size || 2);
       var bw3 = sp2 ? Math.abs(sp2.scale.x) : bh3;
       var barX3 = s.x + (geo3.cx - 0.5) * bw3 * ppu3;
-      var barY3 = s.y - (geo3.top - anchor3) * bh3 * ppu3 - 6; // v70.58 血條底=內容頂上方6px，名牌底在上方24px
+      var barY3 = s.y - (geo3.top - anchor3) * bh3 * ppu3 - 6; // v70.59 血條底=內容頂上方6px，名牌底在上方24px
       m.bar.style.display = 'block';
       m.bar.style.transform = 'translate(' + barX3 + 'px,' + barY3 + 'px) translate(-50%,-100%)';
       if (m.bar.firstChild && m.maxHp > 0)
@@ -623,21 +665,22 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.58') el.textContent = 'v70.58';
-    var menu = document.getElementById('sysMenu');
-    el.style.display = (window.__LOBBY_ON__ || (menu && menu.classList.contains('on'))) ? 'none' : 'block';
+    if (el.textContent !== 'v70.59') el.textContent = 'v70.59';
+    var menu = document.querySelector('#sysMenu.on');
+    el.style.display = (window.__LOBBY_ON__ || menu ||
+      document.body.classList.contains('sys-open758')) ? 'none' : 'block';
     if (window.__RO3__) {
       var bd = document.getElementById('bootDiag'); if (bd) bd.remove();
       var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
     }
     var v = document.getElementById('ver');
-    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.58') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.58'); } // v70.58 版號只留左上徽章，左下 #ver 重複小字永久隱藏
+    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.59') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.59'); } // v70.59 版號只留左上徽章，左下 #ver 重複小字永久隱藏
   }
   try { ensureVersionBadge(); } catch (e) {}
   setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);
 
   window.__VISFIX__ = {
-    version: '70.58', fixMonsters: fixMonsters, fixPet: fixPet, artKeyOf: artKeyOf,
-    fixMonsterBars: fixMonsterBars, frameSrc: frameSrc, texUsable: texUsable, ensureVersionBadge: ensureVersionBadge, stateOf: stateOf, texReady: texReady, directTex: directTex, cleanStale: cleanStale, preloadZone: preloadZone
+    version: '70.59', fixMonsters: fixMonsters, fixPet: fixPet, artKeyOf: artKeyOf,
+    fixMonsterBars: fixMonsterBars, frameSrc: frameSrc, fallbackTex759: fallbackTex759, texUsable: texUsable, ensureVersionBadge: ensureVersionBadge, stateOf: stateOf, texReady: texReady, directTex: directTex, cleanStale: cleanStale, preloadZone: preloadZone
   };
 })();

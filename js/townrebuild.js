@@ -45,9 +45,9 @@
    5) 中央野怪常駐清除、兩區同 zoom=1 與人物比例維持 v70.54。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=758', fullCache={};
+var V='?v=759', fullCache={};
 var FULL_FOR={prontera:'assets/map/prontera_center_full.webp',prt_fild08:'assets/map/south_full.webp'};
-// v70.58 整圖幾何對位（實測圖面特徵）：舊南門 [0,9.7,96] 把門洞底
+// v70.59 整圖幾何對位（實測圖面特徵）：舊南門 [0,9.7,96] 把門洞底
 // (圖高約30.5%) 放在 z=9.7-48+0.305*96≈-8.5，進城觸發卻在 z<-19.8，
 // 玩家穿過整片城門建築圖才傳送=浮貼門牆；且 96 寬使城門/塔樓相對
 // 玩家(2.05) 巨圖蓋半視野。改南門邊長60、門洞底對 z=-20.5
@@ -57,7 +57,7 @@ var FULL_GEO={prontera:[0,0,60],prt_fild08:[0,-8.8,60]};
 // 整圖未載完/失敗時的地面色（永不用綠色多邊形破圖，見檔頭取捨）
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
 // 整圖邊緣延伸平面邊長（蓋滿 bound52+視野，邊緣像素拉伸）
-var SKIRT_W=150; // v70.58 單一平面邊長（bound52+視野半徑，150已蓋滿；縮小使canvas貼圖密度提高、建築不再模糊巨圖）
+var SKIRT_W=150; // v70.59 單一平面邊長（bound52+視野半徑，150已蓋滿；縮小使canvas貼圖密度提高、建築不再模糊巨圖）
 function fullFileFor(R){ return (R&&R.ZONE&&FULL_FOR[R.ZONE.id])||null; }
 function fullTex(file){
  if(fullCache[file]){ var c=fullCache[file];
@@ -110,7 +110,7 @@ function planeTex(R,file,w){
  if(!ft.__ready)return null;
  if(planeTexCache[file])return planeTexCache[file];
  try{
-  var S=2048,c=document.createElement('canvas');c.width=S;c.height=S; // v70.58 1024 canvas把1536整圖壓到約517px再放大=模糊根因，改2048
+  var S=2048,c=document.createElement('canvas');c.width=S;c.height=S; // v70.59 1024 canvas把1536整圖壓到約517px再放大=模糊根因，改2048
   var g=c.getContext('2d');
   g.fillStyle=R.ZONE.id==='prontera'?'#9a958a':'#8fae62';g.fillRect(0,0,S,S);
   var iw=S*w/SKIRT_W,ix=(S-iw)/2,im=ft.image,iw0=im.naturalWidth||im.width,ih0=im.naturalHeight||im.height;
@@ -232,11 +232,11 @@ function removeScenery(R){
  return removed;
 }
 
-// v70.58 城門守衛貼圖預載+保底本體：舊版每次重建才 new Image，
+// v70.59 城門守衛貼圖預載+保底本體：舊版每次重建才 new Image，
 // 圖未到/失敗期間 sprite 全透明=實機不見守衛；且換圖 teardown
 // dispose 材質後重建又要等圖。改模組載入即預載共用貼圖，
 // 未就緒先掛 canvas 保底守衛圖（有本體），就緒自動換真圖。
-var guardTex=null,guardFallback=null;
+var guardTex=null,guardFallback=null,guardShadowTex759=null;
 function guardFallbackTex(){
  if(guardFallback)return guardFallback;
  try{
@@ -287,7 +287,7 @@ function guardTexture(){
  return t;
 }
 function planeReady(R){
- // v70.58 載入遮罩就緒判定：整圖貼圖已載且平面已掛上該貼圖
+ // v70.59 載入遮罩就緒判定：整圖貼圖已載且平面已掛上該貼圖
  if(!R||!R.ZONE||!R.ZONE.group)return false;
  var file=fullFileFor(R);if(!file)return true;
  var ft=fullTex(file);if(!ft.__ready)return false;
@@ -352,7 +352,7 @@ function ensureNpcs(R){
      R.ZONE.group.add(sp);
     }catch(e){ return; }
    }
-   // v70.58 守衛站門洞底(z=-20.5)南側石板 apron：x=±4.2(門洞開口
+   // v70.59 守衛站門洞底(z=-20.5)南側石板 apron：x=±4.2(門洞開口
    // 約±2.4外)、z=-18.4 貼地；每幀守衛檢查都守正位置/可見/貼圖，
    // 換圖回南門、進中央再回來都重建（teardown 已清子物件）。
    sp.center.set(0.5,0.02); sp.renderOrder=37; sp.visible=true; sp.frustumCulled=false;
@@ -368,8 +368,21 @@ function ensureNpcs(R){
    R.ZONE.group.traverse(function(o){if(o.userData&&o.userData.__gateGuardShadow===gi)sh=o;});
    if(!sh){
     try{
-     sh=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.82),
-      new THREE.MeshBasicMaterial({color:0x14240f,transparent:true,opacity:0.34,depthWrite:false}));
+     // v70.59 守衛腳下灰色矩形墊改自然橢圓軟影(徑向漸層貼圖)
+     if(!guardShadowTex759){
+      var sc=document.createElement('canvas');sc.width=sc.height=128;
+      var sg=sc.getContext('2d');
+      var grd=sg.createRadialGradient(64,64,4,64,64,62);
+      grd.addColorStop(0,'rgba(10,18,8,0.62)');
+      grd.addColorStop(0.6,'rgba(10,18,8,0.34)');
+      grd.addColorStop(1,'rgba(10,18,8,0)');
+      sg.fillStyle=grd;sg.fillRect(0,0,128,128);
+      guardShadowTex759=new THREE.CanvasTexture(sc);
+      guardShadowTex759.minFilter=THREE.LinearFilter;guardShadowTex759.magFilter=THREE.LinearFilter;
+      guardShadowTex759.generateMipmaps=false;
+     }
+     sh=new THREE.Mesh(new THREE.PlaneGeometry(1.45,0.85),
+      new THREE.MeshBasicMaterial({map:guardShadowTex759,transparent:true,opacity:0.85,depthWrite:false}));
      sh.rotation.x=-Math.PI/2;sh.renderOrder=4;
      sh.userData.__gateGuard=1;sh.userData.__gateGuardShadow=gi;
      R.ZONE.group.add(sh);
@@ -446,10 +459,19 @@ function patch(){
  var R=window.__RO3__;
  if(!R||typeof R.buildZone!=='function'||R.__townrebuild)return false;
  var orig=R.buildZone;
- R.buildZone=function(id,opts){ var r=orig.call(this,id,opts);
+ R.buildZone=function(id,opts){
+   // v70.59 buildZone 中途 throw 時舊版 guardBodies/zoom 全跳過,
+   // 留下米色地面無 NPC、怪殘留(A 中央)。改 try/finally 守衛必跑,
+   // 例外記錄並延遲重建一次,不吞錯。
+   var r,err=null;
+   try{ r=orig.call(this,id,opts); }catch(e){ err=e; window.__BUILDZONE_ERR759__=String(e&&e.message||e); }
    try{ if(R.camera){ R.camera.zoom=1; R.camera.updateProjectionMatrix(); } }catch(e){}
    try{guardBodies(R);}catch(e){}
    [60,200,800,1800,3200].forEach(function(ms){setTimeout(function(){try{guardBodies(R);}catch(e){}},ms);});
+   if(err){ setTimeout(function(){
+     if(R.ZONE&&R.ZONE.id!==id){ try{orig.call(R,id,opts);}catch(e2){window.__BUILDZONE_ERR759__=String(e2&&e2.message||e2);} }
+     try{guardBodies(R);}catch(e){}
+   },900); }
    return r; };
  R.__townrebuild=true;
  try{guardBodies(R);}catch(e){}
@@ -460,6 +482,6 @@ if(!patch()){ var iv=setInterval(function(){ if(patch())clearInterval(iv); },250
 setInterval(function(){ var R=window.__RO3__; if(!R||!R.ZONE)return;
  if(R.ZONE.id==='prontera'||R.ZONE.id==='prt_fild08')try{guardBodies(R);}catch(e){} },600);
 ['assets/map/prontera_center_full.webp','assets/map/south_full.webp'].forEach(function(f){try{fullTex(f);}catch(e){}});
-try{guardTexture();}catch(e){} // v70.58 守衛圖開頁即預載，進南門不等待
-window.__TOWNREBUILD__={version:'70.58',guardBodies:guardBodies,fullTex:fullTex,removeScenery:removeScenery,hideOld:removeScenery,hideScenery:removeScenery,ensureNpcs:ensureNpcs,guardPortals:guardPortals,planeReady:planeReady,guardState:guardState,guardTexture:guardTexture,FULL_GEO:FULL_GEO};
+try{guardTexture();}catch(e){} // v70.59 守衛圖開頁即預載，進南門不等待
+window.__TOWNREBUILD__={version:'70.59',guardBodies:guardBodies,fullTex:fullTex,removeScenery:removeScenery,hideOld:removeScenery,hideScenery:removeScenery,ensureNpcs:ensureNpcs,guardPortals:guardPortals,planeReady:planeReady,guardState:guardState,guardTexture:guardTexture,FULL_GEO:FULL_GEO};
 })();

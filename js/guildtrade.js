@@ -631,7 +631,7 @@
     if (menu && !entryBtn) {
       entryBtn = document.createElement('button');
       entryBtn.id = 'gtEntry';
-      entryBtn.innerHTML = '<i>🏰</i>公會・拍賣・交易';
+      entryBtn.innerHTML = (window.__UIICON__ ? window.__UIICON__('guild', '🏰') : '<i>🏰</i>') + '公會・拍賣・交易';
       entryBtn.addEventListener('click', function (e) {
         e.stopPropagation(); menu.classList.remove('on'); open();
       });

@@ -8,16 +8,30 @@
   'use strict';
   if (window.__METAUI__) return;
 
+  /* v70.81 R2 UI 圖示：AI 生圖 24 枚 RO 風圖示（assets/ui/icon-*.webp，
+     母檔 ui-icons-sheet-master-v7081.webp 保留於工作區）；載入失敗
+     onerror 換回原 emoji，文字標籤永遠保留、不空白。 */
+  window.__UIICON__ = function (name, emoji) {
+    return '<img class="ui-ic" src="assets/ui/icon-' + name + '.webp?v=781" alt="" ' +
+      'onerror="this.outerHTML=\'<i>' + emoji + '</i>\'">';
+  };
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '.ui-ic{width:20px;height:20px;object-fit:contain;vertical-align:-5px;' +
+      'pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}';
+    document.head.appendChild(st);
+  })();
+
   const ITEMS = [
-    ['🛒', '雜貨商店', () => call('__SHOP__', 'open', '商店尚未就緒')],
-    ['📜', '每日懸賞', () => call('__BOUNTY__', 'open', '懸賞尚未就緒')],
-    ['🏛', '威望商店', () => call('__REPSHOP__', 'open', '威望商店尚未就緒')],
-    ['🏰', '副本難度', () => call('__DIF__', 'open', '副本尚未就緒')],
-    ['👑', '世界王', () => call('__WB__', 'open', '世界王尚未就緒')],
-    ['🐾', '寵物', () => call('__PETX__', 'open', '寵物尚未就緒')],
-    ['📖', '收集冊', () => call('__COL__', 'toggle', '收集冊尚未就緒')],
-    ['🏆', '成就・圖鑑', () => call('__ACH__', 'toggle', '成就尚未就緒')],
-    ['🏅', '稱號', () => call('__TITLE__', 'toggle', '稱號尚未就緒')]
+    ['shop', '🛒', '雜貨商店', () => call('__SHOP__', 'open', '商店尚未就緒')],
+    ['bounty', '📜', '每日懸賞', () => call('__BOUNTY__', 'open', '懸賞尚未就緒')],
+    ['prestige', '🏛', '威望商店', () => call('__REPSHOP__', 'open', '威望商店尚未就緒')],
+    ['dungeon', '🏰', '副本難度', () => call('__DIF__', 'open', '副本尚未就緒')],
+    ['worldboss', '👑', '世界王', () => call('__WB__', 'open', '世界王尚未就緒')],
+    ['pet', '🐾', '寵物', () => call('__PETX__', 'open', '寵物尚未就緒')],
+    ['collect', '📖', '收集冊', () => call('__COL__', 'toggle', '收集冊尚未就緒')],
+    ['achieve', '🏆', '成就・圖鑑', () => call('__ACH__', 'toggle', '成就尚未就緒')],
+    ['title', '🏅', '稱號', () => call('__TITLE__', 'toggle', '稱號尚未就緒')]
   ];
 
   function call(mod, fn, failMsg) {
@@ -65,8 +79,8 @@
 
     menuEl = document.createElement('div');
     menuEl.id = 'metaMenu';
-    menuEl.innerHTML = ITEMS.map(([ic, txt], i) =>
-      '<button data-i="' + i + '"><i>' + ic + '</i>' + txt + '</button>').join('');
+    menuEl.innerHTML = ITEMS.map(([ic, emo, txt], i) =>
+      '<button data-i="' + i + '">' + window.__UIICON__(ic, emo) + txt + '</button>').join('');
     document.body.appendChild(menuEl);
 
     const shut = () => menuEl.classList.remove('on');
@@ -76,7 +90,7 @@
       if (!b) return;
       shut();
       const it = ITEMS[+b.dataset.i];
-      if (it) it[2]();
+      if (it) it[3]();
     });
     document.addEventListener('click', (e) => {
       if (e.target !== btnEl && !menuEl.contains(e.target)) shut();
@@ -105,20 +119,20 @@
     box.dataset.meta = '1';
     const foot = box.querySelector('.sm-foot');
     const rows = [
-      ['🛒 雜貨商店（Alt+H）', () => call('__SHOP__', 'open', '商店尚未就緒')],
-      ['📜 每日懸賞（Alt+Q）', () => call('__BOUNTY__', 'open', '懸賞尚未就緒')],
-      ['🏛 威望商店（Alt+R）', () => call('__REPSHOP__', 'open', '威望商店尚未就緒')],
-      ['🏰 副本難度（Alt+D）', () => call('__DIF__', 'open', '副本尚未就緒')],
-      ['👑 世界王（Alt+X）', () => call('__WB__', 'open', '世界王尚未就緒')],
-      ['🐾 寵物（Alt+F）', () => call('__PETX__', 'open', '寵物尚未就緒')],
-      ['📖 收集冊（Alt+O）', () => call('__COL__', 'toggle', '收集冊尚未就緒')],
-      ['🏆 成就・魔物圖鑑（J）', () => call('__ACH__', 'toggle', '成就尚未就緒')],
-      ['🏅 稱號（T）', () => call('__TITLE__', 'toggle', '稱號尚未就緒')]
+      ['shop', '🛒', '雜貨商店（Alt+H）', () => call('__SHOP__', 'open', '商店尚未就緒')],
+      ['bounty', '📜', '每日懸賞（Alt+Q）', () => call('__BOUNTY__', 'open', '懸賞尚未就緒')],
+      ['prestige', '🏛', '威望商店（Alt+R）', () => call('__REPSHOP__', 'open', '威望商店尚未就緒')],
+      ['dungeon', '🏰', '副本難度（Alt+D）', () => call('__DIF__', 'open', '副本尚未就緒')],
+      ['worldboss', '👑', '世界王（Alt+X）', () => call('__WB__', 'open', '世界王尚未就緒')],
+      ['pet', '🐾', '寵物（Alt+F）', () => call('__PETX__', 'open', '寵物尚未就緒')],
+      ['collect', '📖', '收集冊（Alt+O）', () => call('__COL__', 'toggle', '收集冊尚未就緒')],
+      ['achieve', '🏆', '成就・魔物圖鑑（J）', () => call('__ACH__', 'toggle', '成就尚未就緒')],
+      ['title', '🏅', '稱號（T）', () => call('__TITLE__', 'toggle', '稱號尚未就緒')]
     ];
-    rows.forEach(([label, fn]) => {
+    rows.forEach(([ic, emo, label, fn]) => {
       if (Array.from(box.querySelectorAll('button')).some((x) => (x.textContent || '').trim() === label)) return;
       const b = document.createElement('button');
-      b.textContent = label;
+      b.innerHTML = window.__UIICON__(ic, emo) + ' ' + label;
       b.addEventListener('click', () => { box.classList.remove('on'); fn(); });
       if (foot) box.insertBefore(b, foot); else box.appendChild(b);
     });

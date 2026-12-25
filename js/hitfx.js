@@ -99,7 +99,7 @@
   /* ---- ☰ 選單開關 ---- */
   var btn = null;
   function paintBtn() {
-    if (btn) btn.innerHTML = '<i>💥</i>打擊數字：' + (cfg.num ? '開' : '關');
+    if (btn) btn.innerHTML = (window.__UIICON__ ? window.__UIICON__('hitfx', '💥') : '<i>💥</i>') + '打擊數字：' + (cfg.num ? '開' : '關');
   }
   function bindMenu() {
     var menu = document.getElementById('metaMenu');

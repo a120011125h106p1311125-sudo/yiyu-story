@@ -205,7 +205,7 @@
     if (!entryBtn) return;
     var sch = schedule(Date.now());
     var hot = mobAlive() || sch.phase === 'live';
-    entryBtn.innerHTML = '<i>👑</i>世界王 ' + fmtClock(sch.nextAt) + (hot ? ' 🔴' : '');
+    entryBtn.innerHTML = (window.__UIICON__ ? window.__UIICON__('worldboss', '👑') : '<i>👑</i>') + '世界王 ' + fmtClock(sch.nextAt) + (hot ? ' 🔴' : '');
   }
   function bindEntry() {
     var menu = document.getElementById('metaMenu');

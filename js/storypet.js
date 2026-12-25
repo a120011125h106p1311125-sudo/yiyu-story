@@ -305,7 +305,7 @@
     if (menu && !entryBtn) {
       entryBtn = document.createElement('button');
       entryBtn.id = 'story3Entry';
-      entryBtn.innerHTML = '<i>📖</i>外傳章・寵物進化';
+      entryBtn.innerHTML = (window.__UIICON__ ? window.__UIICON__('story', '📖') : '<i>📖</i>') + '外傳章・寵物進化';
       entryBtn.addEventListener('click', function (e) {
         e.stopPropagation(); menu.classList.remove('on'); open();
       });

@@ -256,7 +256,7 @@
   }
 
   function paintEntry() {
-    if (entryBtn) entryBtn.innerHTML = '<i>📅</i>每日・簽到' + (claimable() ? ' 🔴' : '');
+    if (entryBtn) entryBtn.innerHTML = (window.__UIICON__ ? window.__UIICON__('daily', '📅') : '<i>📅</i>') + '每日・簽到' + (claimable() ? ' 🔴' : '');
   }
   function bindEntry() {
     var menu = document.getElementById('metaMenu');

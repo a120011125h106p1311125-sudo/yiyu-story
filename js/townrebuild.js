@@ -13,7 +13,7 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=786';
+var V='?v=787';
 var FULL={prontera:'assets/map/prontera_center_full.webp',prt_fild08:'assets/map/south_full.webp'};
 var GEO={prontera:[0,1.2,64],prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};

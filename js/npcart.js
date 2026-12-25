@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=786';
+  var V = '?v=787';
   var cache = {};
 
   function tex(name) {
@@ -99,7 +99,20 @@
     if (animReg.indexOf(o) < 0) animReg.push(o);
   }
   // 每個 sprite 自有 texture（repeat/offset 各自切幀），共用同一張圖
+  /* v70.87 NPC 色調校準（顯示層 tint，母檔不動）：NPC sheet L 均值
+     0.412 與城鎮整圖相符，僅亮異常微壓：valkyrie0.709/girl2 0.643/
+     elder2 0.589/elaine0.504。 */
+  var NPC_TINT787 = { valkyrie:[0.86,0.88,0.92], girl2:[0.90,0.92,0.96],
+    elder2:[0.94,0.95,0.98], elaine:[0.95,0.96,0.99], 'resident-male':[0.97,0.98,1],
+    woman4:[0.96,0.97,1], kafra:[0.96,0.97,1], grocer:[0.95,0.97,0.97] };
+  function npcTint787(o, name) {
+    if (!o || !o.material || !o.material.color) return;
+    var t = NPC_TINT787[name];
+    if (t) o.material.color.setRGB(t[0], t[1], t[2]);
+    else o.material.color.setHex(0xffffff);
+  }
   function applySheet(o, name, dir, walking) {
+    npcTint787(o, name);
     if (!SHEETS[name]) return false;
     rememberOrig(o);
     var img = sheetImg(name);
@@ -211,6 +224,7 @@
         set: function (v) {
           if (v === cur) return;
           var assigned = o.userData.__npcart;
+          npcTint787(o, assigned);
           // v70.53 空圖/未載完圖永遠不准覆寫可用本體（sheet、fallback、canvas 皆然）
           if (texUsable(cur) && !texUsable(v)) return;
           if (assigned && assigned !== 'orig') {
@@ -316,6 +330,7 @@
       if (o.userData.__npcartRole === role && o.userData.__npcart) {
         // 已分配：守回變體圖（tickFolk 寫回原圖由 lockMap 拒絕）
         var cur = o.userData.__npcart;
+        npcTint787(o, cur);
         var hh = ROLE_H[role];
         if (SHEETS[cur]) {
           var an = folkAnim(o);
@@ -334,6 +349,7 @@
       var list = ROLE_VARIANTS[role];
       var name = list[idx % list.length];
       o.userData.__npcart = name || 'orig';
+      npcTint787(o, name);
       o.userData.__npcartRole = role;
       lockMap(o);
       var h = ROLE_H[role];
@@ -389,6 +405,7 @@
     FUNC.forEach(function (f) {
       if (found['f' + f.name]) {
         var fx = found['f' + f.name]; rememberOrig(fx);
+        npcTint787(fx, f.name);
         if (SHEETS[f.name] && !texUsable(fx.material.map)) applySheet(fx, f.name, 0, false);
         fx.visible = true; if (texUsable(fx.material.map)) fx.material.opacity = 1;
         return;
@@ -635,6 +652,7 @@
         counters[key] = idx + 1;
         var name = list[idx % list.length];
         o.userData.__npcart = name || 'orig'; // v70.12 先分配鎖定，圖載入後補換
+        npcTint787(o, name);
         lockMap(o);
         o.visible = true; o.material.opacity = 1; o.material.depthTest = false;
         if (name) {

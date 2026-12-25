@@ -59,6 +59,16 @@
     mvp_lord: 3.65, mvp_bishop: 3.30, mvp_chronos: 3.40,
     mvp_starfall_dragon: 3.60, mvp_chaos_rift_lord: 3.45 };
   var WB_CELL778 = { wb_king: 3.50, wb_guard: 3.40, wb_clock: 3.45 };
+  /* v70.87 怪物/寵物色調校準（顯示層 tint，母檔不動）：99 隻 idle0
+     批次量測 L 均值0.449/S0.495 與城鎮整圖 L0.42-0.45 相符；異常值
+     亮 L>0.62 冷色壓暗、飽和 S>0.74 微降、暗 L<0.20 微提亮。 */
+  var MOB_TINT787 = {abyss_vine:[1.12,1.1,1.08],acolyte_soul:[0.885,0.913,0.949],banshee:[0.908,0.937,0.974],bear:[0.869,0.896,0.932],bloodknight:[1.12,1.1,1.08],candle_wraith:[0.888,0.915,0.952],chaos_dragon_rider:[1.12,1.1,1.08],chaos_slime:[0.92,0.94,0.96],cloud_serpent:[0.893,0.921,0.957],dewbug:[0.941,0.97,1],egg:[0.896,0.924,0.961],emerald_colossus:[0.92,0.94,0.96],fireimp:[0.92,0.94,0.96],imp:[0.92,0.94,0.96],juno_float_sprite:[0.931,0.959,0.998],mist_jelly:[0.908,0.937,0.974],mvp_chaos_rift_lord:[1.12,1.1,1.08],pine_moth:[0.92,0.94,0.96],rift_imp:[1.12,1.1,1.08],riftwing_beast:[0.934,0.963,1],root_sprite:[0.933,0.962,1],ruins_starlamp:[0.903,0.93,0.968],salt_slime:[0.92,0.94,0.96],scorp:[0.92,0.94,0.96],sky_hunter:[0.915,0.943,0.981],sky_jelly:[0.834,0.86,0.894],sky_knight_captain:[0.931,0.959,0.998],snowbell_rabbit:[0.847,0.873,0.908],starcore_golem:[1.12,1.1,1.08],starcore_guardian:[0.923,0.951,0.989],stardust_colossus:[1.12,1.1,1.08],stardust_slime:[0.92,0.94,0.96],sulfur_lizard:[0.92,0.94,0.96],whitestone_priest:[0.906,0.934,0.971],wildcat:[0.92,0.94,0.96],windfeather_guard:[0.881,0.908,0.945],worm:[0.923,0.951,0.989]};
+  function mobTint787(sp, key) {
+    if (!sp.material || !sp.material.color) return;
+    var t = MOB_TINT787[key];
+    if (t) sp.material.color.setRGB(t[0], t[1], t[2]);
+    else sp.material.color.setHex(0xffffff);
+  }
   function bossCell778(m, key) {
     if (m.__wb) return WB_CELL778[(m.__wbdef && m.__wbdef.id)] || 3.45;
     var k = m.mvpId ? ('mvp_' + m.mvpId) : (m.bossId ? ('mvp_' + m.bossId) : (m.mobKey || m.type || key));
@@ -275,7 +285,7 @@
         sp.material.depthTest = false; sp.material.depthWrite = false;
         sp.material.opacity = 1; sp.material.transparent = true;
         if (sp.material.alphaTest) sp.material.alphaTest = 0;
-        if (sp.material.color) sp.material.color.setHex(0xffffff);
+        mobTint787(sp, key);
         sp.material.blending = THREE.NormalBlending;
         if (sp.center) sp.center.set(0.5, cy755);
       }
@@ -318,7 +328,7 @@
         sp.material.depthTest = false;
         sp.material.depthWrite = false;
         if (sp.material.alphaTest) sp.material.alphaTest = 0;
-        if (sp.material.color) sp.material.color.setHex(0xffffff); // v70.11 全還原白，防變暗
+        mobTint787(sp, key); // v70.87 校準 tint（原 v70.11 全還原白）
         if (sp.center && (sp.center.x !== 0.5 || sp.center.y !== cy755)) sp.center.set(0.5, cy755);
         var cap759 = { dewbug: 1.35, worm: 1.45, poring: 1.60, mush: 1.70, mossling: 1.55, crab: 1.60 }[key] || 1.95; // v70.60 與 fix754 同公式
         var want = bossCell778(m, key) || ((m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap759)); // v70.79 MVP/世界王專屬格高,與 fix754 同表
@@ -423,7 +433,7 @@
     sp.material.opacity = 1; sp.material.transparent = true;
     sp.material.depthTest = false; sp.material.depthWrite = false;
     if (sp.material.alphaTest) sp.material.alphaTest = 0;
-    if (sp.material.color) sp.material.color.setHex(0xffffff);
+    mobTint787(sp, key);
     var R = window.__RO3__;
     if (R && R.ZONE && R.ZONE.group && sp.parent !== R.ZONE.group) {
       try { R.ZONE.group.add(sp); } catch (e) {}
@@ -499,7 +509,7 @@
       pet.material.opacity = 1;
       pet.material.depthTest = false;
       pet.material.depthWrite = false;
-      if (pet.material.color) pet.material.color.setHex(0xffffff);
+      if (pet.material.color) pet.material.color.setRGB(0.92, 0.94, 0.98); // v70.87 寵物波利 L0.563 冷色壓暗貼合城鎮
       pet.material.blending = THREE.NormalBlending;
       if (pet.center) pet.center.set(0.5, 0.13); // 前版 同上符號更正：+0.13 內容底貼地
       // v70.12 pet tick 每幀寫回 1.05；攔截只放大 <=1.2 的原始值，

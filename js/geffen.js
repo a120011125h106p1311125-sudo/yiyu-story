@@ -25,7 +25,7 @@
 (function () {
   'use strict';
   if (window.__GEFFEN__) return;
-  var V = '?v=786'; // v70.85 prop 去洋紅邊，強制重載
+  var V = '?v=787'; // v70.85 prop 去洋紅邊，強制重載
 
   var MAP = {
     id: 'geffen', cn: '吉芬城', sub: '魔法之都・安全城鎮',

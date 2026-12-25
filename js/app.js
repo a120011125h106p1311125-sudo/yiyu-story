@@ -19570,7 +19570,7 @@ function makeFrame(dir, role, i, n) {
         // 退回。改 AI 生圖水岸整圖（assets/map/ama_stream.webp，
         // 中央溪流＋石岸＋草岸＋櫻花瓣，母檔另存），四邊 alpha 羽化
         // 融入櫻花地面；平面分段貼地形高度，不浮貼/不被地形切。
-        const streamTex = new THREE.TextureLoader().load('assets/map/ama_stream.webp?v=786');
+        const streamTex = new THREE.TextureLoader().load('assets/map/ama_stream.webp?v=787');
         if (THREE.SRGBColorSpace) streamTex.colorSpace = THREE.SRGBColorSpace;
         streamTex.anisotropy = 8;
         const streamGeo = new THREE.PlaneGeometry(15, 54, 6, 54);
@@ -19600,7 +19600,9 @@ function makeFrame(dir, role, i, n) {
           }
           return tex(c);
         });
-        function deck(w, d, cx, cz) {
+        function deck(w, d, cx, cz, repY) {
+          const tex2 = repY ? woodTex.clone() : woodTex;
+          if (repY) { tex2.wrapS = tex2.wrapT = THREE.RepeatWrapping; tex2.repeat.set(1, repY); tex2.needsUpdate = true; }
           const geo = new THREE.PlaneGeometry(w, d, Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(d / 2)));
           geo.rotateX(-Math.PI / 2);
           const pp = geo.attributes.position;
@@ -19609,18 +19611,22 @@ function makeFrame(dir, role, i, n) {
           }
           geo.computeVertexNormals();
           const m = new THREE.Mesh(geo,
-            new THREE.MeshBasicMaterial({ map: woodTex, transparent: true, depthWrite: false }));
+            new THREE.MeshBasicMaterial({ map: tex2, transparent: true, depthWrite: false }));
           m.position.set(cx, 0, cz);
           m.renderOrder = 2;
           ZONE.group.add(m);
           return m;
         }
-        deck(4.6, 30, 0, -2);          // 沿溪棧道 z -17..13
-        deck(11, 3.2, 0, 6);           // 出生橫橋
-        deck(11, 3.2, 0, -15);         // 鳥居橫橋
+        /* v70.87 橋北端修復：舊棧道北端 z=-17 後是整寬水域
+           footprint，往北石地/鳥居/傳送（0,-42）被擋、只能繞岸。
+           棧道延長過溪至兩端石地（z -30..25.5），水域改棧道兩側
+           條帶，橋面全程可走、水面仍不可站。 */
+        deck(4.6, 55.5, 0, -2.25, 2);  // 沿溪棧道 z -30..25.5（過溪到兩端石地）
+        deck(11, 4.2, 0, 6);           // 出生橫橋（v70.87 加寬，燈籠旁可繞）
+        deck(11, 4.6, 0, -15);         // 鳥居橫橋（v70.87 加寬：舊3.2寬+鳥居柱±2.35+水域pad擠到0.15寬，過橋到對岸被擋）
         // 棧道欄杆（橫橋缺口處斷開，視覺與碰撞一致）
         const railMat = new THREE.MeshBasicMaterial({ color: 0x7a5230, transparent: true, opacity: 0.95 });
-        [[-17, -16.6], [-13.4, 4.4], [7.6, 13]].forEach(([z0, z1]) => {
+        [[-29, -17.3], [-12.7, 3.9], [8.1, 25]].forEach(([z0, z1]) => {
           [-2.3, 2.3].forEach((rx) => {
             const len = z1 - z0, cz = (z0 + z1) / 2;
             const rail = new THREE.Mesh(new THREE.PlaneGeometry(0.26, len), railMat);
@@ -19633,9 +19639,9 @@ function makeFrame(dir, role, i, n) {
             ZONE.group.add(rail2);
           });
         });
-        for (let i = 0; i < 7; i++) {
-          const pz = -16 + i * 4.8;
-          if (Math.abs(pz - 6) < 2 || Math.abs(pz + 15) < 2) continue;
+        for (let i = 0; i < 12; i++) {
+          const pz = -28 + i * 4.8;
+          if (Math.abs(pz - 6) < 2.4 || Math.abs(pz + 15) < 2.7) continue;
           [-2.3, 2.3].forEach((rx) => {
             const post = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.05), railMat);
             post.position.set(rx, terrainY(rx, pz) + 0.5, pz);
@@ -19647,12 +19653,10 @@ function makeFrame(dir, role, i, n) {
         const waterRect = (x0, x1, z0, z1) => ZONE.colliders.push({
           rect: 1, x0, x1, z0, z1, x: (x0 + x1) / 2, z: (z0 + z1) / 2, amaWater: 1
         });
-        [[-17, -16.6], [-13.4, 4.4], [7.6, 13]].forEach(([z0, z1]) => {
+        [[-29, -17.3], [-12.7, 3.9], [8.1, 25]].forEach(([z0, z1]) => {
           waterRect(-3.9, -2.3, z0, z1);
           waterRect(2.3, 3.9, z0, z1);
         });
-        waterRect(-3.9, 3.9, -29, -17);
-        waterRect(-3.9, 3.9, 13, 25);
         // 櫻花花瓣粒子
         const n = 260, geo = new THREE.BufferGeometry(), arr = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) {
@@ -24903,6 +24907,12 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
   }
   window.__GEARFX__ = { sync: syncGearTop };
 
+  /* v70.87 色調校準（顯示層 tint，母檔不動）：量測 19 職 sheet 明度 L
+     與城鎮整圖（中央 L0.419/南門0.452/吉芬0.417）、NPC（均值0.412）對照，
+     初心者 L0.573、近白像素約28%（NPC居民約16%）在城鎮特別突兀。
+     亮職冷色壓暗至 L~0.53-0.60、過飽和微降、過暗職微提亮（color>1）。 */
+  const JOB_TINT787 = {acolyte:[0.776,0.8,0.832],archbishop:[0.776,0.8,0.832],archer:[0.94,0.97,0.97],assassin:[1.12,1.1,1.08],cardinal:[0.94,0.97,0.97],mage:[0.877,0.904,0.94],monk:[0.983,1,1],novice:[0.894,0.921,0.958],priest:[0.815,0.841,0.874],thief:[1.12,1.1,1.08]};
+  function jobTint787(def) { return (def && JOB_TINT787[def.k]) || null; }
   function applyLook() {
     if (window.__GEARFX__) window.__GEARFX__.sync();
     const p = PL(), def = INDX[ST.key] || INDX.novice;
@@ -24917,7 +24927,9 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     const p2 = PL();
     if (p2 && p2.sprite && p2.sprite.material) {
       p2.jobCustom = custom;
-      p2.sprite.material.color.set(custom ? '#ffffff' : (def.tint || '#ffffff'));
+      const jt787 = custom ? jobTint787(def) : null;
+      if (jt787) p2.sprite.material.color.setRGB(jt787[0], jt787[1], jt787[2]);
+      else p2.sprite.material.color.set(custom ? '#ffffff' : (def.tint || '#ffffff'));
       p2.sprite.material.needsUpdate = true;
     }
     // 頭飾
@@ -24958,7 +24970,9 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
         if (p.jobCustom === undefined && window.__CHARSHEET__ && window.__CHARSHEET__.useForJob) {
           try { p.jobCustom = !!window.__CHARSHEET__.useForJob(def); } catch (e) { p.jobCustom = false; }
         }
-        p.sprite.material.color.set(p.jobCustom ? '#ffffff' : (def.tint || '#ffffff'));
+        const jt787 = p.jobCustom ? jobTint787(def) : null;
+        if (jt787) p.sprite.material.color.setRGB(jt787[0], jt787[1], jt787[2]);
+        else p.sprite.material.color.set(p.jobCustom ? '#ffffff' : (def.tint || '#ffffff'));
       }
       if (p.shadow) p.shadow.visible = false;
       ensureShadow();

@@ -3,11 +3,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>RO 2.5D · Three.js 打怪原型</title>
-<link rel="preconnect" href="https://lf-miaoda-compiled-static.feishucdn.com" crossorigin><link rel="preload" href="js/three.min.js.gz?v=622" as="fetch" crossorigin="anonymous"><link rel="preload" href="js/app.min.js?v=788" as="script"><link rel="preload" href="js/worldplus.min.js?v=787" as="script"><link rel="stylesheet" href="css/game.css?v=787"><link rel="stylesheet" href="css/ro-skin.css?v=788">
+<link rel="preconnect" href="https://lf-miaoda-compiled-static.feishucdn.com" crossorigin><link rel="preload" href="js/three.min.js.gz?v=622" as="fetch" crossorigin="anonymous"><link rel="preload" href="js/app.min.js?v=789" as="script"><link rel="preload" href="js/worldplus.min.js?v=787" as="script"><link rel="stylesheet" href="css/game.css?v=787"><link rel="stylesheet" href="css/ro-skin.css?v=788">
 <style id="firstFrame760">
 /* v70.79 第一幀前不露遊戲 UI/版號徽章：標題/大廳期 HUD、小地圖、
    右欄浮件全隱藏，fix754 進世界後加 body.world-on760 才顯示；
-   版號只在登入條(v70.88)與進世界後左上徽章各一處，不再殘留舊版號 */
+   版號只在登入條(v70.89)與進世界後左上徽章各一處，不再殘留舊版號 */
 body:not(.world-on760) #hud,body:not(.world-on760) #mini,
 body:not(.world-on760) #lvchip,body:not(.world-on760) #bgmBtn,
 body:not(.world-on760) #mvpRadar,body:not(.world-on760) #jobChip,
@@ -133,9 +133,9 @@ setTimeout(function(){try{if(window.__RO3__&&!window.__LOBBY_ON__)document.body.
 <div id="app"></div>
 
 <div id="charsel" style="display:none"></div>
-<div id="ver" style="display:none">v70.88 · 威望商店・副本難度・世界王・寵物・收集冊</div><!-- v70.79 版號只留左上徽章，左下重複小字隱藏 -->
+<div id="ver" style="display:none">v70.89 · 威望商店・副本難度・世界王・寵物・收集冊</div><!-- v70.79 版號只留左上徽章，左下重複小字隱藏 -->
 <!-- v70.79 核對用版號：左上 top:14 left:14，15px，不壓右欄小地圖/地點字/Lv/MVP；visfix.js 會再守一次防舊 index 快取，系統選單/大廳時隱藏 -->
-<div id="verBig" style="position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)">v70.88</div>
+<div id="verBig" style="position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)">v70.89</div>
 <link rel="preload" href="assets/map/south_full.webp?v=763" as="image" fetchpriority="high">
 <link rel="preload" href="assets/map/prontera_center_full.webp?v=763" as="image" fetchpriority="high">
 <link rel="preload" href="assets/char/npc/guard2.webp?v=763" as="image">
@@ -229,7 +229,7 @@ window.__RETRY__=function(u,n){
 <script src="js/b2line.js?v=719"></script>
 <script src="js/b3line.js?v=736"></script>
 <script src="js/b4line.js?v=736"></script>
-<script id="scApp" src="js/app.min.js?v=788" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/app.min.js?v=788')"></script>
+<script id="scApp" src="js/app.min.js?v=789" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/app.min.js?v=789')"></script>
 <script id="scMeta1" src="js/achieve.js?v=641"></script>
 <script id="scMeta2" src="js/title.js?v=641"></script>
 <script id="scMeta3" src="js/deathpen.js?v=641"></script>
@@ -249,7 +249,7 @@ window.__RETRY__=function(u,n){
 <script src="js/saveio.js?v=738"></script>
 <script src="js/cloudsave.js?v=737"></script>
 <script src="js/mobname.js?v=788"></script>
-<script src="js/fix754.js?v=788"></script>
+<script src="js/fix754.js?v=789"></script>
 <script src="js/tutorial.js?v=787"></script>
 <script src="js/daily.js?v=787"></script>
 <script src="js/worldboss.js?v=787"></script><script src="js/hitfx.js?v=787"></script><script src="js/storypet.js?v=787"></script><script src="js/guildtrade.js?v=787"></script><script src="js/geffen.js?v=787"></script><script src="js/r4.js?v=788"></script>

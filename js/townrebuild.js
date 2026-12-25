@@ -13,7 +13,7 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=793';
+var V='?v=794';
 var FULL={prt_fild08:'assets/map/south_full.webp'}; // v70.93 中央改路線A(routea.js),舊整圖停建真刪除
 var GEO={prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
@@ -332,7 +332,11 @@ function guardBodies(R){
    var dc=cs[di];
    if(dc.__z85c||(dc.x===0&&dc.z===0&&dc.r===6.9))cs.splice(di,1);
   }
-  function addC(f){if(!cs.some(function(x){return x.__z86c&&x.key===f.key;}))cs.push(f);}
+  function addC(f){var ex=null;cs.forEach(function(x){if(x.__z86c&&x.key===f.key)ex=x;});
+   if(!ex){cs.push(f);return;}
+   // v70.94 根因修復:同key舊collider必須更新為新footprint。舊版只去重不更新,
+   // 已在中央時擴大的房屋/攤位/城門柱碰撞永遠不生效=仍可站屋頂邊/穿物件。
+   Object.keys(ex).forEach(function(k){delete ex[k];});Object.keys(f).forEach(function(k){ex[k]=f[k];});}
   function rect(key,x0,x1,z0,z1){addC({rect:1,x0:x0,x1:x1,z0:z0,z1:z1,x:(x0+x1)/2,z:(z0+z1)/2,__z86c:1,key:key});}
   function circ(key,x,z,r){addC({x:x,z:z,r:r,__z86c:1,key:key});}
   if(R.ZONE.id==='prontera'){
@@ -346,9 +350,13 @@ function guardBodies(R){
    // 舊樹/柵欄碰撞隨舊區刪除，只留本檔 footprint
    for(var ci=cs.length-1;ci>=0;ci--)if(!cs[ci].__z86c)cs.splice(ci,1);
    [-4.2,4.2].forEach(function(gx,i){circ('guard'+i,gx,-18.4,0.55);});
-   // 整圖城牆/塔樓帶（留城門洞 |x|<4.6，傳送觸發 z<-19.8 不受影響）
-   rect('wall-w',-28.6,-4.6,-37.4,-21.6);
-   rect('wall-e',4.6,28.6,-37.4,-21.6);
+   // v70.94 整圖城牆/塔樓帶擴到視覺基座:舊版南緣-21.6,塔樓/牆基視覺到約-19.6,
+   // 玩家/寵物可走上塔樓屋頂視覺。城牆帶南緣-21.0、塔樓帶-19.2,門洞收窄|x|<3.0
+   // (傳送觸發 z<-19.8 在門洞內不受影響,守衛±4.2在塔樓帶南緣外)
+   rect('wall-w',-28.6,-3.0,-37.4,-21.0);
+   rect('wall-e',3.0,28.6,-37.4,-21.0);
+   rect('tower-w',-13.5,-3.0,-37.4,-19.2);
+   rect('tower-e',3.0,13.5,-37.4,-19.2);
    // 西南池塘水面
    rect('pond',-28.6,-16.2,0.5,19.8);
   }

@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=793';
+  var V = '?v=794';
   var cache = {};
 
   function tex(name) {

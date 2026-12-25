@@ -3,7 +3,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>RO 2.5D · Three.js 打怪原型</title>
-<link rel="preconnect" href="https://lf-miaoda-compiled-static.feishucdn.com" crossorigin><link rel="preload" href="js/three.min.js.gz?v=622" as="fetch" crossorigin="anonymous"><link rel="preload" href="js/app.min.js?v=793" as="script"><link rel="preload" href="js/worldplus.min.js?v=793" as="script"><link rel="stylesheet" href="css/game.css?v=787"><link rel="stylesheet" href="css/ro-skin.css?v=788">
+<link rel="preconnect" href="https://lf-miaoda-compiled-static.feishucdn.com" crossorigin><link rel="preload" href="js/three.min.js.gz?v=622" as="fetch" crossorigin="anonymous"><link rel="preload" href="js/app.min.js?v=794" as="script"><link rel="preload" href="js/worldplus.min.js?v=794" as="script"><link rel="stylesheet" href="css/game.css?v=787"><link rel="stylesheet" href="css/ro-skin.css?v=788">
 <style id="firstFrame760">
 /* v70.79 第一幀前不露遊戲 UI/版號徽章：標題/大廳期 HUD、小地圖、
    右欄浮件全隱藏，fix754 進世界後加 body.world-on760 才顯示；
@@ -133,11 +133,11 @@ setTimeout(function(){try{if(window.__RO3__&&!window.__LOBBY_ON__)document.body.
 <div id="app"></div>
 
 <div id="charsel" style="display:none"></div>
-<div id="ver" style="display:none">v70.93 · 威望商店・副本難度・世界王・寵物・收集冊</div><!-- v70.79 版號只留左上徽章，左下重複小字隱藏 -->
+<div id="ver" style="display:none">v70.94 · 威望商店・副本難度・世界王・寵物・收集冊</div><!-- v70.79 版號只留左上徽章，左下重複小字隱藏 -->
 <!-- v70.79 核對用版號：左上 top:14 left:14，15px，不壓右欄小地圖/地點字/Lv/MVP；visfix.js 會再守一次防舊 index 快取，系統選單/大廳時隱藏 -->
-<div id="verBig" style="position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)">v70.93</div>
+<div id="verBig" style="position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)">v70.94</div>
 <link rel="preload" href="assets/map/south_full.webp?v=763" as="image" fetchpriority="high">
-<link rel="preload" href="assets/map/routea/tile.webp?v=793" as="image" fetchpriority="high"><!-- v70.93 中央路線A -->
+<link rel="preload" href="assets/map/routea/tile.webp?v=794" as="image" fetchpriority="high"><!-- v70.93 中央路線A -->
 <link rel="preload" href="assets/char/npc/guard2.webp?v=763" as="image">
 <div id="hud">
   <div class="panel">
@@ -170,25 +170,25 @@ setTimeout(function(){try{if(window.__RO3__&&!window.__LOBBY_ON__)document.body.
 <div id="loading">載入 Three.js 場景中…</div>
 
 <div id="charSheets" aria-hidden="true" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none">
-<img id="noviceSheetAsset" data-src="assets/char/novice_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="swordSheetAsset" data-src="assets/char/sword_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="knightSheetAsset" data-src="assets/char/knight_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="lordknightSheetAsset" data-src="assets/char/lordknight_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="mageSheetAsset" data-src="assets/char/mage_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="wizardSheetAsset" data-src="assets/char/wizard_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="highwizardSheetAsset" data-src="assets/char/highwizard_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="thiefSheetAsset" data-src="assets/char/thief_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="assassinSheetAsset" data-src="assets/char/assassin_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="assassincrossSheetAsset" data-src="assets/char/assassincross_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="archerSheetAsset" data-src="assets/char/archer_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="hunterSheetAsset" data-src="assets/char/hunter_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="sniperSheetAsset" data-src="assets/char/sniper_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="acolyteSheetAsset" data-src="assets/char/acolyte_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="monkSheetAsset" data-src="assets/char/monk_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="championSheetAsset" data-src="assets/char/champion_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="priestSheetAsset" data-src="assets/char/priest_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="archbishopSheetAsset" data-src="assets/char/archbishop_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
-<img id="cardinalSheetAsset" data-src="assets/char/cardinal_sheet.webp?v=793" alt="" decoding="async" crossorigin="anonymous">
+<img id="noviceSheetAsset" data-src="assets/char/novice_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="swordSheetAsset" data-src="assets/char/sword_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="knightSheetAsset" data-src="assets/char/knight_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="lordknightSheetAsset" data-src="assets/char/lordknight_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="mageSheetAsset" data-src="assets/char/mage_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="wizardSheetAsset" data-src="assets/char/wizard_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="highwizardSheetAsset" data-src="assets/char/highwizard_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="thiefSheetAsset" data-src="assets/char/thief_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="assassinSheetAsset" data-src="assets/char/assassin_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="assassincrossSheetAsset" data-src="assets/char/assassincross_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="archerSheetAsset" data-src="assets/char/archer_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="hunterSheetAsset" data-src="assets/char/hunter_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="sniperSheetAsset" data-src="assets/char/sniper_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="acolyteSheetAsset" data-src="assets/char/acolyte_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="monkSheetAsset" data-src="assets/char/monk_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="championSheetAsset" data-src="assets/char/champion_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="priestSheetAsset" data-src="assets/char/priest_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="archbishopSheetAsset" data-src="assets/char/archbishop_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
+<img id="cardinalSheetAsset" data-src="assets/char/cardinal_sheet.webp?v=794" alt="" decoding="async" crossorigin="anonymous">
 </div>
 
 <script id="bootCharsheet">
@@ -229,30 +229,30 @@ window.__RETRY__=function(u,n){
 <script src="js/b2line.js?v=719"></script>
 <script src="js/b3line.js?v=736"></script>
 <script src="js/b4line.js?v=736"></script>
-<script id="scApp" src="js/app.min.js?v=793" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/app.min.js?v=793')"></script>
+<script id="scApp" src="js/app.min.js?v=794" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/app.min.js?v=794')"></script>
 <script id="scMeta1" src="js/achieve.js?v=641"></script>
 <script id="scMeta2" src="js/title.js?v=641"></script>
 <script id="scMeta3" src="js/deathpen.js?v=641"></script>
 <script id="scMeta4" src="js/metaui.js?v=787"></script>
-<script id="scWorld" src="js/worldplus.min.js?v=793" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/worldplus.min.js?v=793')"></script>
+<script id="scWorld" src="js/worldplus.min.js?v=794" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/worldplus.min.js?v=794')"></script>
 <script src="js/mapart.js?v=787"></script>
 <script src="js/mobart.js?v=722"></script>
 <script src="js/propart.js?v=684"></script>
 <script src="js/preload.js?v=787"></script>
 <script src="js/lobbyart.js?v=690"></script>
 <script src="js/southart.js?v=763"></script>
-<script src="js/visfix.js?v=787"></script>
+<script src="js/visfix.js?v=794"></script>
 <script src="js/weaponfix.js?v=760"></script>
-<script src="js/npcart.js?v=793"></script><script src="js/townrebuild.js?v=793"></script><script src="js/routea.js?v=793"></script>
+<script src="js/npcart.js?v=794"></script><script src="js/townrebuild.js?v=794"></script><script src="js/routea.js?v=794"></script>
 <script src="js/jobscale.js?v=760"></script>
 <script src="js/fixpack.js?v=711"></script>
 <script src="js/saveio.js?v=738"></script>
 <script src="js/cloudsave.js?v=737"></script>
 <script src="js/mobname.js?v=788"></script>
-<script src="js/fix754.js?v=793"></script>
+<script src="js/fix754.js?v=794"></script>
 <script src="js/tutorial.js?v=787"></script>
 <script src="js/daily.js?v=787"></script>
-<script src="js/worldboss.js?v=787"></script><script src="js/hitfx.js?v=787"></script><script src="js/storypet.js?v=787"></script><script src="js/guildtrade.js?v=787"></script><script src="js/geffen.js?v=793"></script><script src="js/r4.js?v=788"></script>
+<script src="js/worldboss.js?v=787"></script><script src="js/hitfx.js?v=787"></script><script src="js/storypet.js?v=787"></script><script src="js/guildtrade.js?v=787"></script><script src="js/geffen.js?v=794"></script><script src="js/r4.js?v=788"></script>
 <script src="js/equipplus.js?v=739"></script>
 <script>
 /* v65：後期內容模組（威望商店・副本難度・世界王・寵物・收集冊）

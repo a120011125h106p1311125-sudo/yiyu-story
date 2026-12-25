@@ -5515,6 +5515,33 @@ window.__boot = function () {
       }
       if (!any) break;
     }
+    /* v70.94 相鄰/重疊 footprint 推出震盪修復:北列房屋 rect 相觸、
+       商店與委託人圓/木箱重疊時,逐個最小穿透推出會互相推入,
+       4趟後仍站在屋內。fallback:枚舉各 footprint 出口候選點,
+       取離來向最近且不被任何 footprint 擋者,保證落點在實體外。 */
+    if (pointBlocked(pos.x, pos.z, pad)) {
+      const cand = [];
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i];
+        if (!colliderHit(c, pos.x, pos.z, pad + 2.5)) continue;
+        if (c.rect) {
+          const x0 = c.x0 - pad, x1 = c.x1 + pad, z0 = c.z0 - pad, z1 = c.z1 + pad;
+          cand.push([x0 - 0.01, pos.z], [x1 + 0.01, pos.z], [pos.x, z0 - 0.01], [pos.x, z1 + 0.01],
+            [x0 - 0.01, z0 - 0.01], [x1 + 0.01, z0 - 0.01], [x0 - 0.01, z1 + 0.01], [x1 + 0.01, z1 + 0.01]);
+        } else {
+          const rr = (c.r || Math.max(c.rx || 0, c.rz || 0)) + pad + 0.01;
+          for (let a = 0; a < 8; a++) cand.push([c.x + Math.cos(a * Math.PI / 4) * rr, c.z + Math.sin(a * Math.PI / 4) * rr]);
+        }
+      }
+      const ax = prevX === undefined ? pos.x : prevX, az = prevZ === undefined ? pos.z : prevZ;
+      cand.sort((a, b) => (Math.hypot(a[0] - ax, a[1] - az) + Math.hypot(a[0] - pos.x, a[1] - pos.z) * 0.5) -
+                          (Math.hypot(b[0] - ax, b[1] - az) + Math.hypot(b[0] - pos.x, b[1] - pos.z) * 0.5));
+      for (let i = 0; i < cand.length; i++) {
+        const q = { x: cand[i][0], z: cand[i][1] };
+        clampToBound(q);
+        if (!pointBlocked(q.x, q.z, pad)) { pos.x = q.x; pos.z = q.z; break; }
+      }
+    }
     return hit;
   }
   /* 點到建築/水面內：目的地投影到 footprint 外緣，玩家走到攤位前停下，

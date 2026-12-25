@@ -25188,7 +25188,9 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     const cx = w / 2, cy = h / 2 + 4, R = 52;
     const LAB = ['攻', '防', '速', '魔', '輔'];
     g.clearRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1;
+    /* v70.89 雷達標籤對比：R3 淺色卡底後舊近白標籤對比僅約1.18，
+       改深墨字 #20304a（對白卡13.27）＋深色網格/軸線，標籤附數值 */
+    g.strokeStyle = 'rgba(32,48,74,.30)'; g.lineWidth = 1;
     for (let r = 1; r <= 3; r++) {
       g.beginPath();
       for (let i = 0; i < 5; i++) {
@@ -25200,11 +25202,13 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     }
     for (let i = 0; i < 5; i++) {
       const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+      g.strokeStyle = 'rgba(32,48,74,.38)';
       g.beginPath(); g.moveTo(cx, cy);
       g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke();
-      g.fillStyle = 'rgba(220,230,255,.75)';
-      g.font = '10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(LAB[i], cx + Math.cos(a) * (R + 12), cy + Math.sin(a) * (R + 12));
+      g.fillStyle = '#20304a';
+      g.font = '700 11px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(LAB[i] + (vals[i] || 0), cx + Math.cos(a) * (R + 13), cy + Math.sin(a) * (R + 13));
     }
     g.beginPath();
     for (let i = 0; i < 5; i++) {
@@ -25250,7 +25254,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     const base = (SAVE() && SAVE().PROG.lv) || 1;
     const nn = need(ST.lv);
     modal.querySelector('.jm-now').innerHTML = '目前：<b style="color:' +
-      (def.line ? LINES[def.line].col : '#fff') + '">' + def.n + '</b>　Job Lv.<b>' + ST.lv + '</b>';
+      (def.line ? LINES[def.line].col : '#20304a') /* v70.89 初心者名淺底深字 */ + '">' + def.n + '</b>　Job Lv.<b>' + ST.lv + '</b>';
     modal.querySelector('.jm-prog').textContent = 'Base Lv.' + base + '　·　Job EXP ' + ST.exp + '/' + nn;
 
     const nav = modal.querySelector('.jm-nav');
@@ -25334,7 +25338,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     }
     const def = INDX[ST.key] || INDX.novice;
     const nn = need(ST.lv);
-    const col = def.line ? LINES[def.line].col : '#cfd8ff';
+    const col = def.line ? LINES[def.line].col : '#42557a'; /* v70.89 jobChip 淺底初心者名/條深色 */
     chip.innerHTML = '<b style="color:' + col + '">' + def.n + '</b>' +
       '<i><s style="width:' + (ST.lv >= 50 ? 100 : Math.min(100, ST.exp / nn * 100)).toFixed(1) + '%;background:' + col + '"></s></i>' +
       '<em>Job ' + ST.lv + (ST.lv >= 50 ? ' MAX' : '') + '</em>';

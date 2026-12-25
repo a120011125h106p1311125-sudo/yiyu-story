@@ -8,7 +8,7 @@
    樹冠改細：AI 細葉貼圖 leaf.webp＋多層小球冠。 */
 (function () {
 'use strict'; if (window.__ROUTEA__) return;
-var V = '?v=796', BASE = 'assets/map/routea/';
+var V = '?v=798', BASE = 'assets/map/routea/';
 var texCache = {}, ready = false, builtFor = null, occluders = []; // v70.95 遮擋淡化物件
 function tex(name, rx, ry) {
   if (texCache[name]) return texCache[name];
@@ -21,8 +21,8 @@ function tex(name, rx, ry) {
   texCache[name] = t; return t;
 }
 function checkReady() {
-  ready = ['tile_s.webp','brick_s.webp','grass_s.webp','wall.webp','roof.webp','wood.webp',
-    'awning.webp','stone.webp','water.webp','leaf.webp'].every(function (n) {
+  ready = ['tile_s_hq.webp','brick_s_hq.webp','grass_s_hq.webp','wall_hq.webp','roof_hq.webp','wood_hq.webp',
+    'awning_hq.webp','stone_hq.webp','water_hq.webp','leaf_hq.webp'].every(function (n) {
       return texCache[n] && texCache[n].__ok; });
 }
 function lam(map, color) { return new THREE.MeshLambertMaterial({ map: map || null, color: color || 0xffffff }); }
@@ -30,15 +30,15 @@ var M = null;
 function mats() {
   if (M) return M;
   M = {
-    tile: lam(tex('tile_s.webp'), 0xe2d4ba), brick: lam(tex('brick_s.webp'), 0xa88a70), grass: lam(tex('grass_s.webp'), 0x9fb489),
-    wall: lam(tex('wall.webp'), 0xe9ddc9), wallSide: lam(tex('wall.webp'), 0x8a7660), wallSideW: lam(tex('wall.webp'), 0xbfae94),
-    wallBack: lam(tex('wall.webp'), 0xcabfa8), roof: lam(tex('roof.webp'), 0xd8c8bc), // v70.96 屋瓦 repeat2->1 瓦片放大不再糊
-    wood: lam(tex('wood.webp'), 0xcbb59a), woodDark: lam(tex('wood.webp'), 0x8a6f52),
-    found: lam(tex('stone.webp', 2, 1), 0x9c948a),
-    awning: lam(tex('awning.webp')), stone: lam(tex('stone.webp', 3, 1)),
-    water: new THREE.MeshLambertMaterial({ map: tex('water.webp', 2, 2), color: 0xa8cede, transparent: true, opacity: 0.94 }),
-    trunk: lam(tex('wood.webp'), 0x9a7a5c),
-    leaf: lam(tex('leaf.webp', 2, 2), 0xa9bc92), leaf2: lam(tex('leaf.webp', 2, 2), 0xc0cda6), leaf3: lam(tex('leaf.webp', 2, 2), 0x8fa37c),
+    tile: lam(tex('tile_s_hq.webp'), 0xe2d4ba), brick: lam(tex('brick_s_hq.webp'), 0xa88a70), grass: lam(tex('grass_s_hq.webp'), 0x9fb489),
+    wall: lam(tex('wall_hq.webp'), 0xe9ddc9), wallSide: lam(tex('wall_plain_hq.webp',2,1), 0xa89478), wallSideW: lam(tex('wall_plain_hq.webp',2,1), 0xcbbc9e), // v70.97 側牆素牆不再每面重複假窗
+    wallBack: lam(tex('wall_plain_hq.webp',2,1), 0xd8c8ac), roof: lam(tex('roof_hq.webp'), 0xd8c8bc), // v70.96 屋瓦 repeat2->1 瓦片放大不再糊
+    wood: lam(tex('wood_hq.webp'), 0xcbb59a), woodDark: lam(tex('wood_hq.webp'), 0x8a6f52),
+    found: lam(tex('stone_hq.webp', 2, 1), 0x9c948a),
+    awning: lam(tex('awning_hq.webp')), stone: lam(tex('stone_hq.webp', 3, 1)),
+    water: new THREE.MeshLambertMaterial({ map: tex('water_hq.webp', 2, 2), color: 0xa8cede, transparent: true, opacity: 0.94 }),
+    trunk: lam(tex('wood_hq.webp'), 0x9a7a5c),
+    leaf: lam(tex('leaf_hq.webp', 2, 2), 0xa9bc92), leaf2: lam(tex('leaf_hq.webp', 2, 2), 0xc0cda6), leaf3: lam(tex('leaf_hq.webp', 2, 2), 0x8fa37c),
     lamp: new THREE.MeshBasicMaterial({ color: 0xffe6a8 }),
     blob: new THREE.MeshBasicMaterial({ color: 0x2e3a2a, transparent: true, opacity: 0.26, depthWrite: false })
   };
@@ -73,22 +73,22 @@ function colliders() {
   var cs = [];
   function rect(key, x0, x1, z0, z1) { cs.push({ rect: 1, x0: x0, x1: x1, z0: z0, z1: z1, x: (x0 + x1) / 2, z: (z0 + z1) / 2, __z86c: 1, key: key }); }
   function circ(key, x, z, r) { cs.push({ x: x, z: z, r: r, __z86c: 1, key: key }); }
-  circ('ra-fountain', 0, 1, 4.15); // 池緣外徑3.8+邊距,不可站池緣
+  circ('ra-fountain', 0, 1, 4.45); // v70.97 池緣外徑3.79+邊距加大,不可踩上池邊
   HOUSES.forEach(function (h, i) {
     var rot = Math.abs(Math.sin(h[2])) > 0.5, hw = (rot ? h[4] : h[3]) / 2, hd = (rot ? h[3] : h[4]) / 2;
     // v70.95 北側視覺遮擋帶+2.4:站在屋後(北)時腳被屋體擋住、上半身疊在
     // 屋頂坡面上=看起來站屋頂/穿房子只剩頭。footprint 向北擴到腳與
     // 身體投影都離開屋頂範圍;屋後本是死巷,不擋十字大道/四向城門。
-    rect('ra-house' + i, h[0] - hw - 0.8, h[0] + hw + 0.8, h[1] - hd - 2.9, h[1] + hd + 0.5); // v70.95 側牆帶+0.3
+    rect('ra-house' + i, h[0] - hw - 0.35, h[0] + hw + 0.35, h[1] - hd - 1.6, h[1] + hd + 0.35); // v70.97 北帶2.9->1.6/側0.8->0.35,房子阻擋不再過大,仍離屋頂投影
   });
-  rect('ra-inn', INN[0] - 2.95, INN[0] + 2.95, INN[1] - 4.95, INN[1] + 2.75); // v70.95 北帶+2.2 // ry=90度:x半寬=d/2,z半深=w/2
-  rect('ra-shop', SHOP[0] - 2.85, SHOP[0] + 2.85, SHOP[1] - 4.75, SHOP[1] + 2.55); // v70.95 北帶+2.2
-  STALLS.forEach(function (s, i) { rect('ra-stall' + i, s[0] - 2.4, s[0] + 2.4, s[1] - 3.05, s[1] + 0.85); }); // 含遮陽棚+v70.95北帶1.6(不站攤位屋頂/掛攤後)
-  rect('ra-board', BOARD[0] - 1.4, BOARD[0] + 1.4, BOARD[1] - 2.0, BOARD[1] + 0.6); // v70.95 北帶1.4(不站委託板屋頂)
-  rect('ra-portal', PORTAL[0] - 3.2, PORTAL[0] + 3.2, PORTAL[1] - 3.05, PORTAL[1] + 1.65); // v70.95 傳送門整體+北帶2.0:出生/南門回中央/巡邏都不站傳送門屋頂,兩側x±3.2通道保留
+  rect('ra-inn', INN[0] - 2.25, INN[0] + 2.25, INN[1] - 3.7, INN[1] + 2.65); // v70.97 收窄阻擋
+  rect('ra-shop', SHOP[0] - 2.15, SHOP[0] + 2.15, SHOP[1] - 3.5, SHOP[1] + 2.45); // v70.97 收窄阻擋
+  STALLS.forEach(function (s, i) { rect('ra-stall' + i, s[0] - 1.95, s[0] + 1.95, s[1] - 2.45, s[1] + 0.8); }); // v70.97 遮陽棚實體收窄,不站攤棚
+  rect('ra-board', BOARD[0] - 1.35, BOARD[0] + 1.35, BOARD[1] - 1.5, BOARD[1] + 0.55); // v70.97 收窄,不站委託板
+  rect('ra-portal', PORTAL[0] - 2.55, PORTAL[0] + 2.55, PORTAL[1] - 2.25, PORTAL[1] + 1.35); // v70.97 副本入口實體收窄但涵蓋石拱/台階,不站入口頂
   LAMPS.forEach(function (l, i) { circ('ra-lamp' + i, l[0], l[1], 0.5); }); // 街燈實體 v70.95 r0.38->0.5
   TREES.forEach(function (t, i) { // v70.95 樹冠投影矩形:舊r0.62只擋樹幹,人站樹冠北緣身體疊進樹冠=站樹冠;北擴2.0/南1.15/側1.15
-    rect('ra-tree' + i, t[0] - 1.35 * t[2], t[0] + 1.35 * t[2], t[1] - 2.0 * t[2], t[1] + 1.15 * t[2]); });
+    rect('ra-tree' + i, t[0] - 1.05 * t[2], t[0] + 1.05 * t[2], t[1] - 1.45 * t[2], t[1] + 0.95 * t[2]); }); // v70.97 樹冠投影收窄
   CRATES.forEach(function (c, i) { rect('ra-crate' + i, c[0] - 0.7, c[0] + 1.35, c[1] - 0.7, c[1] + 0.85); }); // 木箱+旁邊木桶整體,不可穿/站
   [[7.4, 4], [-7.4, 4], [-6, -6], [-7.6, -2.2], [-8.8, 9.2]].forEach(function (k, i) { circ('ra-npc' + i, k[0], k[1], 0.55); }); // 卡普拉/鐵匠/巴基力/旅館/委託人實體
   [[-4.6, 8.6], [4.6, 8.6]].forEach(function (b, i) { rect('ra-bench' + i, b[0] - 1.05, b[0] + 1.05, b[1] - 0.45, b[1] + 0.45); }); // 長椅實體(舊版漏)
@@ -144,7 +144,7 @@ function house(g, x, z, ry, w, d, wh, rh) {
   var found = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, 0.42, d + 0.36), m.found);
   found.position.y = 0.21; hg.add(found);
   var skirt = new THREE.Mesh(new THREE.BoxGeometry(w + 0.55, 0.1, d + 0.55),
-    new THREE.MeshBasicMaterial({ color: 0x3a3428, transparent: true, opacity: 0.34, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ color: 0x3a3428, transparent: true, opacity: 0, depthWrite: false })); // v70.97 去半透明方形裙邊
   skirt.position.y = 0.06; skirt.renderOrder = 4; hg.add(skirt);
   // 屋簷厚度:簷口木樑框(四邊)+屋頂
   var eave = new THREE.Mesh(new THREE.BoxGeometry(w + 0.85, 0.22, d + 0.85), m.woodDark);
@@ -157,7 +157,7 @@ function house(g, x, z, ry, w, d, wh, rh) {
     var fascia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.95, 0.46, 0.2), m.woodDark);
     fascia.position.set(0, wh - 0.02, sgn * (d / 2 + 0.42)); hg.add(fascia);
     var shade = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.62, 0.06),
-      new THREE.MeshBasicMaterial({ color: 0x4a3d2c, transparent: true, opacity: 0.32, depthWrite: false }));
+      new THREE.MeshBasicMaterial({ color: 0x4a3d2c, transparent: true, opacity: 0, depthWrite: false })); // v70.97 去半透明影帶碎片
     shade.position.set(0, wh - 0.55, sgn * (d / 2 + 0.04)); shade.renderOrder = 4; hg.add(shade);
   });
   // v70.94 轉角扶壁(45度斜面)+側牆回折翼牆:相機正南下也看得到側面體積
@@ -214,6 +214,36 @@ function house(g, x, z, ry, w, d, wh, rh) {
     var sf = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.0, 0.95), m.woodDark);
     sf.position.set(sgn * (w / 2 + 0.01), wh * 0.58, 0); hg.add(sf);
   });
+  // v70.97 精緻RO建築細節:門廊雨棚+招牌+窗台花箱+百葉窗+老虎窗+石角柱,逐屋色差,不再假盒子
+  var seed97 = hash(x * 1.7, z * 2.3);
+  var porch = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.09, 0.95), m.awning);
+  porch.position.set(0, 2.02, d / 2 + 0.5); porch.rotation.x = 0.28; hg.add(porch);
+  [-0.78, 0.78].forEach(function (px2) {
+    var pp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.95, 8), m.trunk);
+    pp.position.set(px2, 0.98, d / 2 + 0.88); hg.add(pp);
+  });
+  var sign = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.5, 0.07), m.wood);
+  sign.position.set(w / 2 - 0.55, 2.25, d / 2 + 0.22); sign.rotation.z = (seed97 - 0.5) * 0.14; hg.add(sign);
+  [-w / 4, w / 4].forEach(function (wx2) {
+    var fb = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.3), m.woodDark);
+    fb.position.set(wx2, wh * 0.58 - 0.62, d / 2 + 0.18); hg.add(fb);
+    var fl = new THREE.Mesh(new THREE.SphereGeometry(0.3, 9, 7), seed97 > 0.5 ? m.leaf2 : m.leaf);
+    fl.scale.set(1.5, 0.55, 0.7); fl.position.set(wx2, wh * 0.58 - 0.42, d / 2 + 0.2); hg.add(fl);
+    [-0.58, 0.58].forEach(function (sx2) {
+      var sh2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.92, 0.06), m.woodDark);
+      sh2.position.set(wx2 + sx2, wh * 0.58, d / 2 + 0.07); hg.add(sh2);
+    });
+  });
+  if (seed97 > 0.35) { // 老虎窗
+    var dorm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.8), m.wall);
+    dorm.position.set((seed97 - 0.5) * w * 0.7, wh + rh * 0.42, d * 0.22); hg.add(dorm);
+    var dwin = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.6, 0.08), m.lamp);
+    dwin.position.set((seed97 - 0.5) * w * 0.7, wh + rh * 0.42, d * 0.22 + 0.42); hg.add(dwin);
+    var droof = gableRoof(1.25, 0.45, 1.05, m.roof);
+    droof.position.set((seed97 - 0.5) * w * 0.7, wh + rh * 0.42 + 0.48, d * 0.22); hg.add(droof);
+  }
+  var band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.2, d + 0.14), m.woodDark); // 樓層木樑帶
+  band.position.y = wh * 0.52; hg.add(band);
   hg.position.set(x, 0, z); hg.rotation.y = ry; g.add(hg);
   var rot = Math.abs(Math.sin(ry)) > 0.5;
   blob(g, x + 0.35, z + 0.35, (rot ? d : w) * 0.68, (rot ? w : d) * 0.68, 0.34);
@@ -299,14 +329,14 @@ function build(R) {
     var pos = [], uv = [], col = [], idx = [], vi = 0, span = SPAN[kind];
     arr.forEach(function (t) {
       var cx = t[0], cz = t[1], x0 = cx - 0.5, x1 = cx + 0.5, z0 = cz - 0.5, z1 = cz + 0.5;
-      var y = (kind === 'brick' ? 0.03 : 0) + hash(cx, cz) * 0.008;
+      var y = kind === 'brick' ? 0.03 : 0; // v70.97 去逐格高低差
       var gx = Math.round(cx - 0.5), gz = Math.round(cz - 0.5), edge = 0;
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(function (d) {
         var k = grid[(gx + d[0]) + ',' + (gz + d[1])]; if (k && k !== kind) edge = 1; });
-      var j = (0.97 + hash(cx * 3.7, cz * 2.9) * 0.05) * (edge ? 0.8 : 1);
+      var j = 1; // v70.97 去逐格明暗/邊界壓暗=棋盤格大塊明暗格根因
       [[x0,z0],[x0,z1],[x1,z1],[x1,z0]].forEach(function (c) {
         pos.push(c[0], y, c[1]); uv.push(c[0] / span, c[1] / span);
-        col.push(j, j * (0.98 + hash(cz, cx) * 0.03), j * 0.97); });
+        col.push(1, 1, 1); });
       idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4;
     });
     var geo = new THREE.BufferGeometry();
@@ -333,7 +363,7 @@ function build(R) {
   cyl(g, 1.12, 1.12, 0.1, m.water, 0, 2.66, 1, 22);
   cyl(g, 0.16, 0.3, 0.85, m.stone, 0, 3.05, 1, 12);
   var spray = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.5, 20, 1, true),
-    new THREE.MeshBasicMaterial({ map: tex('water.webp', 2, 2), transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ map: tex('water_hq.webp', 2, 2), transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
   spray.position.set(0, 3.1, 1); spray.userData.__raSpray = 1; g.add(spray);
   /* 建築/功能物 */
   HOUSES.forEach(function (h) { house(g, h[0], h[1], h[2], h[3], h[4], h[5], h[6]); });
@@ -362,7 +392,7 @@ function build(R) {
   box(g, 3.0, 0.22, 1.2, m.found, PORTAL[0], 0.3, PORTAL[1] + 0.45);
   [-0.32, 0, 0.32].forEach(function (vz, vi) {
     var veil = new THREE.Mesh(new THREE.PlaneGeometry(2.25 - vi * 0.18, 3.35),
-      new THREE.MeshBasicMaterial({ map: tex('water.webp', 1, 2), transparent: true,
+      new THREE.MeshBasicMaterial({ map: tex('water_hq.webp', 1, 2), transparent: true,
         opacity: vi === 1 ? 0.5 : 0.26, side: THREE.DoubleSide, depthWrite: false,
         color: vi === 1 ? 0xbfe4ff : 0x7fb8e8 }));
     veil.position.set(PORTAL[0], 1.95, PORTAL[1] + vz); veil.userData.__raVeil = vi; g.add(veil);
@@ -417,6 +447,9 @@ function build(R) {
 }
 
 function ensure(R) {
+  if (R && R.renderer && !ensure._dpr97) { ensure._dpr97 = 1; try { // v70.97 地圖畫質:DPR下限1.5(軟體渲染0.9整畫面放大糊)
+    R.renderer.setPixelRatio(Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)));
+    R.renderer.setSize(window.innerWidth, window.innerHeight, false); } catch (e) {} }
   if (!R || !R.ZONE || !R.ZONE.group || R.ZONE.id !== 'prontera') return false;
   var found = null;
   R.ZONE.group.traverse(function (o) { if (o.userData && o.userData.__routeA && o.isGroup) found = o; });
@@ -454,8 +487,10 @@ function folkGuard() {
       f.ri = 0; f.x = f.route[0][0]; f.z = f.route[0][1];
       f.tx = f.route[1][0]; f.tz = f.route[1][1]; f.wait = 0;
     }
-    // 漫步目標落在 footprint(含北側遮擋帶)上就取消,不走上屋頂/樹冠/傳送門
-    if (!f.route && R.pointBlocked && R.pointBlocked(f.tx, f.tz, 0.55)) {
+    // v70.97 目標在footprint內/直線穿footprint/目標擠人:取消重抽,不走上屋頂樹冠傳送門攤棚、不擠3-4人
+    if (!f.route && R.pointBlocked && (R.pointBlocked(f.tx, f.tz, 0.55) ||
+        (R.lineBlocked && Math.hypot(f.tx - f.x, f.tz - f.z) > 1.2 && R.lineBlocked(f.x, f.z, f.tx, f.tz, 0.55)) ||
+        folk.some(function (o) { return o !== f && Math.hypot(o.x - f.tx, o.z - f.tz) < 1.7; }))) {
       f.tx = f.x; f.tz = f.z; f.wait = Math.max(f.wait || 0, 0.6);
     }
   });
@@ -463,13 +498,13 @@ function folkGuard() {
   // 被 footprint 擋時改切線滑開(牆角兩人同點時直退全被擋=重疊卡死,
   // 實測 minDist 0.003),迭代3趟。玩家也算障礙,只推 NPC。
   function separate() {
-    for (var pass = 0; pass < 3; pass++)
+    for (var pass = 0; pass < 6; pass++) // v70.97 分離迭代加強
     for (var i = 0; i < folk.length; i++) for (var j = i + 1; j < folk.length; j++) {
       var a = folk[i], b = folk[j];
       var dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
-      if (d >= 1.15) continue; // v70.96 NPC間距加大不撞一起
+      if (d >= 1.5) continue; // v70.97 NPC間距1.5不重疊
       if (d < 0.01) { dx = (i % 2 ? 1 : -1); dz = 0.3; d = Math.hypot(dx, dz); }
-      var push = (1.15 - d) / 2, ux = dx / d, uz = dz / d;
+      var push = (1.5 - d) / 2, ux = dx / d, uz = dz / d;
       var tries = [[-ux, -uz], [-uz, ux], [uz, -ux]];
       for (var t = 0; t < tries.length; t++) {
         var ax = a.x + tries[t][0] * push, az = a.z + tries[t][1] * push;
@@ -485,8 +520,8 @@ function folkGuard() {
   separate();
   if (R.player && R.player.pos) folk.forEach(function (f) {
     var dx = f.x - R.player.pos.x, dz = f.z - R.player.pos.z, d = Math.hypot(dx, dz);
-    if (d < 0.95 && d > 0.01) {
-      var nx = R.player.pos.x + dx / d * 0.95, nz = R.player.pos.z + dz / d * 0.95;
+    if (d < 1.25 && d > 0.01) {
+      var nx = R.player.pos.x + dx / d * 1.25, nz = R.player.pos.z + dz / d * 1.25;
       if (!R.pointBlocked || !R.pointBlocked(nx, nz, 0.55)) { f.x = nx; f.z = nz; }
     }
   });
@@ -530,7 +565,7 @@ function folkGuard() {
     if (f.sp) { f.sp.position.x = f.x; f.sp.position.z = f.z; }
   });
   separate(); // 碰撞推出後再分離一次,避免推出落點重疊
-  folk.forEach(function (f) { if (f.sp) { f.sp.position.x = f.x; f.sp.position.z = f.z; } });
+  folk.forEach(function (f) { if (f.sp) { f.sp.position.x = f.x; f.sp.position.z = f.z; f.sp.renderOrder = 100 + f.z; } if (f.sh) { f.sh.visible = false; } }); // v70.97 深度依腳底z統一;直立影子sprite隱藏去碎片
 }
 /* v70.94 寵物波利跟隨也走統一碰撞(中央/南門),不站傳送門/屋頂。
    跟隨目標=玩家+(1.15,0.55)可能落在屋內/傳送門內,d>7瞬移與召喚落點
@@ -576,7 +611,7 @@ function depthGuard() {
     var px = R.player.pos.x, pz = R.player.pos.z;
     occluders.forEach(function (oc) {
       var c = oc.rect;
-      var danger = px > c.x0 - 0.4 && px < c.x1 + 0.4 && pz < c.z1 && pz > c.z0 - 7.5;
+      var danger = false; // v70.97 關建築半透明淡化:半透明屋頂下NPC只露腿/頭碎片+深度不一致根因;碰撞北帶已防站屋頂
       var mats = Array.isArray(oc.mesh.material) ? oc.mesh.material : [oc.mesh.material];
       mats.forEach(function (m) {
         var want = danger ? 0.36 : 1;
@@ -601,7 +636,7 @@ function depthGuard() {
 setInterval(function () { try { ensure(window.__RO3__); folkGuard(); } catch (e) {} }, 150);
 try { ensure(window.__RO3__); } catch (e) {}
 window.__ROUTEA__ = {
-  version: '70.96', ensure: ensure, colliders: colliders, folkGuard: folkGuard,
+  version: '70.97', ensure: ensure, colliders: colliders, folkGuard: folkGuard,
   ready: function () { checkReady(); return ready; },
   drawCalls: function () {
     var R = window.__RO3__, n = 0;

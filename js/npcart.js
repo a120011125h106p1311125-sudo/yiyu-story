@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=797'; // v70.96 毛毛接手NPC修復
+  var V = '?v=798'; // v70.97 毛毛接手NPC修復
   var cache = {};
 
   function tex(name) {
@@ -109,8 +109,10 @@
      elder2 0.589/elaine0.504。 */
   var NPC_TINT787 = { valkyrie:[0.82,0.85,0.90], girl2:[0.90,0.92,0.96],
     elder2:[0.94,0.95,0.98], elaine:[0.92,0.94,0.97] }; // v70.93 新NPC L0.34-0.51與地面同光影,僅巴基力0.644/艾蓮0.507微壓
+  var TINT97 = [[1,.82,.78],[.78,.9,1],[.82,1,.82],[1,.95,.72],[.9,.8,1],[.72,1,.95],[1,.8,.95],[.85,.85,.85],[1,.88,.68],[.75,.85,.95],[.95,1,.8],[1,.75,.75],[.8,.95,.9],[.92,.82,.72],[.82,.78,1],[.78,1,.88],[1,.92,.85],[.88,.95,1],[.95,.85,.95],[.85,1,.95]];
   function npcTint787(o, name) {
     if (!o || !o.material || !o.material.color) return;
+    if (o.userData.__tint97) { var u = o.userData.__tint97; o.material.color.setRGB(u[0], u[1], u[2]); return; } // v70.97 每NPC獨特色調,同造型不複製人
     var t = NPC_TINT787[name];
     if (t) o.material.color.setRGB(t[0], t[1], t[2]);
     else o.material.color.setHex(0xffffff);
@@ -157,7 +159,7 @@
                         : (Math.floor(now / 340) % 4);
     texS.offset.set(frame / 8 + 2/4096, 1 - (dir + 1) / 4 + 2/2048);
     if (img.naturalWidth > 1 && !texS.__up) { texS.__up = true; texS.needsUpdate = true; }
-    o.visible = true; o.material.opacity = 1; o.material.transparent = true; o.material.depthTest = true; // v70.95 中央正確遮擋,不站屋頂/樹冠
+    o.visible = true; o.material.opacity = 1; o.material.transparent = true; o.material.depthTest = true; o.material.depthWrite = false; var __hh97 = cellH791(name); o.scale.set(__hh97, __hh97, 1); // v70.97 每幀守同高2.05,async換圖不再改高矮
     regAnim(o, name);
     return true;
   }
@@ -377,7 +379,7 @@
       }
       var list = ROLE_VARIANTS[role];
       var name = list[idx % list.length];
-      o.userData.__npcart = name || 'orig';
+      o.userData.__npcart = name || 'orig'; o.userData.__tint97 = TINT97[i % TINT97.length];
       npcTint787(o, name);
       o.userData.__npcartRole = role;
       lockMap(o);
@@ -621,7 +623,7 @@
       // sprite（renderOrder 30），且 tickFolk 不更新影子位置、clearFolk
       // 不刪影子，黑斑留在原地並逐次重建累積。直接隱藏（AI 立繪自帶
       // 地面感，不需要這塊黑）。
-      if (o.renderOrder === 30 && o.isSprite) { o.visible = true; return; } // v70.96 影子已跟隨更新,不再隱藏
+      if (o.renderOrder === 30 && o.isSprite) { o.visible = false; return; } // v70.97 直立影子sprite=只露腿/頭半透明碎片,隱藏
       // v70.40 攤位老闆接新圖 + 尺寸統一
       if (o.renderOrder === 39 || o.userData.__z85 === 'owner') {
         for (var oi = 0; oi < OWNERS.length; oi++) {
@@ -641,6 +643,7 @@
       }
       // v70.40 攤位/建築縮到與人同比例，標籤高度同步下修
       if (o.renderOrder === 40 || o.userData.__z85 === 'stall') {
+        o.visible = false; return; // v70.97 舊攤位/委託板/傳送門sprite與routea 3D重疊=半透明碎片/站攤棚錯覺,真隱藏
         for (var si = 0; si < STALLS.length; si++) {
           var st = STALLS[si];
           if (Math.abs(o.position.x - st.x) < 0.6 && Math.abs(o.position.z - st.z) < 0.6) {

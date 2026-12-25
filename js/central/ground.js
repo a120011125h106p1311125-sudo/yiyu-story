@@ -1,7 +1,6 @@
-/* CENTRAL GROUND v70.107 中央地圖（獨立模組：只管地面，壞了只修這檔）
-   v70.107 石紋重影仍在：雙尺度疊圖整段移除，每種材質只採樣一次，
-   不再有第二層旋轉放大紋理半透明覆蓋；tile/brick 石石交界混色帶
-   再縮 1.5m→0.8m（噪聲擾動保留，邊界仍不規則非直線）。
+/* CENTRAL GROUND v70.108 中央地圖（獨立模組：只管地面，壞了只修這檔）
+   v70.108 石紋重影仍在：中央只用單一石材 tile，brick 磚紋整段移除
+   （大道/噴泉環不再疊第二種石紋），只剩石地與外圍草地漸層。
    v70.105 根治直線接縫：舊做法逐格分材質＋不同高度，材質交界必然是
    軸向直線＋高低落差線。改單一平面＋shader 以平滑距離場混三種材質，
    邊界加噪聲擾動、混色寬約 3m，不存在格線/直邊/落差；貼圖雙尺度
@@ -13,9 +12,8 @@ var BASE = 'assets/map/routea/';
 function build(g, ctx) {
   var L = ctx.layout;
   var tile = C.tex(BASE + 'tile_s_seamless.webp');
-  var brick = C.tex(BASE + 'brick_s_seamless.webp');
   var grass = C.tex(BASE + 'grass_s_seamless.webp');
-  [tile, brick, grass].forEach(function (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+  [tile, grass].forEach(function (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
 
   var base = new THREE.Mesh(new THREE.BoxGeometry(64.4, 0.18, 65.4),
     new THREE.MeshLambertMaterial({ color: 0x6b5f4c }));
@@ -32,13 +30,12 @@ function build(g, ctx) {
   var mat = new THREE.MeshLambertMaterial({ map: tile, color: 0xffffff });
   mat.onBeforeCompile = function (sh) {
     sh.uniforms.uTile = { value: tile };
-    sh.uniforms.uBrick = { value: brick };
     sh.uniforms.uGrass = { value: grass };
     sh.vertexShader = 'varying vec2 vGW;\n' + sh.vertexShader.replace(
       '#include <begin_vertex>',
       '#include <begin_vertex>\n vGW = vec2(position.x, 1.5 - position.y);');
     sh.fragmentShader = ('varying vec2 vGW;\n' +
-      'uniform sampler2D uTile; uniform sampler2D uBrick; uniform sampler2D uGrass;\n' +
+      'uniform sampler2D uTile; uniform sampler2D uGrass;\n' +
       'float gHash(vec2 q){ return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453); }\n' +
       'float gNoise(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.0-2.0*f);\n' +
       ' return mix(mix(gHash(i),gHash(i+vec2(1,0)),f.x),mix(gHash(i+vec2(0,1)),gHash(i+vec2(1,1)),f.x),f.y); }\n' +
@@ -48,23 +45,17 @@ function build(g, ctx) {
       sh.fragmentShader.replace('#include <map_fragment>', [
         'vec2 p = vGW;',
         'float n1 = gNoise(p*0.32) * 0.65 + gNoise(p*0.09+7.0) * 0.35;',
-        'float n2 = gNoise(p*0.41+13.0) * 0.65 + gNoise(p*0.11+3.0) * 0.35;',
         'float dTile = rectSdf(p, vec2(0.0,2.0), vec2(17.5,21.5));',
         pads,
-        'float dBrick = min(min(abs(p.x), abs(p.y)) - 3.4,',
-        '                   abs(length(p - vec2(0.0,1.0)) - 5.2) - 1.15);',
         'float tileM = 1.0 - smoothstep(-1.7, 1.7, dTile + (n1 - 0.5) * 2.6);',
-        'float brickM = 1.0 - smoothstep(-0.4, 0.4, dBrick + (n2 - 0.5) * 1.6);',
         'vec3 gCol = oneTex(uGrass, p, 7.6) * vec3(0.64,0.73,0.55);',
         'vec3 tCol = oneTex(uTile, p, 6.2) * vec3(0.90,0.85,0.74);',
-        'vec3 bCol = oneTex(uBrick, p, 6.2) * vec3(0.69,0.56,0.45);',
         'vec3 groundCol = mix(gCol, tCol, tileM);',
-        'groundCol = mix(groundCol, bCol, brickM);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
         'diffuseColor.rgb *= groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-107'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-108'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

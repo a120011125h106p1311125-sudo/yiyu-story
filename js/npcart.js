@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=798'; // v70.97 毛毛接手NPC修復
+  var V = '?v=799'; // v70.98 NPC不複製人:強換色衍生+新增girl-c/woman-c
   var cache = {};
 
   function tex(name) {
@@ -55,7 +55,7 @@
   }
   function ready(name) { var t = tex(name); return t.__ready ? t : null; }
   // v70.42 NPC 32幀多幀精靈圖：8欄x4列，列=下/上/左/右，欄0-3待機 4-7走路
-  var SHEETS = { kapra:1, blacksmith:1, elaine:1, grocer:1, elder:1, boy:1, 'resident-female':1, 'resident-male':1, guardfix:1, guard2:1, 'resident-female-b':1, 'elaine-b':1, 'elder-b':1, 'resident-male-b':1, 'boy-b':1, 'grocer-b':1, 'kapra-b':1, 'blacksmith-b':1 }; // v70.96 guard原sheet幀跨格碎片改guardfix重排版;換色衍生sheet讓14居民+3老闆全不同臉不複製人
+  var SHEETS = { kapra:1, blacksmith:1, elaine:1, grocer:1, elder:1, boy:1, 'resident-female':1, 'resident-male':1, guardfix:1, guard2:1, 'resident-female-b':1, 'elaine-b':1, 'elder-b':1, 'resident-male-b':1, 'boy-b':1, 'grocer-b':1, 'kapra-b':1, 'blacksmith-b':1, 'girl-c':1, 'woman-c':1 }; // v70.96 guard原sheet幀跨格碎片改guardfix重排版;換色衍生sheet讓14居民+3老闆全不同臉不複製人
   var sheetImgs = {};
   function sheetImg(name) {
     if (sheetImgs[name]) {
@@ -86,7 +86,7 @@
                    elder:'elder', boy:'boy', 'resident-female':'woman', 'resident-male':'man',
                    guardfix:'guard', guard2:'guard2', 'resident-female-b':'woman', 'elaine-b':'elaine',
                    'elder-b':'elder', 'resident-male-b':'man', 'boy-b':'boy', 'grocer-b':'merchant',
-                   'kapra-b':'kafra', 'blacksmith-b':'smith' };
+                   'kapra-b':'kafra', 'blacksmith-b':'smith', 'girl-c':'girl', 'woman-c':'woman' };
   // v70.53 本體可用性與原圖保底：sheet/fallback 未到時保留原 canvas 本體，
   // 絕不掛空圖或把 opacity 打成 0 後無人救回（NPC 無本體主因）
   function texUsable(t) {
@@ -109,7 +109,7 @@
      elder2 0.589/elaine0.504。 */
   var NPC_TINT787 = { valkyrie:[0.82,0.85,0.90], girl2:[0.90,0.92,0.96],
     elder2:[0.94,0.95,0.98], elaine:[0.92,0.94,0.97] }; // v70.93 新NPC L0.34-0.51與地面同光影,僅巴基力0.644/艾蓮0.507微壓
-  var TINT97 = [[1,.82,.78],[.78,.9,1],[.82,1,.82],[1,.95,.72],[.9,.8,1],[.72,1,.95],[1,.8,.95],[.85,.85,.85],[1,.88,.68],[.75,.85,.95],[.95,1,.8],[1,.75,.75],[.8,.95,.9],[.92,.82,.72],[.82,.78,1],[.78,1,.88],[1,.92,.85],[.88,.95,1],[.95,.85,.95],[.85,1,.95]];
+  var TINT97 = [[1,.97,.95],[.96,.98,1],[.97,1,.97],[1,.99,.94],[.98,.96,1],[.95,1,.98],[1,.97,.99],[.98,.98,.98],[1,.98,.94],[.96,.98,1],[.99,1,.96],[1,.95,.95],[.97,.99,.98],[.99,.97,.95],[.97,.96,1],[.96,1,.98],[1,.99,.97],[.98,.99,1],[.99,.97,.99],[.97,1,.98]]; // v70.98 sheet已強換色區分,tint只微調不染色
   function npcTint787(o, name) {
     if (!o || !o.material || !o.material.color) return;
     if (o.userData.__tint97) { var u = o.userData.__tint97; o.material.color.setRGB(u[0], u[1], u[2]); return; } // v70.97 每NPC獨特色調,同造型不複製人
@@ -302,7 +302,7 @@
     man: ['resident-male', 'boy', 'resident-male-b'],
     merchant: ['grocer', 'boy-b'],
     elder: ['elder', 'elder-b'],
-    girl: ['kapra', 'elaine-b'],
+    girl: ['girl-c', 'woman-c'], // v70.98 舊girl用kapra sheet與功能卡普拉撞臉,改專屬兩張
     guard: ['guardfix', 'guard2']
   };
   // v70.40 尺寸統一：玩家 sprite 高 2.5，NPC 原 3.02~3.15 明顯大一圈；
@@ -315,7 +315,7 @@
     elder: 0.891, boy: 0.891, 'resident-female': 0.891, 'resident-male': 0.891,
     guardfix: 0.891, guard2: 0.891, 'resident-female-b': 0.891, 'elaine-b': 0.891,
     'elder-b': 0.891, 'resident-male-b': 0.891, 'boy-b': 0.891, 'grocer-b': 0.891,
-    'kapra-b': 0.891, 'blacksmith-b': 0.891 }; // v70.96 全NPC同高2.05
+    'kapra-b': 0.891, 'blacksmith-b': 0.891, 'girl-c': 0.891, 'woman-c': 0.891 }; // v70.96 全NPC同高2.05
   var SINGLE_R791 = { woman: 0.951, man: 0.951, elder: 0.951, merchant: 0.951,
     guard: 0.951, girl: 0.967, valkyrie: 0.859, guard2: 0.951, // v70.93 新單圖實測 girl2: 0.912,
     elder2: 0.929, elder3: 0.811, woman2: 0.957, woman3: 0.946, woman4: 0.955,
@@ -409,13 +409,17 @@
       if (!o.isSprite) return;
       if (o.renderOrder === 39 || o.userData.__z85 === 'owner') OWNERS.forEach(function (ow) {
         if (Math.abs(o.position.x - ow.x) < 0.6 && Math.abs(o.position.z - ow.z) < 1.8) {
-          if (found['o' + ow.name]) o.visible = false; else found['o' + ow.name] = o;
+          if (found['o' + ow.name]) o.visible = false; // v70.98 重複老闆隱藏不疊碎片
+          else found['o' + ow.name] = o;
         }
       });
       if ((o.renderOrder === 19 || o.renderOrder === 21 || o.renderOrder === 38 || o.userData.__z85 === 'npc') && Math.abs(o.scale.y) >= 0.5) FUNC.forEach(function (f) {
         // v70.54 原座標或移位後落點都認，避免移出噴泉後守衛失效重複補建
         if ((Math.abs(o.position.x - f.x) < 0.6 && Math.abs(o.position.z - f.z) < 0.6) ||
-            (Math.abs(o.position.x - f.nx) < 0.6 && Math.abs(o.position.z - f.nz) < 0.6)) found['f' + f.name] = o;
+            (Math.abs(o.position.x - f.nx) < 0.6 && Math.abs(o.position.z - f.nz) < 0.6)) {
+          if (found['f' + f.name] && found['f' + f.name] !== o) o.visible = false; // v70.98 重複功能NPC隱藏
+          else found['f' + f.name] = o;
+        }
       });
     });
     OWNERS.forEach(function (ow) {
@@ -426,8 +430,8 @@
         return;
       }
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: true }));
-      sp.center.set(0.5, 0); sp.userData.__z85 = 'owner'; sp.renderOrder = 100 + ow.z + 1.15;
-      sp.position.set(ow.x, R.terrainY ? R.terrainY(ow.x, ow.z) : 0, ow.z + 1.15);
+      sp.center.set(0.5, 0); sp.userData.__z85 = 'owner'; sp.renderOrder = 100 + ow.z + 1.35;
+      sp.position.set(ow.x, R.terrainY ? R.terrainY(ow.x, ow.z) : 0, ow.z + 1.35); // v70.98 老闆站攤前不被櫃台/棚遮碎片
       sp.userData.__npcart = ow.name;
       R.ZONE.group.add(sp);
       applySheet(sp, ow.name, 0, false); // v70.45 fallback 本體，不隱藏
@@ -538,7 +542,7 @@
       var tp = window.__TOWNPLUS__;
       if (tp && tp.npcsRaw) tp.npcsRaw().forEach(function (n) { n.tagY = 2.4; }); // v70.54 名牌貼2.05高本體頭頂，不浮空壓頭
     } catch (e) {}
-    var swapped = 0;
+    var swapped = 0, seenOwner98 = {}, seenFunc98 = {};
     try { ensureBodies(R); } catch (e) {}
     // v70.49 中央整圖已含建築/裝飾，不再疊舊拼貼裝飾與建築列
     R.ZONE.group.traverse(function (o) {
@@ -589,6 +593,8 @@
               o.position.y = (R.terrainY ? R.terrainY(f.nx, f.nz) : 0) + FUNC_H + 0.16;
               return;
             }
+            if (seenFunc98[f.name]) { o.visible = false; return; } // v70.98 同功能NPC只留一隻
+            seenFunc98[f.name] = 1;
             rememberOrig(o); o.userData.__npcart = f.name; lockMap(o);
             if (SHEETS[f.name]) { applySheet(o, f.name, 0, false); swapped++; }
             else {
@@ -629,12 +635,14 @@
         for (var oi = 0; oi < OWNERS.length; oi++) {
           var ow = OWNERS[oi];
           if (Math.abs(o.position.x - ow.x) < 0.6 && Math.abs(o.position.z - ow.z) < 1.8) {
+            if (seenOwner98[ow.name]) { o.visible = false; return; } // v70.98 同老闆只留一隻,重疊碎片根因
+            seenOwner98[ow.name] = 1;
             rememberOrig(o); o.userData.__npcart = ow.name; lockMap(o);
             applySheet(o, ow.name, 0, false); swapped++;
             o.visible = true; o.material.opacity = 1; o.material.depthTest = true;
-            o.userData.__z85 = 'owner'; o.renderOrder = 100 + ow.z + 1.15; // v70.85 老闆在攤位南側、排序在攤位前，不再只剩腳
+            o.userData.__z85 = 'owner'; o.renderOrder = 100 + ow.z + 1.35; // v70.98 老闆在攤位南側前緣
             var oh2 = cellH791(ow.name); o.scale.set(oh2, oh2, 1); // v70.91
-            o.position.x = ow.x; o.position.z = ow.z + 1.15;
+            o.position.x = ow.x; o.position.z = ow.z + 1.35;
             o.position.y = (R.terrainY ? R.terrainY(ow.x, ow.z) : 0);
             return;
           }
@@ -745,5 +753,5 @@
     // 舊版每 160ms 全場 traverse + visfix 每幀，雲端 CPU 被餓死貼圖不上傳
     try { animTick(); } catch (e) {}
   })();
-  window.__NPCART__ = { version: '70.60', swapAll: swapAll, applySheet: applySheet };
+  window.__NPCART__ = { version: '70.98', swapAll: swapAll, applySheet: applySheet };
 })();

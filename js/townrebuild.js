@@ -13,7 +13,7 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=795';
+var V='?v=799';
 var FULL={prt_fild08:'assets/map/south_full.webp'}; // v70.93 中央改路線A(routea.js),舊整圖停建真刪除
 var GEO={prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
@@ -152,6 +152,19 @@ function guardFallbackTex(){
  if(THREE.SRGBColorSpace)guardFallback.colorSpace=THREE.SRGBColorSpace;
  return guardFallback;
 }
+var guardImgB=null,guardTexB=null;
+function guardTextureB(){ // v70.98 南門第二守衛專屬換色圖,不再雙胞胎
+ if(guardTexB)return guardTexB;
+ guardImgB=new Image();guardImgB.decoding='async';
+ var t=new THREE.Texture(guardImgB);
+ t.anisotropy=16;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
+ if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
+ guardImgB.onload=function(){if(guardImgB.naturalWidth>1){t.needsUpdate=true;
+  var R=window.__RO3__;if(R&&R.ZONE&&R.ZONE.id==='prt_fild08')try{guardBodies(R);}catch(e){}}};
+ guardImgB.onerror=function(){setTimeout(function(){guardImgB.src='assets/char/npc/guard2-b.webp'+V+'&rt='+(Date.now()%100000);},3000);};
+ guardTexB=t;guardImgB.src='assets/char/npc/guard2-b.webp'+V;
+ return t;
+}
 function guardTexture(){
  if(guardTex)return guardTex;
  guardImg=new Image();guardImg.decoding='async';
@@ -185,8 +198,9 @@ function ensureGuards(R){
  if(R.ZONE.id!=='prt_fild08')return;
  var guards=[];
  R.ZONE.group.traverse(function(o){if(o.userData&&o.userData.__gateGuard&&o.isSprite&&o.userData.__gateGuardSign===undefined)guards.push(o);});
- var gt=guardTexture(),want=guardReady()?gt:guardFallbackTex();
+ var gt=guardTexture(),gtB=guardTextureB();
  [-4.2,4.2].forEach(function(gx,gi){
+  var want=(gi===0?guardReady():(guardImgB&&guardImgB.complete&&guardImgB.naturalWidth>1))?(gi===0?gt:gtB):guardFallbackTex();
   var sp=guards[gi];
   if(!sp){
    sp=new THREE.Sprite(new THREE.SpriteMaterial({map:want,transparent:true,depthWrite:false,depthTest:false,opacity:1}));
@@ -267,7 +281,7 @@ function ensureExit(R){
  sign.center.set(0.5,0);sign.renderOrder=300+def.z;sign.visible=true;
  sign.scale.set(3.6,0.9,1);sign.position.set(def.x,2.55,def.z);
  if(!ring){
-  ring=new THREE.Mesh(new THREE.RingGeometry(1.25,1.65,40),
+  ring=new THREE.Mesh(new THREE.RingGeometry(0.95,1.25,40), // v70.98 出口圈縮小不放大橢圓
    new THREE.MeshBasicMaterial({color:0x35d0ff,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide}));
   ring.userData.__exitRing761=1;ring.frustumCulled=false;R.ZONE.group.add(ring);
  }

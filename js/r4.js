@@ -52,7 +52,7 @@
   function getCircleTex() {
     if (circleTex) return circleTex;
     if (typeof THREE === 'undefined') return null;
-    circleTex = new THREE.TextureLoader().load('assets/prop/town/teleport-circle.webp?v=788');
+    circleTex = new THREE.TextureLoader().load('assets/prop/town/teleport-circle.webp?v=799');
     if (THREE.SRGBColorSpace) circleTex.colorSpace = THREE.SRGBColorSpace;
     return circleTex;
   }
@@ -66,15 +66,16 @@
       if (pt.sprite) pt.sprite.visible = false;
       if (pt.ring) pt.ring.visible = false;
       if (R.ZONE.id === 'geffen') return; // 吉芬已有生圖傳送圈，不疊第二圈
+      if (pt.__wide761) return; // v70.98 寬通道複本不畫圈,三圈疊加放大根因
       var k = pt.to + '|' + pt.x.toFixed(1) + '|' + pt.z.toFixed(1);
       if (seen[k]) return; // townrebuild 寬通道複本同座標去重
       seen[k] = 1;
       if (pt.__r4circle && pt.__r4circle.parent === R.ZONE.group) return;
       var tex = getCircleTex();
       if (!tex) return;
-      // 素材本身是透視橢圓（512x295），平貼地面維持長寬比不拉伸
+      // v70.98 素材是透視橢圓,平貼地面再被俯角壓扁=過扁橢圓;改方形平面補償+縮小3.6
       var m = new THREE.Mesh(
-        new THREE.PlaneGeometry(5.6, 5.6 * 295 / 512),
+        new THREE.PlaneGeometry(3.6, 3.6),
         new THREE.MeshBasicMaterial({
           map: tex, transparent: true, depthWrite: false, opacity: 0.9
         })

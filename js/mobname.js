@@ -52,21 +52,23 @@
     return el;
   }
 
-  // v70.59 名牌群聚去重疊：舊版每隻獨立定位，怪群圍玩家時名牌
+  // v70.60 名牌群聚去重疊：舊版每隻獨立定位，怪群圍玩家時名牌
   // 全疊同一列互相遮蓋。改收集後迭代：矩形重疊(寬以 offsetWidth、
   // 高16px)時把較高者上移一列(17px)，最多上移3列；只上移不下移，
   // 保證名牌底永遠在本體內容頂上方、不落入身體。
-  function deoverlap(list) {
+  function deoverlap(list, obstacles) {
     // 貪婪排位：依原 y 排序逐張放，候選位置先同欄上移(0~3列)、
     // 再左右欄上移，取第一個不與已放名牌重疊者；只上移/橫移。
+    // v70.60 obstacles=玩家頭頂/寵物名牌矩形：怪名牌群聚不再壓玩家與寵物
+    // (舊版只避怪名牌彼此，整群仍疊在玩家身上)。
     var sorted = list.slice().sort(function (a, b) { return (a.baseY - b.baseY) || (a.x - b.x); });
-    var placed = [];
+    var placed = (obstacles || []).slice();
     sorted.forEach(function (t) {
       var baseX = t.x;
       var cols = [0, 1, -1, 2, -2];
       var done = false;
       for (var ci = 0; ci < cols.length && !done; ci++) {
-        for (var row = 0; row <= 5 && !done; row++) { // v70.59 群聚名牌最多上移5列
+        for (var row = 0; row <= 5 && !done; row++) { // v70.60 群聚名牌最多上移5列
           var cx = baseX + cols[ci] * (t.w + 10);
           var cy = t.baseY - row * 17;
           var hit = placed.some(function (o) {
@@ -89,7 +91,7 @@
     var hideAll = window.__LOBBY_ON__ || (wmap && wmap.classList.contains('on'));
     var player = R.player;
     var alive = new Set();
-    var placed = []; // v70.59 群聚名牌去重疊收集區
+    var placed = []; // v70.60 群聚名牌去重疊收集區
     R.G.monsters.forEach(function (m) {
       if (!m || !m.pos) return;
       alive.add(m);
@@ -153,7 +155,7 @@
         return;
       }
       var tagX = s.x + (geo.cx - 0.5) * bw * pxPerUnit;
-      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 24; // v70.59 名牌底=內容頂上方24px，下方留血條位（血條底=頂上方6px、高5px）且不落入本體
+      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 24; // v70.60 名牌底=內容頂上方24px，下方留血條位（血條底=頂上方6px、高5px）且不落入本體
       if (tagX < -60 || tagX > window.innerWidth + 60 || tagY < 10 || tagY > window.innerHeight + 40) {
         if (el.style.display !== 'none') el.style.display = 'none';
         return;
@@ -162,7 +164,21 @@
       placed.push({ m: m, el: el, x: tagX, y: tagY,
         w: Math.max(46, (el.offsetWidth || 70)), baseY: tagY });
     });
-    deoverlap(placed);
+    var obstacles = [];
+    if (player && player.sprite && R.toScreen) {
+      var ps0 = R.toScreen(player.sprite.position.x, player.sprite.position.y, player.sprite.position.z);
+      var psx0 = R.toScreen(player.sprite.position.x + 1, player.sprite.position.y, player.sprite.position.z);
+      var pppu0 = Math.abs(psx0.x - ps0.x);
+      if (isFinite(ps0.x) && pppu0 > 0) {
+        obstacles.push({ x: ps0.x, y: ps0.y - 0.92 * Math.abs(player.sprite.scale.y) * pppu0 - 8, w: 92 });
+      }
+    }
+    var petTagEl = document.getElementById('petTag');
+    if (petTagEl && petTagEl.style.display !== 'none') {
+      var ptx = parseFloat(petTagEl.style.left), pty = parseFloat(petTagEl.style.top);
+      if (isFinite(ptx) && isFinite(pty)) obstacles.push({ x: ptx, y: pty, w: Math.max(60, petTagEl.offsetWidth || 70) });
+    }
+    deoverlap(placed, obstacles);
     placed.forEach(function (t) {
       if (Math.abs((t.m.__tagX || 0) - t.x) > 0.6 || Math.abs((t.m.__tagY || 0) - t.y) > 0.6) {
         t.m.__tagX = t.x; t.m.__tagY = t.y;
@@ -180,5 +196,5 @@
     tick._prev = alive;
   }
   requestAnimationFrame(tick);
-  window.__MOBNAME__ = { version: '70.59', deoverlap: deoverlap };
+  window.__MOBNAME__ = { version: '70.60', deoverlap: deoverlap };
 })();

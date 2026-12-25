@@ -16,7 +16,7 @@
     'champion', 'cardinal'];
   var done = {};
   // 重生職業表 cache-bust（與 index data-src 一致）
-  var VER = { novice:755, sword:726, thief:741, assassin:741, priest:741,
+  var VER = { novice:760, // v70.60 與 index data-src/fetch ?v=760 對齊(舊755預載另一份) sword:726, thief:741, assassin:741, priest:741,
     mage:727, wizard:727, highwizard:741, acolyte:741, archbishop:741, cardinal:741,
     archer:728, hunter:741, sniper:728, assassincross:741, monk:728, champion:728,
     knight:729, lordknight:729 };
@@ -53,21 +53,38 @@
   }
 
   var cur = currentJob();
+  // v70.60 三槽職業表都預載：大廳三台座冷進本體、任一槽進場不冷載
+  // (舊版只載目前職業，其餘槽大廳只剩光環)。
+  function slotJobs() {
+    var out = [];
+    try {
+      for (var n = 1; n <= 3; n++) {
+        var d = JSON.parse(localStorage.getItem('roSlot' + n) || 'null');
+        if (!d || !d.keys) continue;
+        var jb = JSON.parse(d.keys.roJob_v1 || 'null');
+        if (jb && jb.key && JOBS.indexOf(jb.key) >= 0 && out.indexOf(jb.key) < 0) out.push(jb.key);
+      }
+    } catch (e) {}
+    return out;
+  }
   // v70.47 南門怪物 idle/walk 先載（露芽蟲等本體必須出現，不要程序fallback）
-  // v70.59 URL 與 visfix/mobart 登記(?v=722)對齊吃同一快取,
+  // v70.60 URL 與 visfix/mobart 登記(?v=722)對齊吃同一快取,
   // 舊 ?v=747 預載了另一份、進場仍冷載=既有存檔只剩名牌
+  // v70.60 南門近距怪種 idle/walk 全幀高優先(與 mobart 登記 ?v=722
+  // 同 URL)：冷進場切幀不落到未載幀；寵物 poring 同批。
   ['poring','mush','dewbug','mossling','worm'].forEach(function(k){
-    load('assets/mob/'+k+'/idle0.webp?v=722', true);
-    load('assets/mob/'+k+'/idle1.webp?v=722', false);
-    load('assets/mob/'+k+'/walk0.webp?v=722', false);
+    ['idle0','idle1','idle2','idle3','walk0','walk1','walk2','walk3'].forEach(function(f,i){
+      load('assets/mob/'+k+'/'+f+'.webp?v=722', i<2);
+    });
   });
-  // v70.59 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
+  // v70.60 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
   // 進場後才載）；與 index preload 同 URL 吃同一快取
-  load('assets/map/south_full.webp?v=759', true);
-  load('assets/map/prontera_center_full.webp?v=759', true);
-  load('assets/char/npc/guard2.webp?v=759', true);
-  // 1) 目前職業立刻高優先預載（進遊戲前通常已載完）
+  load('assets/map/south_full.webp?v=760', true); // 小地圖同 URL 共用快取
+  load('assets/map/prontera_center_full.webp?v=760', true);
+  load('assets/char/npc/guard2.webp?v=760', true);
+  // 1) 目前職業+三槽職業立刻高優先預載（進遊戲前通常已載完）
   load('assets/char/' + cur + '_sheet.webp' + suffix(cur), true);
+  slotJobs().forEach(function (j) { load('assets/char/' + j + '_sheet.webp' + suffix(j), true); });
   // 2) 其餘職業閒置逐張預載
   var rest = JOBS.filter(function (j) { return j !== cur; });
   function idleNext() {
@@ -80,5 +97,5 @@
   }
   setTimeout(idleNext, 20000); // v70.47 其他職業延遲20s，不搶南門怪物/地圖載入
 
-  window.__PRELOAD__ = { version: '70.59', currentJob: cur, done: done };
+  window.__PRELOAD__ = { version: '70.60', currentJob: cur, slotJobs: slotJobs, done: done, load: load };
 })();

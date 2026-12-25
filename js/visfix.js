@@ -24,7 +24,14 @@
 (function () {
   'use strict';
   if (window.__VISFIX__) return;
-  var V = '?v=759';
+  var V = '?v=760';
+  // v70.60 URL 對齊：怪物幀登記(mobart)/預載(preload)一律 ?v=722；
+  // 舊版寵物/flash/KNOWN 裸路徑被補 ?v=760，冷快取等於另一份未預載圖，
+  // 寵物波利冷進只剩泡泡/名牌。裸 mob 路徑統一補 ?v=722 吃同一快取。
+  function urlOf(src) {
+    if (src.indexOf('?') >= 0) return src;
+    return src + (src.indexOf('assets/mob/') === 0 ? '?v=722' : V);
+  }
   var cache = {};
   var RATE = { idle: 0.20, walk: 0.12, attack: 0.11, hurt: 0.10, death: 0.35 };
   // 前版 內容 bbox 實測（idle0 alpha，256格）：cx=內容中心佔格、
@@ -52,7 +59,7 @@
       if (!c.__ready && c.__failed && c.image && c.image.complete && !(c.image.naturalWidth > 1)
           && Date.now() - (c.__lastTry || 0) > 4000) {
         c.__failed = false; c.__tries = 0; c.__lastTry = Date.now();
-        c.image.src = src + (src.indexOf('?') < 0 ? V : '') + '&rt=' + Date.now() % 100000;
+        c.image.src = urlOf(src) + '&rt=' + Date.now() % 100000;
       }
       return c;
     }
@@ -72,8 +79,8 @@
     // v70.11：不等 decode（部分瀏覽器 decode promise 遲遲不 resolve，
     // 貼圖永遠不 ready → MVP/修道院怪只剩程序繪製殘影）。load 即 ready。
     img.onload = markReady;
-    img.onerror = function () { tex.__failed = true; tex.__lastTry = Date.now(); var n=(tex.__tries=(tex.__tries||0)+1); if(n<5)setTimeout(function(){ img.src=src+(src.indexOf('?')<0?V:'')+'&rt='+n; },900*n); }; // v70.50 原地重試同一texture，不刪快取
-    img.src = src + (src.indexOf('?') < 0 ? V : '');
+    img.onerror = function () { tex.__failed = true; tex.__lastTry = Date.now(); var n=(tex.__tries=(tex.__tries||0)+1); if(n<5)setTimeout(function(){ img.src=urlOf(src)+'&rt='+n; },900*n); }; // v70.50 原地重試同一texture，不刪快取
+    img.src = urlOf(src);
     if (img.complete && img.naturalWidth > 1) markReady();
     cache[src] = tex;
     return tex;
@@ -115,7 +122,7 @@
       mat.__visLock = true;
     } catch (e) {}
   }
-  // v70.59 本體保底圖:A 既有存檔冷快取時生圖幀未到、texNormal 又是
+  // v70.60 本體保底圖:A 既有存檔冷快取時生圖幀未到、texNormal 又是
   // 1x1 透明 canvas(attach 覆寫程序圖),怪只剩名牌血條。改每怪種
   // 一張 canvas 保底本體(色塊剪影+眼睛,僅載入期),生圖就緒自動
   // 升級(lockMap 允許 canvas->生圖);永不只剩名牌。
@@ -143,6 +150,7 @@
       t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
       t.generateMipmaps = false;
       if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+      t.__fallback760 = true; t.needsUpdate = true;
       fallbackCache759[key] = t;
       return t;
     } catch (e) { return null; }
@@ -290,8 +298,8 @@
         if (sp.material.alphaTest) sp.material.alphaTest = 0;
         if (sp.material.color) sp.material.color.setHex(0xffffff); // v70.11 全還原白，防變暗
         if (sp.center && (sp.center.x !== 0.5 || sp.center.y !== cy755)) sp.center.set(0.5, cy755);
-        var cap759 = { dewbug: 1.48, worm: 1.58, poring: 1.72, mush: 1.80, mossling: 1.68, crab: 1.72 }[key] || 1.95;
-        var want = (m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap759); // v70.59 橫寬怪封頂,與 fix754 同公式
+        var cap759 = { dewbug: 1.35, worm: 1.45, poring: 1.60, mush: 1.70, mossling: 1.55, crab: 1.60 }[key] || 1.95; // v70.60 與 fix754 同公式
+        var want = (m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap759); // v70.60 橫寬怪封頂,與 fix754 同公式
         if (Math.abs(Math.abs(sp.scale.y) - want) > want * 0.12) {
           var sgn = sp.scale.x < 0 ? -1 : 1;
           sp.scale.set(sgn * want, want, 1);
@@ -315,7 +323,7 @@
           if (texReady(htex) && m.flash.material.map !== htex) { m.flash.material.map = htex; m.flash.material.needsUpdate = true; }
         }
       }
-      // v70.59 本體守衛：map 不可用時還原上一張好幀/可用 canvas/
+      // v70.60 本體守衛：map 不可用時還原上一張好幀/可用 canvas/
       // 保底本體，永不只剩名牌
       if (!m.dead && sp.material && !texUsable(sp.material.map)) {
         var rescue = (m.__visLastTex && texUsable(m.__visLastTex)) ? m.__visLastTex
@@ -355,6 +363,63 @@
     return fixed;
   }
 
+  // v70.60 本體最終守衛：舊守衛只在 visfix rAF(50ms) 跑，幀序輸給
+  // app __MOBS__.tick 時，tick 把 map 寫回 texOf 1x1 透明 canvas 後
+  // 同幀就 render 出去=冷快取只剩名牌血條；暖快取 texOf 已 paint
+  // 所以看不出來。改由 fix754 render 鉤子在 app 更新後、繪製前呼叫
+  // 本函式作最終寫入：真圖未到就掛保底本體(真的顯示)，真圖到自動升級。
+  function ensureBody(m) {
+    if (!m || m.dead || !m.sprite || !m.sprite.material) return false;
+    var sp = m.sprite, key = artKeyOf(m);
+    lockMap(sp.material);
+    var cur = sp.material.map;
+    var realOk = isArtTex(cur) && texUsable(cur) && cur.image.complete;
+    if (!realOk) {
+      var src = frameSrc(m);
+      var tex = src ? directTex(src) : null;
+      if (tex && texReady(tex)) {
+        if (cur !== tex) { sp.material.map = tex; sp.material.needsUpdate = true; }
+      } else if (m.__visLastTex && isArtTex(m.__visLastTex) && texUsable(m.__visLastTex)) {
+        if (cur !== m.__visLastTex) { sp.material.map = m.__visLastTex; sp.material.needsUpdate = true; }
+      } else {
+        var idleSrc = (window.__MOBS_ART__ && window.__MOBS_ART__[key] &&
+          window.__MOBS_ART__[key].idle && window.__MOBS_ART__[key].idle[0]) ||
+          (KNOWN[key] ? 'assets/mob/' + key + '/idle0.webp' : null);
+        var idleTex = idleSrc ? directTex(idleSrc) : null;
+        if (idleTex && texReady(idleTex)) {
+          if (cur !== idleTex) { sp.material.map = idleTex; sp.material.needsUpdate = true; }
+          m.__visLastTex = idleTex;
+        } else if (!(cur && cur.__fallback760)) {
+          var fb = fallbackTex759(key || m.type || 'mob');
+          if (fb) { sp.material.map = fb; sp.material.needsUpdate = true; fb.needsUpdate = true; }
+        }
+      }
+    }
+    if (isArtTex(sp.material.map) && texUsable(sp.material.map)) m.__visLastTex = sp.material.map;
+    sp.visible = true; sp.frustumCulled = false;
+    if (sp.renderOrder < 18) sp.renderOrder = 20;
+    sp.material.opacity = 1; sp.material.transparent = true;
+    sp.material.depthTest = false; sp.material.depthWrite = false;
+    if (sp.material.alphaTest) sp.material.alphaTest = 0;
+    if (sp.material.color) sp.material.color.setHex(0xffffff);
+    var R = window.__RO3__;
+    if (R && R.ZONE && R.ZONE.group && sp.parent !== R.ZONE.group) {
+      try { R.ZONE.group.add(sp); } catch (e) {}
+    }
+    return !!(sp.material.map && texUsable(sp.material.map));
+  }
+  // 遮罩就緒用：該怪種 idle0 真圖是否已載完(保底不算)
+  function mobArtReady(m) {
+    var key = artKeyOf(m);
+    var idleSrc = (window.__MOBS_ART__ && window.__MOBS_ART__[key] &&
+      window.__MOBS_ART__[key].idle && window.__MOBS_ART__[key].idle[0]) ||
+      (KNOWN[key] ? 'assets/mob/' + key + '/idle0.webp' : null);
+    if (!idleSrc) return true;
+    return texReady(directTex(idleSrc));
+  }
+  function petArtReady() {
+    return texReady(directTex('assets/mob/poring/idle0.webp'));
+  }
   // 寵物名牌螢幕空間定位：底=內容頂上方6px、水平置中內容中心
   // (poring 內容 bbox 中心佔格0.539，舊版對 sprite 中心偏左0.039格)。
   // bundle 內舊 pet tick 每 rAF 用世界Y+1.35 覆寫 left/top 壓臉，
@@ -393,7 +458,7 @@
     var pet = window.__PET__ && window.__PET__.sprite && window.__PET__.sprite();
     if (!pet || !R) return 0;
     var fixed = 0;
-    // v70.59 寵物本體守衛:舊版把寵物補回 ZONE.group,換圖 teardown
+    // v70.60 寵物本體守衛:舊版把寵物補回 ZONE.group,換圖 teardown
     // 遍歷 group 把寵物材質 dispose,之後本體透明只剩名牌(A 既有
     // 寵物進南門/中央消失)。改掛 scene(同玩家,不被 teardown 碰),
     // 材質 needsUpdate 重上傳。
@@ -436,8 +501,13 @@
       var petFrame = Math.floor(Date.now() / 300) % 4;
       var petTex = directTex('assets/mob/poring/idle' + petFrame + '.webp');
       if (!texReady(petTex)) petTex = directTex('assets/mob/poring/idle0.webp');
-      if (!texReady(petTex) && !texUsable(pet.material.map) && pet.userData.__origMap) {
-        pet.material.map = pet.userData.__origMap; pet.material.needsUpdate = true; fixed++;
+      if (!texReady(petTex) && !texUsable(pet.material.map)) {
+        // v70.60 寵物保底本體：真圖未到掛 poring 保底剪影，不只剩泡泡/名牌
+        var petFb = fallbackTex759('poring');
+        var petWant = petFb || pet.userData.__origMap;
+        if (petWant && pet.material.map !== petWant) {
+          pet.material.map = petWant; pet.material.needsUpdate = true; fixed++;
+        }
       }
       if (texReady(petTex) && pet.material.map !== petTex) {
         pet.material.map = petTex;
@@ -610,7 +680,7 @@
     var player = R.player;
     R.G.monsters.forEach(function (m) {
       if (!m || !m.bar || !m.pos) return;
-      var show = !m.dead && (!player || !player.pos || Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z) < 34 || m.aggro || (player && player.target === m)); // v70.59 血條普遍顯示（舊版只受傷/仇恨/鎖定才顯示=多數怪無血條）
+      var show = !m.dead && (!player || !player.pos || Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z) < 34 || m.aggro || (player && player.target === m)); // v70.60 血條普遍顯示（舊版只受傷/仇恨/鎖定才顯示=多數怪無血條）
       if (!show) { if (m.bar.style.display !== 'none') m.bar.style.display = 'none'; return; }
       var sp2 = m.sprite;
       var bx0 = sp2 ? sp2.position.x : m.pos.x;
@@ -627,7 +697,7 @@
       var bh3 = sp2 ? Math.abs(sp2.scale.y) : (m.size || 2);
       var bw3 = sp2 ? Math.abs(sp2.scale.x) : bh3;
       var barX3 = s.x + (geo3.cx - 0.5) * bw3 * ppu3;
-      var barY3 = s.y - (geo3.top - anchor3) * bh3 * ppu3 - 6; // v70.59 血條底=內容頂上方6px，名牌底在上方24px
+      var barY3 = s.y - (geo3.top - anchor3) * bh3 * ppu3 - 6; // v70.60 血條底=內容頂上方6px，名牌底在上方24px
       m.bar.style.display = 'block';
       m.bar.style.transform = 'translate(' + barX3 + 'px,' + barY3 + 'px) translate(-50%,-100%)';
       if (m.bar.firstChild && m.maxHp > 0)
@@ -665,7 +735,7 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.59') el.textContent = 'v70.59';
+    if (el.textContent !== 'v70.60') el.textContent = 'v70.60';
     var menu = document.querySelector('#sysMenu.on');
     el.style.display = (window.__LOBBY_ON__ || menu ||
       document.body.classList.contains('sys-open758')) ? 'none' : 'block';
@@ -674,13 +744,13 @@
       var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
     }
     var v = document.getElementById('ver');
-    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.59') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.59'); } // v70.59 版號只留左上徽章，左下 #ver 重複小字永久隱藏
+    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.60') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.60'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
   }
   try { ensureVersionBadge(); } catch (e) {}
   setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);
 
   window.__VISFIX__ = {
-    version: '70.59', fixMonsters: fixMonsters, fixPet: fixPet, artKeyOf: artKeyOf,
-    fixMonsterBars: fixMonsterBars, frameSrc: frameSrc, fallbackTex759: fallbackTex759, texUsable: texUsable, ensureVersionBadge: ensureVersionBadge, stateOf: stateOf, texReady: texReady, directTex: directTex, cleanStale: cleanStale, preloadZone: preloadZone
+    version: '70.60', fixMonsters: fixMonsters, fixPet: fixPet, artKeyOf: artKeyOf,
+    fixMonsterBars: fixMonsterBars, frameSrc: frameSrc, ensureBody: ensureBody, mobArtReady: mobArtReady, petArtReady: petArtReady, urlOf: urlOf, fallbackTex759: fallbackTex759, texUsable: texUsable, ensureVersionBadge: ensureVersionBadge, stateOf: stateOf, texReady: texReady, directTex: directTex, cleanStale: cleanStale, preloadZone: preloadZone
   };
 })();

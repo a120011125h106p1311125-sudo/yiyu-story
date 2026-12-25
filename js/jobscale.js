@@ -45,5 +45,5 @@
   setInterval(function () { try { apply(); } catch (e) {} }, 300);
   setTimeout(function () { try { apply(); } catch (e) {} }, 800);
 
-  window.__JOBSCALE__ = { version: '70.59', FACTOR: FACTOR, apply: apply };
+  window.__JOBSCALE__ = { version: '70.60', FACTOR: FACTOR, apply: apply };
 })();

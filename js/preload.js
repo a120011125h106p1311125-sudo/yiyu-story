@@ -16,10 +16,10 @@
     'champion', 'cardinal'];
   var done = {};
   // 重生職業表 cache-bust（與 index data-src 一致）
-  var VER = { novice:760, // v70.60 與 index data-src/fetch ?v=760 對齊(舊755預載另一份) sword:726, thief:741, assassin:741, priest:741,
-    mage:727, wizard:727, highwizard:741, acolyte:741, archbishop:741, cardinal:741,
-    archer:728, hunter:741, sniper:728, assassincross:741, monk:728, champion:728,
-    knight:729, lordknight:729 };
+  var VER = { novice:764, sword:764, thief:764, assassin:764, priest:764,
+    mage:764, wizard:764, highwizard:764, acolyte:764, archbishop:764, cardinal:764,
+    archer:764, hunter:764, sniper:764, assassincross:764, monk:764, champion:764,
+    knight:764, lordknight:764 };
   function suffix(j) { return VER[j] ? '?v=' + VER[j] : ''; }
 
   function load(src, prio) {
@@ -97,5 +97,5 @@
   }
   setTimeout(idleNext, 20000); // v70.47 其他職業延遲20s，不搶南門怪物/地圖載入
 
-  window.__PRELOAD__ = { version: '70.61', currentJob: cur, slotJobs: slotJobs, done: done, load: load };
+  window.__PRELOAD__ = { version: '70.64', currentJob: cur, slotJobs: slotJobs, done: done, load: load };
 })();

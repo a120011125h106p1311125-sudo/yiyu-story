@@ -430,11 +430,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.61') badge.textContent = 'v70.61';
+      if (badge.textContent !== 'v70.64') badge.textContent = 'v70.64';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.61') loginEm.textContent = 'v70.61';
+    if (loginEm && loginEm.textContent !== 'v70.64') loginEm.textContent = 'v70.64';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -1038,10 +1038,10 @@
      PCACHE 快取住；refreshPreview 又以 mode==='select' 判斷(實際
      'char')永不重繪。改自有預覽：依三槽 roJob_v1 載職業表(版本與
      preload/index 對齊)，先畫保底剪影、真圖到裁第一幀 bbox 貼台座。 */
-  var SHEET_VER760 = { novice: 760, sword: 726, thief: 741, assassin: 741, priest: 741,
-    mage: 727, wizard: 727, highwizard: 741, acolyte: 741, archbishop: 741, cardinal: 741,
-    archer: 728, hunter: 741, sniper: 728, assassincross: 741, monk: 728, champion: 728,
-    knight: 729, lordknight: 729 };
+  var SHEET_VER760 = { novice: 764, sword: 764, thief: 764, assassin: 764, priest: 764,
+    mage: 764, wizard: 764, highwizard: 764, acolyte: 764, archbishop: 764, cardinal: 764,
+    archer: 764, hunter: 764, sniper: 764, assassincross: 764, monk: 764, champion: 764,
+    knight: 764, lordknight: 764 };
   var lobbyImg760 = {};
   function slotJob760(n) {
     try {
@@ -1128,5 +1128,5 @@
   setInterval(function () { try { lobbyTick760(); } catch (e) {} }, 300);
   try { lobbyTick760(); } catch (e) {}
 
-  window.__FIX754__ = { version: '70.62', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini758: drawMini758, stateTick758: stateTick758, stateTick757: stateTick758, preRender758: preRender758, worldReady758: worldReady758, worldReadyDetail760: worldReadyDetail760, clearWarpOverlay760: clearWarpOverlay760, loadMaskTick758: loadMaskTick758, shrinkPlates758: shrinkPlates758, hintTick758: hintTick758, bubbleTick758: bubbleTick758, mobWant758: mobWant758, installRenderHook758: installRenderHook758, gateVerify759: gateVerify759, syncMiniName759: syncMiniName759, plusTagTick759: plusTagTick759, lobbyTick760: lobbyTick760, slotJob760: slotJob760, renderHookOn: function () { return renderHookOn; } };
+  window.__FIX754__ = { version: '70.64', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini758: drawMini758, stateTick758: stateTick758, stateTick757: stateTick758, preRender758: preRender758, worldReady758: worldReady758, worldReadyDetail760: worldReadyDetail760, clearWarpOverlay760: clearWarpOverlay760, loadMaskTick758: loadMaskTick758, shrinkPlates758: shrinkPlates758, hintTick758: hintTick758, bubbleTick758: bubbleTick758, mobWant758: mobWant758, installRenderHook758: installRenderHook758, gateVerify759: gateVerify759, syncMiniName759: syncMiniName759, plusTagTick759: plusTagTick759, lobbyTick760: lobbyTick760, slotJob760: slotJob760, renderHookOn: function () { return renderHookOn; } };
 })();

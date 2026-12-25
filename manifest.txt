@@ -765,11 +765,11 @@ assets/embedded/fccafb5be2238757b0b582ae0a18e7b02955b9e9.webp	5114	-	a4a1b078c54
 assets/embedded/feff8b7e795cab6c8fb6d79a9cf0498111da1d22.webp	5964	-	84f88341b7a2
 assets/embedded/ff1e916de887f354f8492f6d7590d74fc079276a.webp	6166	-	f6212a6b7325
 css/game.css	87007	1386	26424d96cf06
-index.html	21598	364	14021efde1ca
+index.html	24604	407	86853fc9d341
 js/_bundle_src.js	236858	5276	1952515cc72e
 js/achieve.js	19780	380	f320340f7746
-js/app.js	1169171	26187	777b755ffb0d
-js/app.min.js	704137	1	35d98918081e
+js/app.js	1178227	26314	b5a7eb8c8a1a
+js/app.min.js	706767	1	8835b1112309
 js/app.min.js.gz	233117	-	41559857ec88
 js/atmos.js	26610	689	db2209a8bb74
 js/atmos.js.gz	8705	-	e1d27ddef8ee

@@ -9598,7 +9598,9 @@ window.__ART__ = (function () {
     const dmgM = Math.pow(1.15, rbn);
     const vitM = Math.pow(1.25, rbn);
     let atk = Math.round((46 + (t.str - 1) * 2.6 + flat.atk) * dmgM);
-    const aspd = Math.min(4.0, +((2.0 + (t.agi - 1) * 0.022) * (1 + (aspdPct || 0))).toFixed(2));
+    /* v70.66 ASPD 軟上限：2.2 以下不變，超出部分 x0.35 遞減，上限仍 4.0（裝備第一批定版） */
+    const aspdRaw = (2.0 + (t.agi - 1) * 0.022) * (1 + (aspdPct || 0));
+    const aspd = Math.min(4.0, +(aspdRaw <= 2.2 ? aspdRaw : 2.2 + (aspdRaw - 2.2) * 0.35).toFixed(2));
     let crit = Math.min(0.75, 0.15 + (t.luk - 1) * 0.004 + critAdd);
     let maxHp = Math.round((900 + (t.vit - 1) * 28 + flat.hp) * vitM);
     let maxSp = Math.round((300 + (t.int - 1) * 9 + flat.sp) * vitM);
@@ -10275,10 +10277,11 @@ window.__ART__ = (function () {
         if (rf) {
           out.refineMax = Math.max(out.refineMax || 0, rf);
           if (slot === 'weapon') {
-            out.flat.atk += rf * 5;
+            /* v70.66 精煉改 %：武器每級 +2% 複利（+10 約 +22%），以武器基礎 ATK 計，存檔只存 +N 不需遷移 */
+            out.flat.atk += Math.round(((it.flat && it.flat.atk) || 0) * (Math.pow(1.02, rf) - 1));
             out.refineWeapon = Math.max(out.refineWeapon || 0, rf);
           } else {
-            out.flat.def += rf * 2;
+            out.flat.def += rf * 0.8; /* v70.66 防具精煉 DEF +0.8/級（定版） */
           }
         }
         (it.slots || []).forEach((s) => {
@@ -18377,7 +18380,9 @@ function makeFrame(dir, role, i, n) {
         p.speed = 6.3 * (1 + 0.01 * lv('after') +
           (BUF.bless > 0 ? 0.02 * lv('bless') : 0) +
           (BUF.endure > 0 ? 0.04 * lv('endure') : 0));
-        p.aspd = (BUF.bless > 0 ? 1 + 0.02 * lv('bless') : 1) * (window.__JOB__ ? __JOB__.stat().aspd : p.aspd);
+        /* v70.67 ASPD 軟上限套實戰：先乘 bless 倍率再套同一公式，bless 後也不超公式結果 */
+        const aspdRawS = (BUF.bless > 0 ? 1 + 0.02 * lv('bless') : 1) * (window.__JOB__ ? __JOB__.stat().aspd : p.aspd);
+        p.aspd = Math.min(4.0, +(aspdRawS <= 2.2 ? aspdRawS : 2.2 + (aspdRawS - 2.2) * 0.35).toFixed(2));
         if (d.flee !== undefined) p.flee = d.flee + 3 * lv('after');
       }
 
@@ -21551,7 +21556,7 @@ function makeFrame(dir, role, i, n) {
         + (max ? '—' : Math.round(r * 100) + '%') + '</b>　費用 <b>' + c + ' z</b></span>' +
         '</div>' +
         '<button class="rf-go"' + (max ? ' disabled' : '') + '>' + (max ? '已達 +10 上限' : '精　煉') + '</button>' +
-        '<p class="rf-tip">+7 以上裝備名稱發出金光；武器 +10 時角色手上會燃起金色神聖烈焰。</p>';
+        '<p class="rf-tip">武器精煉每級 ATK +2%（複利）、防具每級 DEF +0.8。+7 以上裝備名稱發出金光；武器 +10 時角色手上會燃起金色神聖烈焰。</p>';
       const go = act.querySelector('.rf-go');
       if (!go || max) return;
       go.addEventListener('click', () => {
@@ -24830,7 +24835,8 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       acc = 0;
       const st = jobStat();
       p.range = st.range;
-      p.aspd = st.aspd;
+      /* v70.67 ASPD 軟上限套實戰：職業攻速寫入前套同一公式（2.2 以下不變、超出 x0.35、上限 4.0） */
+      p.aspd = Math.min(4.0, +(st.aspd <= 2.2 ? st.aspd : 2.2 + (st.aspd - 2.2) * 0.35).toFixed(2));
       p.crit = Math.min(0.9, (window.__SKILLS__ && __SKILLS__.critBase ? __SKILLS__.critBase() : 0.15) + st.crit);
       killDisc();
     }

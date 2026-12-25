@@ -1,4 +1,4 @@
-/* CENTRAL BUILDINGS v70.103 中央房子/建築（獨立模組：只管建築視覺）
+/* CENTRAL BUILDINGS v70.104 中央房子/建築（獨立模組：只管建築視覺）
    房子真實不假：素牆貼圖＋真3D木構樑柱/斜撐/窗櫺/門框＋屋脊瓦＋
    簷托＋老虎窗＋門廊雨棚＋招牌花箱；逐屋牆色/屋頂色/樣式變化。
    碰撞不在這檔（collision.js），NPC 不在這檔（npc.js）。 */
@@ -165,7 +165,7 @@ function house(g,x,z,ry,w,d,wh,rh,style){
   var sw=SIGN_WORDS[Math.floor(seed*4)%4];
   var signM=new THREE.MeshLambertMaterial({map:signTex(sw[0],sw[1],sw[2])});
   var sign=new THREE.Mesh(boxGeo(0.78,0.54,0.07),
-    [m.woodDark,m.woodDark,m.woodDark,m.woodDark,signM,signM]); // v70.103 招牌雙面有字
+    [m.woodDark,m.woodDark,m.woodDark,m.woodDark,signM,signM]); // v70.104 招牌雙面有字
   sign.position.set(w/2-0.55,2.25,d/2+0.22);hg.add(sign);
   sign.rotation.z=(seed-0.5)*0.1;
   box(hg,0.08,0.34,0.08,m.woodDark,w/2-0.55,2.68,d/2+0.16); // 招牌吊桿
@@ -200,7 +200,7 @@ function stall(g,x,z,word){
   box(sg,0.5,0.4,0.5,m.wood,-0.9,1.4,-0.2,0.3);
   cyl(sg,0.14,0.17,0.45,m.lamp,0.2,1.42,-0.25,10);
   cyl(sg,0.12,0.15,0.38,m.leaf2,0.65,1.38,-0.2,10);
-  var sM=new THREE.MeshLambertMaterial({map:signTex(word||'雜貨','#5a4632','#ffe2a8')});var sSign=new THREE.Mesh(boxGeo(1.5,0.5,0.08),[m.woodDark,m.woodDark,m.woodDark,m.woodDark,sM,sM]);sSign.position.set(0,2.05,0.86);sg.add(sSign); // v70.103 攤位招牌有字雙面
+  var sM=new THREE.MeshLambertMaterial({map:signTex(word||'雜貨','#5a4632','#ffe2a8')});var sSign=new THREE.Mesh(boxGeo(1.5,0.5,0.08),[m.woodDark,m.woodDark,m.woodDark,m.woodDark,sM,sM]);sSign.position.set(0,2.05,0.86);sg.add(sSign); // v70.104 攤位招牌有字雙面
   sg.position.set(x,0,z-0.35);g.add(sg);
   blob(g,x,z-0.35,2.1,1.5,0.3);
 }
@@ -270,7 +270,7 @@ function build(g,ctx){
   /* 委託板 */
   cyl(g,0.09,0.11,2.2,m.trunk,L.board[0]-0.8,1.1,L.board[1],8);
   cyl(g,0.09,0.11,2.2,m.trunk,L.board[0]+0.8,1.1,L.board[1],8);
-  var boardM=new THREE.MeshLambertMaterial({map:signTex('委託','#5a4632','#ffe2a8')});var boardMesh=new THREE.Mesh(boxGeo(2.2,1.5,0.14),[m.wood,m.wood,m.wood,m.wood,boardM,boardM]);boardMesh.position.set(L.board[0],1.55,L.board[1]);g.add(boardMesh); // v70.103 委託板有字雙面
+  var boardM=new THREE.MeshLambertMaterial({map:signTex('委託','#5a4632','#ffe2a8')});var boardMesh=new THREE.Mesh(boxGeo(2.2,1.5,0.14),[m.wood,m.wood,m.wood,m.wood,boardM,boardM]);boardMesh.position.set(L.board[0],1.55,L.board[1]);g.add(boardMesh); // v70.104 委託板有字雙面
   var bRoof=gableRoof(2.7,0.6,0.9,0xd8c8bc);bRoof.position.set(L.board[0],2.3,L.board[1]);g.add(bRoof);
   blob(g,L.board[0],L.board[1],1.5,0.9,0.3);
   /* 副本入口石拱 */
@@ -335,7 +335,7 @@ function build(g,ctx){
     if(wp.y<1.0)return;
     for(var i=0;i<tall.length;i++){
       var c=tall[i];
-      if(c.key&&/ra-(portal|stall|board)/.test(c.key))continue; // v70.103 入口/攤位/委託板不淡化=不幽靈不遮老闆
+      if(c.key&&/ra-(portal|stall|board)/.test(c.key))continue; // v70.104 入口/攤位/委託板不淡化=不幽靈不遮老闆
       if(wp.x>c.x0-0.7&&wp.x<c.x1+0.7&&wp.z>c.z0-0.7&&wp.z<c.z1+0.7){
         var ms=Array.isArray(o.material)?o.material:[o.material];
         if(ms.some(function(mm){return mm.transparent;}))break;

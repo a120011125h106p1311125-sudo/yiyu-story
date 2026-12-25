@@ -178,19 +178,23 @@
         var g = c.getContext('2d');
         g.fillStyle = '#66784f'; g.fillRect(0, 0, S, S);
         var iw = S * 96 / 150, ix = (S - iw) / 2;
-        /* v70.83 邊緣鏡像延伸（同 townrebuild）：整圖外鏡像填滿
-           150 平面，不再淡出到純色虛空，遠處僅輕微壓暗 */
-        for (var ty = -2; ty <= 2; ty++) for (var tx = -2; tx <= 2; tx++) {
-          g.save();
-          g.translate(ix + tx * iw + (tx % 2 ? iw : 0), ix + ty * iw + (ty % 2 ? iw : 0));
-          g.scale(tx % 2 ? -1 : 1, ty % 2 ? -1 : 1);
-          g.drawImage(groundImg, 0, 0, iw, iw);
-          g.restore();
-        }
+        /* v70.84 移除鏡像延伸（同 townrebuild）：相機全夾制後視野
+           不越整圖；整圖外以邊緣像素延伸填滿（無對稱倒影），
+           遠處漸淡到同色，僅供震動/過渡幀保險 */
+        var ex = ix + iw, gw = groundImg.naturalWidth, gh = groundImg.naturalHeight;
+        g.drawImage(groundImg, 0, 0, 1, gh, 0, ix, ix, iw);
+        g.drawImage(groundImg, gw - 1, 0, 1, gh, ex, ix, S - ex, iw);
+        g.drawImage(groundImg, 0, 0, gw, 1, ix, 0, iw, ix);
+        g.drawImage(groundImg, 0, gh - 1, gw, 1, ix, ex, iw, S - ex);
+        g.drawImage(groundImg, 0, 0, 1, 1, 0, 0, ix, ix);
+        g.drawImage(groundImg, gw - 1, 0, 1, 1, ex, 0, S - ex, ix);
+        g.drawImage(groundImg, 0, gh - 1, 1, 1, 0, ex, ix, S - ex);
+        g.drawImage(groundImg, gw - 1, gh - 1, 1, 1, ex, ex, S - ex, S - ex);
+        g.drawImage(groundImg, ix, ix, iw, iw);
         [[ix + iw, 0, S, 0], [ix, 0, 0, 0], [0, ix + iw, 0, S], [0, ix, 0, 0]].forEach(function (f) {
           var gr = g.createLinearGradient(f[0], f[1], f[2], f[3]);
           gr.addColorStop(0, 'rgba(102,120,79,0)');
-          gr.addColorStop(1, 'rgba(102,120,79,0.25)');
+          gr.addColorStop(1, 'rgba(102,120,79,0.55)');
           g.fillStyle = gr; g.fillRect(0, 0, S, S);
         });
         groundTex = new THREE.CanvasTexture(c);

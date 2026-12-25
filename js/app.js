@@ -5391,6 +5391,17 @@ window.__boot = function () {
     const b = (M.bound || 52) - 0.6;
     return { x0: -b, x1: b, z0: -b, z1: b, whole: false };
   }
+  /* v70.84 整圖實際範圍（相機全夾制用，與可走區 boundRect 分開）：
+     中央整圖60寬置於(0,0)；南門60寬置於(0,-8.8)；吉芬96寬置於(0,-3)。
+     中央南拱門通道可走至 z=31.4（越整圖南緣1.4），camZ1 允許視野
+     南緣到31.45 保玩家腳底可見，該1.45條由邊緣像素延伸填滿（非鏡像）。 */
+  function wholeRect(M) {
+    M = M || mapDef() || {};
+    if (M.id === 'prontera') return { x0: -30, x1: 30, z0: -30, z1: 30, camZ1: 31.45 };
+    if (M.id === 'prt_fild08') return { x0: -30, x1: 30, z0: -38.8, z1: 21.2 };
+    if (M.id === 'geffen') return { x0: -48, x1: 48, z0: -51, z1: 45 };
+    return null;
+  }
   function clampToBound(pos, M) {
     if (!pos || typeof pos.x !== 'number' || typeof pos.z !== 'number') return pos; // v70.82 防禦
     const r = boundRect(M);
@@ -9816,7 +9827,7 @@ window.__ART__ = (function () {
     const btn = document.createElement('button');
     btn.id = 'statBtn';
     btn.title = '人物狀態（Alt+A）';
-    btn.innerHTML = '<img src="assets/ui/icon-quest.webp?v=783" alt="人物狀態" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'📋\'">'; // v70.82 R2
+    btn.innerHTML = '<img src="assets/ui/icon-quest.webp?v=784" alt="人物狀態" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'📋\'">'; // v70.82 R2
     document.body.appendChild(btn);
     btn.addEventListener('click', () => toggle());
 
@@ -10824,7 +10835,7 @@ window.__ART__ = (function () {
     const btn = document.createElement('button');
     btn.id = 'bagBtn';
     btn.title = '道具欄（Alt+E）';
-    btn.innerHTML = '<img src="assets/ui/icon-backpack.webp?v=783" alt="道具欄" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'🎒\'">'; // v70.82 R2
+    btn.innerHTML = '<img src="assets/ui/icon-backpack.webp?v=784" alt="道具欄" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'🎒\'">'; // v70.82 R2
     document.body.appendChild(btn);
     btn.addEventListener('click', () => toggleBag());
 
@@ -16293,7 +16304,7 @@ function makeFrame(dir, role, i, n) {
     function menu() {
       const btn = document.createElement('button');
       btn.id = 'sysBtn';
-      btn.innerHTML = '<img src="assets/ui/icon-settings.webp?v=783" alt="系統選單" style="width:24px;height:24px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'⚙\'">'; // v70.82 R2
+      btn.innerHTML = '<img src="assets/ui/icon-settings.webp?v=784" alt="系統選單" style="width:24px;height:24px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'⚙\'">'; // v70.82 R2
       btn.title = '系統選單 · 存檔';
       document.body.appendChild(btn);
 
@@ -25394,25 +25405,41 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     G.camLook.x += (lookX - G.camLook.x) * k;
     G.camLook.z += (lookZ - G.camLook.z) * k;
     _camDesired.set(player.pos.x + G.camLook.x, player.pos.y, player.pos.z + G.camLook.z);
-    { // v70.83 相機夾制依實際可見範圍：舊邊距(mx<=6/mz<=4)遠小於
-      // 可見半寬(16:9 為14.7)與地面可見半深(北14.8/南12.6)，貼邊時
-      // 視野越出整圖 7~9 單位露出純色虛空。改以可見半寬/半深的
-      // 72% 為邊距（南北不對稱：俯角使北側看得更遠），越界僅剩
-      // <=28% 半視野且由整圖邊緣鏡像延伸填滿；玩家貼邊仍在畫面內
-      const br = boundRect();
-      if (br.whole) {
-        const halfW = Math.abs(camera.right) || 12;
-        const halfH = Math.abs(camera.top) || 8.25;
+    let camClamp = null;
+    { // v70.84 相機全夾制：邊距=實際可見半寬/半深100%（含滾輪zoom
+      // 與直向，南北不對稱依俯角投影），視野永遠不越出整圖，玩家
+      // 貼邊時相機停在圖邊、玩家偏離中心（RO式），不用鏡像延伸。
+      // 可走區內縮1.4（吉芬5）保玩家本體在畫面內；中央南拱門例外
+      // 見 wholeRect.camZ1。視野比整圖還寬（超寬+縮到最小）時該軸置中。
+      const wr = wholeRect();
+      if (wr) {
+        const zm = camera.zoom || 1;
+        const halfW = (Math.abs(camera.right) || 12) / zm;
+        const halfH = (Math.abs(camera.top) || 8.25) / zm;
         const dy = CAM_OFFSET.y - 0.8, L = Math.hypot(dy, CAM_OFFSET.z);
         const s = dy / L, c = CAM_OFFSET.z / L; // 地面 z -> 螢幕 y 投影係數
-        const mx = halfW * 0.72;
-        const mzN = ((halfH + 0.8 * c) / s) * 0.72; // 北側可見半深
-        const mzS = ((halfH - 0.8 * c) / s) * 0.72; // 南側可見半深
-        _camDesired.x = clamp(_camDesired.x, br.x0 + mx, br.x1 - mx);
-        _camDesired.z = clamp(_camDesired.z, br.z0 + mzN, br.z1 - mzS);
+        const mx = halfW + 0.05;
+        const mzN = (halfH + 0.8 * c) / s + 0.05; // 北側可見半深
+        const mzS = (halfH - 0.8 * c) / s + 0.05; // 南側可見半深
+        const z1 = wr.camZ1 !== undefined ? wr.camZ1 : wr.z1;
+        camClamp = {
+          x0: wr.x0 + mx, x1: wr.x1 - mx,
+          z0: wr.z0 + mzN, z1: z1 - mzS,
+          cx: (wr.x0 + wr.x1) / 2, cz: (wr.z0 + z1) / 2
+        };
+        _camDesired.x = camClamp.x0 <= camClamp.x1
+          ? clamp(_camDesired.x, camClamp.x0, camClamp.x1) : camClamp.cx;
+        _camDesired.z = camClamp.z0 <= camClamp.z1
+          ? clamp(_camDesired.z, camClamp.z0, camClamp.z1) : camClamp.cz;
       }
     }
     G.camTarget.lerp(_camDesired, 1 - Math.exp(-6.4 * dt));
+    if (camClamp) { // 出生/傳送/改視窗大小的過渡幀也不越界
+      G.camTarget.x = camClamp.x0 <= camClamp.x1
+        ? clamp(G.camTarget.x, camClamp.x0, camClamp.x1) : camClamp.cx;
+      G.camTarget.z = camClamp.z0 <= camClamp.z1
+        ? clamp(G.camTarget.z, camClamp.z0, camClamp.z1) : camClamp.cz;
+    }
     // v43.7：跑起來鏡頭微微後拉，速度感更明顯；停下慢慢回到原本距離
     const spdN = Math.min(1, cspd / Math.max(1, (player.speed || 6.3) * 1.35));
     G.camStretch = (G.camStretch || 0) + (spdN - (G.camStretch || 0)) * (1 - Math.exp(-3.2 * dt));
@@ -25542,7 +25569,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     hitMonster, hurtPlayer, respawnPlayer, spawnNumber,
     dropLoot: (typeof dropLoot !== 'undefined' ? dropLoot : null),
     allySprite,
-    boundRect, clampToBound, // v70.82 複檢用
+    boundRect, clampToBound, wholeRect, // v70.82/v70.84 複檢用
     moveTo: (x, z) => {
       if (!player || player.dead) return false;
       player.target = null; player.cast = null;

@@ -37,19 +37,24 @@ function planeTex(zone,file,w){
   g.fillStyle=zone==='prontera'?'#9a958a':'#9a8a6a';g.fillRect(0,0,S,S);
   var iw=S*w/PLANE_W,ix=(S-iw)/2,iw0=img.naturalWidth,ih0=img.naturalHeight;
   var fadeCol=zone==='prontera'?'154,149,138':'154,138,106';
-  /* v70.83 邊緣鏡像延伸：整圖外不再淡出到米色/灰色純色虛空，
-     以整圖本身鏡像平鋪填滿 150 平面（接縫處像素連續），
-     遠處僅輕微壓暗表距離；母檔不重壓、無第二平面 */
-  for(var ty=-2;ty<=2;ty++)for(var tx=-2;tx<=2;tx++){
-   g.save();
-   g.translate(ix+tx*iw+(tx%2?iw:0),ix+ty*iw+(ty%2?iw:0));
-   g.scale(tx%2?-1:1,ty%2?-1:1);
-   g.drawImage(img,0,0,iw,iw);
-   g.restore();}
+  /* v70.84 移除鏡像延伸（萬花筒拼貼退回）：相機全夾制後視野不越
+     整圖，整圖外僅拱門南條/震動/過渡幀可能瞥見。以整圖邊緣像素
+     向外延伸（clamp-to-edge，無對稱倒影、無建築重複）填滿平面，
+     遠處漸淡到同色；母檔不重壓、無第二平面 */
+  var ex=ix+iw;
+  g.drawImage(img,0,0,1,ih0,0,ix,ix,iw);            /* 左緣延伸 */
+  g.drawImage(img,iw0-1,0,1,ih0,ex,ix,S-ex,iw);     /* 右緣延伸 */
+  g.drawImage(img,0,0,iw0,1,ix,0,iw,ix);            /* 上緣延伸 */
+  g.drawImage(img,0,ih0-1,iw0,1,ix,ex,iw,S-ex);     /* 下緣延伸 */
+  g.drawImage(img,0,0,1,1,0,0,ix,ix);
+  g.drawImage(img,iw0-1,0,1,1,ex,0,S-ex,ix);
+  g.drawImage(img,0,ih0-1,1,1,0,ex,ix,S-ex);
+  g.drawImage(img,iw0-1,ih0-1,1,1,ex,ex,S-ex,S-ex);
+  g.drawImage(img,ix,ix,iw,iw);
   [[ix+iw,0,S,0],[ix,0,0,0],[0,ix+iw,0,S],[0,ix,0,0]].forEach(function(f){
    var gr=g.createLinearGradient(f[0],f[1],f[2],f[3]);
    gr.addColorStop(0,'rgba('+fadeCol+',0)');
-   gr.addColorStop(1,'rgba('+fadeCol+',0.25)');
+   gr.addColorStop(1,'rgba('+fadeCol+',0.55)');
    g.fillStyle=gr;g.fillRect(0,0,S,S);});
   var t=new THREE.CanvasTexture(c);
   t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=8;t.generateMipmaps=false;

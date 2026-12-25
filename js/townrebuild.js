@@ -109,7 +109,7 @@ function protectedSet(R){
   var pet=window.__PET__&&window.__PET__.sprite&&window.__PET__.sprite();
   if(pet)prot.add(pet);
   ((R.G&&(R.G.loot||R.G.loots))||[]).forEach(function(l){[l.sprite,l.shadow].forEach(function(o){if(o)prot.add(o);});});
-  (R.ZONE.portals||[]).forEach(function(pt){[pt.sprite,pt.ring,pt.__artSprite].forEach(function(o){if(o)prot.add(o);});});
+  (R.ZONE.portals||[]).forEach(function(pt){[pt.sprite,pt.ring,pt.__artSprite,pt.__r4circle].forEach(function(o){if(o)prot.add(o);});});/* v70.88 R4 地面傳送圈保護 */
  }catch(e){}
  return prot;
 }
@@ -233,7 +233,7 @@ function ensureGuards(R){
     set:function(v){signCur=Math.abs(v)||1.9;}});
     sign.userData.__signTextLock=1;}catch(e){}
   }
-  sign.center.set(0.5,0);sign.renderOrder=300-18.4;sign.visible=true;
+  sign.center.set(0.5,0);sign.renderOrder=300-18.4;sign.visible=window.__R4__?window.__R4__.plateVisible(gx,-18.4):true;/* v70.88 R4 名牌近距/懸停 */
   sign.scale.set(1.9,0.475,1);sign.position.set(gx,2.32,-18.4);
   if(sign.material){sign.material.rotation=0;
    var signMap=sign.material.map;

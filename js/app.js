@@ -3324,10 +3324,10 @@ window.__boot = function () {
         }
       } else {
         l.pos.y = gy + Math.sin(l.t * 3.4 + l.spin) * 0.04;
-        // 落地後被玩家吸引（拾取手感）
+        // v70.88 R4 點撿：自動吸附改設定開關、預設關（RO 點掉落走過去撿）
         const dx = player.pos.x - l.pos.x, dz = player.pos.z - l.pos.z;
         const dd = Math.hypot(dx, dz);
-        if (dd < 3.4 && dd > 0.01 && !player.dead) {
+        if (window.__R4__ && window.__R4__.settings.autoPick && dd < 3.4 && dd > 0.01 && !player.dead) {
           const pull = Math.min(9, 4 + (3.4 - dd) * 4) * dt;
           l.pos.x += (dx / dd) * pull;
           l.pos.z += (dz / dd) * pull;
@@ -3338,10 +3338,12 @@ window.__boot = function () {
       if (!l.loot) l.sprite.scale.set(0.85, 0.85, 1);
       l.shadow.position.set(l.pos.x, gy - 0.1, l.pos.z);
 
-      // 自動拾取
-      if (!player.dead) {
+      // v70.88 R4 點撿：點選目標走近撿（<1.15）/踩到撿（<0.5）；
+      // 自動拾取設定開時維持舊版走近 <1.0 吸附拾取
+      if (!player.dead && l.landed) {
         const d = Math.hypot(l.pos.x - player.pos.x, l.pos.z - player.pos.z);
-        if (d < 1.0) {
+        const auto = window.__R4__ && window.__R4__.settings.autoPick;
+        if (d < 0.5 || (player.lootTarget === l && d < 1.15) || (auto && d < 1.0)) {
           if (l.loot && window.__LOOT__) {
             window.__LOOT__.pick(l);
             l.taken = true;
@@ -4126,7 +4128,7 @@ window.__boot = function () {
   }
 
   function pickLootAtCursor(ev) {
-    let best = null, bd = 42;
+    let best = null, bd = ev.pointerType === 'touch' ? 68 : 42; // v70.88 手機觸控點撿放大命中半徑
     G.loot.forEach(l => {
       const s = toScreen(new THREE.Vector3(l.pos.x, l.pos.y + 0.4, l.pos.z));
       const d = Math.hypot(s.x - ev.clientX, s.y - ev.clientY);
@@ -24585,7 +24587,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
   /* ---------------- 職業資料 ---------------- */
   const LINES = {
     sword: {
-      name: '劍士', tree: 'sword', col: '#ff6a55', accent: '#ffd7c8',
+      name: '劍士', tree: 'sword', col: '#c23a26', accent: '#ffd7c8',
       role: '近戰重裝 · 高防高血 · 暈眩壓制',
       tiers: [
         { k: 'swordman', n: '劍士', req: { job: 10 }, sheet: 'blade', tint: '#fff3ee',
@@ -24600,7 +24602,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       ]
     },
     mage: {
-      name: '魔法師', tree: 'mage', col: '#6fb7ff', accent: '#cfe6ff',
+      name: '魔法師', tree: 'mage', col: '#1c63b8', accent: '#cfe6ff',
       role: '遠程元素 · 範圍清場 · 高詠唱爆發',
       tiers: [
         { k: 'mage', n: '魔法師', req: { job: 10 }, sheet: 'night', tint: '#f4f8ff',
@@ -24615,7 +24617,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       ]
     },
     thief: {
-      name: '盜賊', tree: 'thief', col: '#b47bff', accent: '#e6d3ff',
+      name: '盜賊', tree: 'thief', col: '#6d34c4', accent: '#e6d3ff',
       role: '敏爆刺客 · 雙刀連擊 · 潛行偷襲',
       tiers: [
         { k: 'thief', n: '盜賊', req: { job: 10 }, sheet: 'chrono', tint: '#f8f3ff',
@@ -24630,7 +24632,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       ]
     },
     archer: {
-      name: '弓箭手', tree: 'archer', col: '#6ede9a', accent: '#d6ffe4',
+      name: '弓箭手', tree: 'archer', col: '#177245', accent: '#d6ffe4',
       role: '超遠射程 · 風箏走位 · 箭雨壓制',
       tiers: [
         { k: 'archer', n: '弓箭手', req: { job: 10 }, sheet: 'chrono', tint: '#f2fff6',
@@ -24645,7 +24647,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       ]
     },
     acolyte: {
-      name: '服事', tree: 'acolyte', col: '#ffd77a', accent: '#fff2cc',
+      name: '服事', tree: 'acolyte', col: '#7a5200', accent: '#fff2cc',
       role: '神聖近戰 · 自補續戰 · 連招爆發',
       tiers: [
         { k: 'acolyte', n: '服事', req: { job: 10 }, sheet: 'dragon', tint: '#fffaf0',
@@ -24660,7 +24662,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       ]
     },
     priest: {
-      name: '祭司', tree: 'priest', col: '#f5df9a', accent: '#fff8d8',
+      name: '祭司', tree: 'priest', col: '#7d5a08', accent: '#fff8d8',
       role: '神聖魔法 · 群體治癒 · 聖光爆發',
       tiers: [
         { k: 'priest', n: '祭司', req: { job: 10 }, sheet: 'dragon', tint: '#fffdf2',

@@ -545,7 +545,8 @@
             if (Math.abs(o.scale.y) < 1.5) {
               // 名牌：正向、不鏡像、貼合頭頂（本體高3.15，舊 y=4.05 浮太高）
               lockPlate(o);
-              o.visible = true;
+              // v70.88 R4 名牌：懸停/近距離才顯示（設定常駐時全顯示）
+              o.visible = window.__R4__ ? window.__R4__.plateVisible(f.nx, f.nz) : true;
               o.material.opacity = 1;
               o.material.depthTest = false;
               o.material.rotation = 0;

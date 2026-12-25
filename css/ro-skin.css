@@ -787,3 +787,8 @@ box-shadow:0 4px 12px rgba(20,50,90,.2)!important;text-shadow:none!important}
 #rbModal .rb-shell,
 #jobModal .jm-shell{max-width:96vw!important;max-height:88vh!important}
 .jm-nav{width:104px!important}}
+
+/* v70.88 服事系卡片淡黃次要標籤對比修復：職業線色已在 app 改深
+   （服事 #ffd77a→#7a5200，對淺底 1.24→6.21）；次要標籤統一 muted 深字 */
+.jm-linehead span,.jm-h span,.jm-nav button span{color:var(--ro-muted)!important}
+#jobChip em{color:var(--ro-ink2)!important}

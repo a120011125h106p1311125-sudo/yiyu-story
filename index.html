@@ -1,0 +1,409 @@
+<html data-inspector-id="html:96d4b502:1">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RO 2.5D · Three.js 打怪原型</title>
+<link rel="preconnect" href="https://lf-miaoda-compiled-static.feishucdn.com" crossorigin><link rel="preload" href="js/three.min.js.gz?v=622" as="fetch" crossorigin="anonymous"><link rel="preload" href="js/app.min.js?v=790" as="script"><link rel="preload" href="js/worldplus.min.js?v=787" as="script"><link rel="stylesheet" href="css/game.css?v=787"><link rel="stylesheet" href="css/ro-skin.css?v=788">
+<style id="firstFrame760">
+/* v70.79 第一幀前不露遊戲 UI/版號徽章：標題/大廳期 HUD、小地圖、
+   右欄浮件全隱藏，fix754 進世界後加 body.world-on760 才顯示；
+   版號只在登入條(v70.90)與進世界後左上徽章各一處，不再殘留舊版號 */
+body:not(.world-on760) #hud,body:not(.world-on760) #mini,
+body:not(.world-on760) #lvchip,body:not(.world-on760) #bgmBtn,
+body:not(.world-on760) #mvpRadar,body:not(.world-on760) #jobChip,
+body:not(.world-on760) #sysBtn,body:not(.world-on760) #sysMenu,
+body:not(.world-on760) #petChip,body:not(.world-on760) #guildBtn,
+body:not(.world-on760) #verBig{visibility:hidden!important}
+</style>
+<script>
+/* v70.79 保底：fix754 未跑起來時，世界已建立就顯示 UI，不永久隱藏 */
+setTimeout(function(){try{if(window.__RO3__&&!window.__LOBBY_ON__)document.body.classList.add('world-on760');}catch(e){}},20000);
+</script><script>(function(){try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("roSlot")===0)ks.push(k);}var job="novice";ks.sort();for(var j=0;j<ks.length;j++){var o=JSON.parse(localStorage.getItem(ks[j])||"null");if(o&&o.job&&o.job.key){job=o.job.key;break;}}window.__SHEETJOB__=job;
+// v63.0：這裡不再插 rel=preload。706KB 精靈表以 high 優先度插隊，會把主程式擠到 12s 以上。
+// 改由下面那段 fetch 以 low 優先度、在主程式就緒後才抓，吃到剩餘頻寬就好。
+}catch(e){}})();</script>
+
+<script>
+/* v62.2：一開頁就用背景把「存檔裡那個職業」的精灵表抓成 blob。
+   玩家看大廳／選角的幾秒正好把 690KB 下完，進遊戲時角色直接是正確外觀，不用再等。 */
+(function () {
+  'use strict';
+  function jobKey() {
+    try {
+      var ks = [];
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('roSlot') === 0) ks.push(k); }
+      ks.sort();
+      for (var j = 0; j < ks.length; j++) {
+        var o = JSON.parse(localStorage.getItem(ks[j]) || 'null');
+        if (o && o.job && o.job.key) return String(o.job.key);
+      }
+    } catch (e) {}
+    return 'novice';
+  }
+  var KEY = jobKey();
+  window.__SHEETJOB__ = KEY;
+  function go() {
+    if (!window.fetch) return;
+    // v63.0：priority:'low' —— 讓主程式的 three/app 先吃滿頻寬，精靈表只蹭剩下來的。
+    fetch('assets/char/' + KEY + '_sheet.webp?v=' + '764', { mode: 'cors', credentials: 'omit', priority: 'low' })
+      .then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+      .then(function (b) {
+        window.__SHEETPRE__ = window.__SHEETPRE__ || {};
+        if (!window.__SHEETPRE__[KEY]) window.__SHEETPRE__[KEY] = URL.createObjectURL(b);
+        window.__SHEETPRE_T__ = performance.now() | 0;
+      })
+      .catch(function () {});
+  }
+  // 等 three + app.min 兩支主程式都落地（__LN__>=2）才開始抓，避免開頁就搶頻寬。
+  var armed = false;
+  function arm() {
+    if (armed) return; armed = true;
+    var n = 0, iv = setInterval(function () {
+      n++;
+      if ((window.__LN__ | 0) >= 2) { clearInterval(iv); setTimeout(go, 40); }
+      else if (n > 260) clearInterval(iv);   // 26s 還沒齊就放棄預取，別再跟主程式搶頻寬
+    }, 90);
+  }
+  arm();
+})();
+</script>
+</head>
+<body>
+
+
+<style id="splashCss">
+#splash{position:fixed;inset:0;z-index:2147482800;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 28%,#22335c 0%,#101a30 42%,#05080f 100%);color:#e8d6a8;overflow:hidden;
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;transition:opacity .45s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sk-stars{position:absolute;inset:-20%;background-image:
+  radial-gradient(1.6px 1.6px at 12% 18%,rgba(255,255,255,.7),transparent),
+  radial-gradient(1.4px 1.4px at 68% 12%,rgba(200,225,255,.65),transparent),
+  radial-gradient(1.8px 1.8px at 84% 62%,rgba(255,255,255,.5),transparent),
+  radial-gradient(1.2px 1.2px at 32% 76%,rgba(190,215,255,.55),transparent),
+  radial-gradient(1.5px 1.5px at 52% 42%,rgba(255,245,220,.6),transparent);
+  animation:skTw 6s ease-in-out infinite alternate}
+@keyframes skTw{from{opacity:.45}to{opacity:.95}}
+#splash .sk-mark{width:72px;height:72px;margin-bottom:18px;transform:rotate(45deg);border:2px solid rgba(216,180,106,.75);
+  border-radius:12px;box-shadow:0 0 28px rgba(216,180,106,.35),inset 0 0 22px rgba(216,180,106,.22);animation:skPulse 2.4s ease-in-out infinite}
+#splash .sk-mark i{display:block;width:100%;height:100%;border-radius:8px;background:linear-gradient(135deg,rgba(246,215,141,.30),transparent 65%)}
+@keyframes skPulse{0%,100%{transform:rotate(45deg) scale(1)}50%{transform:rotate(45deg) scale(1.07)}}
+#splash h2{margin:0;font-size:clamp(34px,7vw,58px);letter-spacing:.16em;font-weight:800;
+  background:linear-gradient(#fff6d8 0%,#f0cf85 45%,#b5893c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(240,207,133,.35))}
+#splash .sk-sub{margin:10px 0 24px;font-size:11px;letter-spacing:.34em;color:rgba(214,196,160,.72)}
+#splash .sk-bar{width:min(300px,62vw);height:5px;border-radius:3px;background:rgba(255,255,255,.10);overflow:hidden;position:relative}
+#splash .sk-bar b{position:absolute;top:0;left:-40%;width:40%;height:100%;border-radius:3px;
+  background:linear-gradient(90deg,transparent,#f0cf85,#fff6d8,#f0cf85,transparent);animation:skRun 1.35s ease-in-out infinite}
+@keyframes skRun{0%{left:-40%}100%{left:100%}}
+#splash .sk-tip{margin:15px 0 0;font-size:12.5px;color:rgba(226,214,186,.62);letter-spacing:.06em}
+</style>
+
+<div id="splash">
+  <div class="sk-stars"></div>
+  <div class="sk-mark"><i></i></div>
+  <h2>奕語物語</h2>
+  <p class="sk-sub">RAGNAROK-STYLE · 2.5D ONLINE</p>
+  <div class="sk-bar"><b></b></div>
+  <p class="sk-tip" id="skTip">正在點亮普隆德拉的街燈…</p>
+</div>
+<script>
+/* v63.0：純 CSS 首屏骨架 —— 不再讓玩家對著黑屏等 12 秒。首幀或大廳一出現就淡出。 */
+(function () {
+  var s = document.getElementById('splash'); if (!s) return;
+  var tip = document.getElementById('skTip'), done = false, n = 0;
+  var tips = ['正在點亮普隆德拉的街燈…', '正在搬運南門草原的史萊姆…', '正在給卡普拉職員打卡…', '正在擦拭忽克連的鐵砧…', '快好了，先把武器握緊…'];
+  var iv = setInterval(function () {
+    n++;
+    if (tip && n % 11 === 0) tip.textContent = tips[(n / 11 | 0) % tips.length];
+    var ld = document.getElementById('loading');
+    if (window.__FIRSTFRAME__ || window.__LOBBY_ON__ || window.__RO3__ ||
+        document.body.classList.contains('lobby-on') ||
+        (ld && getComputedStyle(ld).display === 'none')) { clearInterval(iv); hide(); }
+  }, 110);
+  function hide() {
+    if (done) return; done = true;
+    s.classList.add('out');
+    setTimeout(function () { s.style.display = 'none'; }, 520);
+  }
+  setTimeout(hide, 30000);
+})();
+</script>
+
+<div id="app"></div>
+
+<div id="charsel" style="display:none"></div>
+<div id="ver" style="display:none">v70.90 · 威望商店・副本難度・世界王・寵物・收集冊</div><!-- v70.79 版號只留左上徽章，左下重複小字隱藏 -->
+<!-- v70.79 核對用版號：左上 top:14 left:14，15px，不壓右欄小地圖/地點字/Lv/MVP；visfix.js 會再守一次防舊 index 快取，系統選單/大廳時隱藏 -->
+<div id="verBig" style="position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)">v70.90</div>
+<link rel="preload" href="assets/map/south_full.webp?v=763" as="image" fetchpriority="high">
+<link rel="preload" href="assets/map/prontera_center_full.webp?v=763" as="image" fetchpriority="high">
+<link rel="preload" href="assets/char/npc/guard2.webp?v=763" as="image">
+<div id="hud">
+  <div class="panel">
+    <h1><i></i>操作說明 · RO 2.5D 原型</h1>
+    <div class="row"><b>左鍵地板</b><span>移動（平滑走位）</span></div>
+    <div class="row"><b>左鍵怪物</b><span>鎖定 → 自動走近普攻</span></div>
+    <div class="row"><b>1 火箭術</b><span>詠唱 1.2s · 5 段傷害</span></div>
+    <div class="row"><b>2 暴風雪</b><span>詠唱 1.5s · 範圍擊退</span></div>
+    <div class="row"><b>移動</b><span>WASD／方向鍵走 · Shift 加速 · 點擊地面也可走，會中斷詠唱</span></div><div class="row"><b>3 / 4 藥水</b><span>紅水 +150 HP · 藍水 +80 SP</span></div><div class="row"><b>Alt+S 技能</b><span>六職業三階技能樹 · 轉職神殿在右下</span></div><div class="row"><b>技能點</b><span>升級 +1 點 · 快捷格點 Lv 切換施放等級</span></div><div class="row"><b>Alt+B 圖鑑</b><span>魔物圖鑑：擊殺登錄 · 每 5 種 +1% 掉落率（上限 20%）· 單種 10/50/200 擊殺給金幣與技能點</span></div><div class="row"><b>K 懸賞所</b><span>每日 3 件懸賞（★1～★3）→ 全清解鎖懸賞首領 → 領幣換寶 · 首領結算給公會威望</span></div><div class="row"><b>M 世界地圖</b><span>17 大區域等級推薦與連線路線</span></div><div class="row"><b>主城 NPC</b><span>卡普拉（存檔／傳送／Alt+W 倉庫）· 忽克連（精煉）</span></div><div class="row"><b>Alt+E 背包</b><span>掉落自動拾取 · 點裝備穿上 · 雙擊卡片鑲嵌</span></div><div class="row"><b>Alt+A 人物</b><span>人物狀態與素質配點</span></div><div class="row"><b>新手引導</b><span><button id="tutReplay" type="button">重看新手引導</button></span></div><div class="row"><b>MVP 雷達</b><span>右上角追蹤八王存活／重生倒數，點擊跳地圖</span></div><div class="row"><b>Lv.99 轉生</b><span>找巴基力使者 · 素質上限 120 · 進階奧義</span></div><div class="row"><b>滾輪縮放</b><span>滑鼠滾輪 Zoom In / Out</span></div><div class="row"><b>1~9 快捷欄</b><span>可從背包拖曳 · F1~F9 亦可</span></div>
+    <div class="foot"><span>金幣 <b id="uiGold">0</b></span><span>蘋果 <b id="uiApple">0</b></span><span>卡片 <b id="uiCard">0</b></span></div>
+  </div>
+
+  <div id="hotbar">
+    <div class="slot" data-skill="fire" title="火箭術 [1]">
+      <canvas width="64" height="64"></canvas>
+      <span class="key">1</span><span class="sp">20</span>
+      <div class="cd"></div><div class="castmask"></div>
+    </div>
+    <div class="slot" data-skill="storm" title="暴風雪 [2]">
+      <canvas width="64" height="64"></canvas>
+      <span class="key">2</span><span class="sp">35</span>
+      <div class="cd"></div><div class="castmask"></div>
+    </div>
+  </div>
+
+  <div id="dmgLayer"></div>
+  <div id="toast" class="toast"></div>
+</div>
+
+<div id="loading">載入 Three.js 場景中…</div>
+
+<div id="charSheets" aria-hidden="true" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none">
+<img id="noviceSheetAsset" data-src="assets/char/novice_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="swordSheetAsset" data-src="assets/char/sword_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="knightSheetAsset" data-src="assets/char/knight_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="lordknightSheetAsset" data-src="assets/char/lordknight_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="mageSheetAsset" data-src="assets/char/mage_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="wizardSheetAsset" data-src="assets/char/wizard_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="highwizardSheetAsset" data-src="assets/char/highwizard_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="thiefSheetAsset" data-src="assets/char/thief_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="assassinSheetAsset" data-src="assets/char/assassin_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="assassincrossSheetAsset" data-src="assets/char/assassincross_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="archerSheetAsset" data-src="assets/char/archer_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="hunterSheetAsset" data-src="assets/char/hunter_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="sniperSheetAsset" data-src="assets/char/sniper_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="acolyteSheetAsset" data-src="assets/char/acolyte_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="monkSheetAsset" data-src="assets/char/monk_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="championSheetAsset" data-src="assets/char/champion_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="priestSheetAsset" data-src="assets/char/priest_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="archbishopSheetAsset" data-src="assets/char/archbishop_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+<img id="cardinalSheetAsset" data-src="assets/char/cardinal_sheet.webp?v=764" alt="" decoding="async" crossorigin="anonymous">
+</div>
+
+<script id="bootCharsheet">
+(function () {
+  // v56.9：精靈表改由 app.js 的 __CHARSHEET__ 引擎自己確保（同一份 JOB_SHEET 設定），
+  // 這裡只負責「引擎一就緒就立刻套一次目前職業」，避免多一套設定互相覆蓋。
+  var tries = 0;
+  function kick() {
+    var jb = window.__JOB__, r = window.__RO3__;
+    if (!jb || !r) { if (tries++ < 500) setTimeout(kick, 60); return; }
+    // 先把目前職業的圖拉起來（data-src → src），解碼完成後引擎會在 load 時補套
+    try {
+      var k = (jb.ST && jb.ST.key) || 'novice';
+      var el = document.getElementById(k + 'SheetAsset');
+      if (el && !el.getAttribute('src') && el.dataset && el.dataset.src) el.src = el.dataset.src;
+    } catch (e) {}
+    try { jb.applyLook(); } catch (e) {}
+    if (tries++ < 12 && !(r.player && r.player.jobCustom)) setTimeout(kick, 120);
+  }
+  kick();
+})();
+</script>
+<script>
+/* v62.0：CDN 邊緣冷啟動偶發 TTFB 20s+ 甚至掛住，腳本失敗自動換個 URL 重試，不再整頁卡死 */
+window.__RETRY__=function(u,n){
+  n=n||0; if(n>2)return;
+  var s=document.createElement('script');
+  s.src=u+(u.indexOf('?')<0?'?':'&')+'rt='+Date.now()+(n?'_'+n:'');
+  s.async=false;
+  s.onload=function(){window.__LN__=(window.__LN__|0)+1;};
+  s.onerror=function(){setTimeout(function(){window.__RETRY__(u,n+1);},700+n*900);};
+  document.head.appendChild(s);
+};
+</script>
+<script id="scThree" src="js/three.min.js?v=622" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/three.min.js?v=622')"></script>
+<script src="js/aline.js?v=715"></script>
+<script src="js/b1line.js?v=717"></script>
+<script src="js/b2line.js?v=719"></script>
+<script src="js/b3line.js?v=736"></script>
+<script src="js/b4line.js?v=736"></script>
+<script id="scApp" src="js/app.min.js?v=790" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/app.min.js?v=790')"></script>
+<script id="scMeta1" src="js/achieve.js?v=641"></script>
+<script id="scMeta2" src="js/title.js?v=641"></script>
+<script id="scMeta3" src="js/deathpen.js?v=641"></script>
+<script id="scMeta4" src="js/metaui.js?v=787"></script>
+<script id="scWorld" src="js/worldplus.min.js?v=787" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/worldplus.min.js?v=787')"></script>
+<script src="js/mapart.js?v=787"></script>
+<script src="js/mobart.js?v=722"></script>
+<script src="js/propart.js?v=684"></script>
+<script src="js/preload.js?v=787"></script>
+<script src="js/lobbyart.js?v=690"></script>
+<script src="js/southart.js?v=763"></script>
+<script src="js/visfix.js?v=787"></script>
+<script src="js/weaponfix.js?v=760"></script>
+<script src="js/npcart.js?v=788"></script><script src="js/townrebuild.js?v=788"></script>
+<script src="js/jobscale.js?v=760"></script>
+<script src="js/fixpack.js?v=711"></script>
+<script src="js/saveio.js?v=738"></script>
+<script src="js/cloudsave.js?v=737"></script>
+<script src="js/mobname.js?v=788"></script>
+<script src="js/fix754.js?v=790"></script>
+<script src="js/tutorial.js?v=787"></script>
+<script src="js/daily.js?v=787"></script>
+<script src="js/worldboss.js?v=787"></script><script src="js/hitfx.js?v=787"></script><script src="js/storypet.js?v=787"></script><script src="js/guildtrade.js?v=787"></script><script src="js/geffen.js?v=787"></script><script src="js/r4.js?v=788"></script>
+<script src="js/equipplus.js?v=739"></script>
+<script>
+/* v65：後期內容模組（威望商店・副本難度・世界王・寵物・收集冊）
+   放在 load 之後動態載入，完全不佔首屏關鍵路徑 */
+(function () {
+  var q = ['js/endgame.js?v=739', 'js/petplus.js?v=736', 'js/collect.js?v=738'], done = 0;
+  function go() {
+    if (done) return; done = 1;
+    q.forEach(function (s) { var e = document.createElement('script'); e.src = s; document.body.appendChild(e); });
+  }
+  if (document.readyState === 'complete') go();
+  else window.addEventListener('load', go, { once: true });
+  setTimeout(go, 3000);
+})();
+</script>
+<script>
+/* v63.2：CDN 邊緣節點冷啟動時 TTFB 會偶發 20～40 秒，onerror 永遠不會觸發，整頁就那樣白等。
+   15 秒還沒齊，就把「尚未載完」的那一支從 DOM 移除（等於取消它，不會重複執行），
+   換一個帶 rt 參數的新 URL 重發 —— 等於換一次邊緣快取抽籤。 */
+window.__RESCUE__ = function () {
+  if ((window.__LN__ | 0) >= 2) return;   // 只要主程式已有一支落地就代表線路正常，不動它
+  ['scThree', 'scApp', 'scWorld'].forEach(function (id) {
+    var s = document.getElementById(id);
+    if (!s || (s.dataset && s.dataset.ok)) return;
+    var src = s.getAttribute('src');
+    if (!src) return;
+    if (s.parentNode) s.parentNode.removeChild(s);
+    var b = document.createElement('script');
+    b.id = id; b.async = false;
+    b.src = src + (src.indexOf('?') < 0 ? '?' : '&') + 'rt=' + Date.now();
+    b.onload = function () { b.dataset.ok = 1; window.__LN__ = (window.__LN__ | 0) + 1; };
+    b.onerror = function () { window.__RETRY__(src, 1); };
+    document.body.appendChild(b);
+  });
+};
+setTimeout(window.__RESCUE__, 15000);
+</script>
+<script>
+/* v55 · 連線守衛：腳本被網路卡住時給出可見提示與重新載入，不再「白等」 */
+(function () {
+  'use strict';
+  var t0 = Date.now(), box = null;
+  function safety() {
+    var t = Date.now();
+    try { sessionStorage.setItem('safeOnce', '0'); } catch (e) {}
+    location.href = location.pathname + '?safe=1&t=' + t;
+  }
+  function mk(text, btn) {
+    if (box) {
+      box.querySelector('.bw-t').textContent = text;
+      if (!btn || box.querySelector('button')) return;
+      // 之前是純文字版（沒按鈕），現在需要按鈕 → 重建
+      box.remove(); box = null;
+    }
+    box = document.createElement('div');
+    box.id = 'bootWatch';
+    box.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483000;' +
+      'display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-radius:12px;' +
+      'background:rgba(12,20,32,.94);border:1px solid #5b7fa6;color:#dcebff;text-align:center;' +
+      'font:14px/1.6 "Segoe UI","Noto Sans TC",system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:86vw;max-height:70vh;overflow:auto';
+    box.innerHTML = '<span class="bw-t"></span>';
+    box.querySelector('.bw-t').textContent = text;
+    if (btn) {
+      var b = document.createElement('button');
+      b.textContent = '重新載入';
+      b.style.cssText = 'cursor:pointer;padding:9px 18px;border-radius:8px;border:1px solid #d8b46a;' +
+        'background:linear-gradient(#f6d78d,#e0b562);color:#3b2a08;font-weight:700;font-size:14px';
+      b.onclick = function () { location.href = location.pathname + '?r=' + Date.now(); };
+      box.appendChild(b);
+      var b2 = document.createElement('button');
+      b2.textContent = '重置並重載';
+      b2.style.cssText = 'cursor:pointer;padding:9px 16px;border-radius:8px;border:1px solid #7fb0d8;' +
+        'background:rgba(120,180,230,.20);color:#cfeaff;font-weight:700;font-size:14px';
+      b2.onclick = function () {
+        try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+        location.replace(location.pathname + '?r=' + Date.now());
+      };
+      box.appendChild(b2);
+    }
+    document.body.appendChild(box);
+  }
+  // v57.4：以前一看到大廳就整個停掉守衛，結果「按了進入遊戲卻卡在載入」時
+  // 畫面上完全沒有提示也沒有出口。現在改成：大廳階段安靜待命，
+  // 一旦大廳關掉（= 真的進世界）就重新開始計時，世界建不起來就給按鈕。
+  // v57.6：把畫面上真正卡住的資訊顯示出來（之前只看得到「卡住了」卻不知道原因）
+  window.addEventListener('error', function (e) {
+    try {
+      if (e && e.target && (e.target.src || e.target.href)) {
+        window.__RESFAIL__ = (e.target.src || e.target.href).split('/').pop().slice(0, 32) + ' [' + (e.target.tagName || '') + ']';
+      } else {
+        window.__ERRTXT__ = String((e && e.message) || e).slice(0, 140);
+      }
+    } catch (x) {}
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    try { window.__ERRTXT__ = 'promise: ' + String((e.reason && e.reason.message) || e.reason).slice(0, 120); } catch (x) {}
+  });
+  function diag() {
+    var p = document.getElementById('bootDiag');
+    if (!p) {
+      p = document.createElement('div');
+      p.id = 'bootDiag';
+      p.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483001;font:11px/1.5 ui-monospace,Consolas,monospace;' +
+        'color:#eaf4ff;background:rgba(8,14,24,.86);border:1px solid #46688c;border-radius:8px;padding:8px 10px;' +
+        'max-width:72vw;white-space:pre-wrap;text-align:left;pointer-events:none';
+      document.body.appendChild(p);
+    }
+    var ld = document.getElementById('loading');
+    var q = new URLSearchParams(location.search);
+    p.textContent = [
+      'THREE=' + (window.THREE ? 'ok' : 'no'),
+      'world=' + (window.__RO3__ ? 'ok' : 'no'),
+      'safe=' + (q.get('safe') || '-'),
+      'loading=' + String((ld && ld.textContent) || '-').slice(0, 36),
+      'res=' + (window.__RESFAIL__ || '-'),
+      'err=' + (window.__ERRTXT__ || '-')
+    ].join('\n');
+  }
+
+  var wasLobby = false;
+  function lobbyOpen() {
+    if (window.__LOBBY_ON__) return true;
+    return !!(document.body && document.body.classList && document.body.classList.contains('lobby-on'));
+  }
+  function tick() {
+    if (window.__RO3__) { if (box) { box.remove(); box = null; }
+      var _bd = document.getElementById('bootDiag'); if (_bd) _bd.remove(); // v70.53 進世界清debug浮層
+      return true; }
+    var lo = lobbyOpen();
+    if (lo) {
+      if (box) { box.remove(); box = null; }
+      wasLobby = true;
+      return false;
+    }
+    if (wasLobby) { wasLobby = false; t0 = Date.now(); }
+    var ms = Date.now() - t0;
+    if (ms > 5000 && new URLSearchParams(location.search).get('debug') === '1') diag(); // v70.53 debug浮層預設不顯示，不擋版號/畫面
+    if (ms > 12000) {
+      /* v63.4：先分辨「是遊戲慢」還是「根本連不上伺服器」，兩種情況說法不同，玩家才知道該做什麼 */
+      var stuck = (window.__LN__ | 0) < 3 || window.__RESFAIL__;
+      mk(stuck
+        ? '資料伺服器沒回應（' + (window.__RESFAIL__ || ('模組 ' + (window.__LN__ | 0) + '/3')) + '）→ 這是網路到 CDN 不通，按「重新載入」再試'
+        : '進世界卡住了 → 按「重新載入」；若仍不行按「重置並重載」', true);
+    }
+    else if (ms > 4000) mk('載入中 ' + (window.__LN__ | 0) + '/3 模組…（首次下載中，之後會走本機快取）', false);
+    return false;
+  }
+  var iv = setInterval(function () { if (tick()) clearInterval(iv); }, 1000);
+  window.addEventListener('load', tick);
+})();
+</script>
+<!-- v62.0b：Service Worker 因 CDN 302 跨域重定向被浏览器以 SecurityError 拒绝，已移除 -->
+</body>
+</html>

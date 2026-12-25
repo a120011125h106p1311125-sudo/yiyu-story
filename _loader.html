@@ -1,0 +1,85 @@
+<script>
+/* ================================================================== *
+ *  v56 載入器：gzip 內嵌解壓 → 依序執行，任何一步失敗自動退回原始 .js
+ *  - 主檔 681KB → 227KB、bundle 148KB → 46KB、three 614KB → 154KB
+ *  - three.js 本地化並背景預抓：使用者在大廳逛的同時就抓好，進遊戲不用等
+ * ================================================================== */
+(function () {
+  'use strict';
+  var jobs = [
+    { gz: 'js/app.min.js.gz?v=550', src: 'js/app.min.js?v=550' },
+    { txt: 'bootCharsheet' },
+    { gz: 'js/townplus.js.gz?v=550', src: 'js/townplus.js?v=550' },
+    { gz: 'js/bundle.min.js.gz?v=550', src: 'js/bundle.min.js?v=550' }
+  ];
+  function inflate(buf) {
+    if (!window.DecompressionStream) return Promise.reject(new Error('no DecompressionStream'));
+    return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  function getGz(url) {
+    return fetch(url, { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.arrayBuffer();
+    }).then(inflate);
+  }
+  function runCode(code, name) {
+    try { (0, eval)(code + '\n//# sourceURL=' + name); }
+    catch (e) { console.error('[loader] eval failed', name, e); throw e; }
+  }
+  function byTag(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () { res(); };
+      s.onerror = function () { rej(new Error('tag ' + src)); };
+      document.body.appendChild(s);
+    });
+  }
+  function step(job) {
+    if (job.txt) {
+      var el = document.getElementById(job.txt);
+      if (el && el.textContent) runCode(el.textContent, job.txt);
+      return Promise.resolve();
+    }
+    return getGz(job.gz).then(function (code) { runCode(code, job.gz); })
+      .catch(function (e) {
+        console.warn('[loader] fallback', job.src, e && e.message);
+        return byTag(job.src);
+      });
+  }
+  // 只有「確定要進世界」才預抓 three.min.js（大廳階段完全不下載 154KB）
+  window.__THREE_GZ = null;
+  var inWorld = false;
+  try { inWorld = !!localStorage.getItem('roActive') || /[?&]map=|#/.test(location.search + location.hash); } catch (e) {}
+  if (inWorld) {
+    setTimeout(function () {
+      try {
+        window.__THREE_GZ = fetch('js/three.min.js.gz?v=550', { credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+          .catch(function () { return null; });
+      } catch (e) { window.__THREE_GZ = null; }
+    }, 200);
+  }
+  var seq = Promise.resolve();
+  function queue(fn) {
+    seq = seq.then(fn).catch(function (e) {
+      console.warn('[loader] step failed', e && e.message);
+    });
+  }
+  queue(function () { return step(jobs[0]); });   // 主檔（必須最先）
+  queue(function () { return step(jobs[1]); });   // 精靈表 inline 設定
+  queue(function () { return Promise.all([step(jobs[2]), step(jobs[3])]); }); // 城鎮擴充＋模組包並行
+  window.__BOOT_SEQ = seq;
+  window.__BOOT_T0 = Date.now();
+  // 保險索：12 秒後模組包還沒生效就改走未壓縮版本重試一次（單檔失敗不再拖垮整串）
+  setTimeout(function () {
+    if (window.__QUEST__) return;
+    try { byTag('js/bundle.min.js?v=550').catch(function () {}); } catch (e) {}
+  }, 12000);
+  // 同一時間城鎮擴充若沒生效也補一次
+  setTimeout(function () {
+    if (window.__TOWNPLUS__) return;
+    try { byTag('js/townplus.js?v=550').catch(function () {}); } catch (e) {}
+  }, 12000);
+})();
+</script>

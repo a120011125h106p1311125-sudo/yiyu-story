@@ -1066,7 +1066,7 @@
   }
   function drawLobbySheet760(cv, img) {
     try {
-      var cw = Math.floor(img.naturalWidth / 4), ch = Math.floor(img.naturalHeight / 6);
+      var cw = Math.floor(img.naturalWidth / 16), ch = Math.floor(img.naturalHeight / 6);
       var t = document.createElement('canvas'); t.width = cw; t.height = ch;
       var tg = t.getContext('2d'); tg.drawImage(img, 0, 0, cw, ch, 0, 0, cw, ch);
       var data = tg.getImageData(0, 0, cw, ch).data;
@@ -1103,7 +1103,7 @@
       if (!cv) {
         cv = document.createElement('canvas');
         cv.className = 'fix760-preview'; cv.width = 200; cv.height = 256;
-        cv.style.cssText = 'max-width:100%;max-height:100%;width:auto;height:100%';
+        cv.style.cssText = 'max-width:100%;max-height:100%;width:auto;height:100%;position:relative;z-index:3';
         spot.appendChild(cv);
         drawLobbyFallback760(cv);
         cv.dataset.job760 = '';
@@ -1128,5 +1128,5 @@
   setInterval(function () { try { lobbyTick760(); } catch (e) {} }, 300);
   try { lobbyTick760(); } catch (e) {}
 
-  window.__FIX754__ = { version: '70.60', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini758: drawMini758, stateTick758: stateTick758, stateTick757: stateTick758, preRender758: preRender758, worldReady758: worldReady758, worldReadyDetail760: worldReadyDetail760, clearWarpOverlay760: clearWarpOverlay760, loadMaskTick758: loadMaskTick758, shrinkPlates758: shrinkPlates758, hintTick758: hintTick758, bubbleTick758: bubbleTick758, mobWant758: mobWant758, installRenderHook758: installRenderHook758, gateVerify759: gateVerify759, syncMiniName759: syncMiniName759, plusTagTick759: plusTagTick759, lobbyTick760: lobbyTick760, slotJob760: slotJob760, renderHookOn: function () { return renderHookOn; } };
+  window.__FIX754__ = { version: '70.62', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini758: drawMini758, stateTick758: stateTick758, stateTick757: stateTick758, preRender758: preRender758, worldReady758: worldReady758, worldReadyDetail760: worldReadyDetail760, clearWarpOverlay760: clearWarpOverlay760, loadMaskTick758: loadMaskTick758, shrinkPlates758: shrinkPlates758, hintTick758: hintTick758, bubbleTick758: bubbleTick758, mobWant758: mobWant758, installRenderHook758: installRenderHook758, gateVerify759: gateVerify759, syncMiniName759: syncMiniName759, plusTagTick759: plusTagTick759, lobbyTick760: lobbyTick760, slotJob760: slotJob760, renderHookOn: function () { return renderHookOn; } };
 })();

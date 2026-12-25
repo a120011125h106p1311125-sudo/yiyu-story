@@ -1,4 +1,4 @@
-/* TOWNREBUILD v70.61 南門／中央整區刪除重做（毛毛接手）
+/* TOWNREBUILD v70.62 南門／中央整區刪除重做（毛毛接手）
    舊區不再生成（源頭刪除，非隱藏疊圖）：
    - app.js buildGround/buildProps/buildParticles 對 prontera/prt_fild08
      直接 return：舊 420 地面、MEADOW 地面/拼貼、土路、樹、柵欄、
@@ -13,7 +13,7 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=761';
+var V='?v=762';
 var FULL={prontera:'assets/map/prontera_center_full.webp',prt_fild08:'assets/map/south_full.webp'};
 var GEO={prontera:[0,0,60],prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長（門洞底對 z=-20.5、噴泉圈對齊）
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
@@ -36,14 +36,6 @@ function planeTex(zone,file,w){
   var g=c.getContext('2d');
   g.fillStyle=zone==='prontera'?'#9a958a':'#9a8a6a';g.fillRect(0,0,S,S);
   var iw=S*w/PLANE_W,ix=(S-iw)/2,iw0=img.naturalWidth,ih0=img.naturalHeight;
-  g.drawImage(img,0,0,2,ih0,0,ix,ix,iw);
-  g.drawImage(img,iw0-2,0,2,ih0,ix+iw,ix,S-ix-iw,iw);
-  g.drawImage(img,0,0,iw0,2,ix,0,iw,ix);
-  g.drawImage(img,0,ih0-2,iw0,2,ix,ix+iw,iw,S-ix-iw);
-  g.drawImage(img,0,0,2,2,0,0,ix,ix);
-  g.drawImage(img,iw0-2,0,2,2,ix+iw,0,S-ix-iw,ix);
-  g.drawImage(img,0,ih0-2,2,2,0,ix+iw,ix,S-ix-iw);
-  g.drawImage(img,iw0-2,ih0-2,2,2,ix+iw,ix+iw,S-ix-iw,S-ix-iw);
   var fadeCol=zone==='prontera'?'154,149,138':'154,138,106';
   [[ix+iw,0,S,0],[ix,0,0,0],[0,ix+iw,0,S],[0,ix,0,0]].forEach(function(f){
    var gr=g.createLinearGradient(f[0],f[1],f[2],f[3]);

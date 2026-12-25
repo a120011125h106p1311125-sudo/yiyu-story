@@ -1903,7 +1903,7 @@ window.__boot = function () {
       }
     }
 
-    // 邊界 + 障礙物 + 地形高度 + 傳送陣（v70.81 矩形夾制，WASD/搖桿/點地同路徑）
+    // 邊界 + 障礙物 + 地形高度 + 傳送陣（v70.82 矩形夾制，WASD/搖桿/點地同路徑）
     const BR = boundRect();
     clampToBound(p.pos);
     // 點到地圖外時把目的地收回邊界內，否則角色會永遠貼著邊界走不完
@@ -2853,7 +2853,7 @@ window.__boot = function () {
   }
 
   function mobResolve(m) {
-    clampToBound(m.pos); // v70.81 怪物同矩形，不進整圖外虛空
+    clampToBound(m.pos); // v70.82 怪物同矩形，不進整圖外虛空
     const r = mobRadius(m);
     const px0 = m.lastX === undefined ? m.pos.x : m.lastX;
     const pz0 = m.lastZ === undefined ? m.pos.z : m.lastZ;
@@ -3299,7 +3299,7 @@ window.__boot = function () {
       setTimeout(() => {
         if (player.dead) return;
         player.pos.set(sp.x, terrainY(sp.x, sp.z), sp.z);
-        clampToBound(player.pos); // v70.81 重生落點在界內
+        clampToBound(player.pos); // v70.82 重生落點在界內
         player.invuln = 2;
       }, 700);
     } else if (sp && typeof sp.x === 'number') {
@@ -4202,7 +4202,7 @@ window.__boot = function () {
       player.target = null;
       player.lootTarget = null;
       player.goal = null; player.blockT = 0; player.detourN = 0;
-      const ct = clampToBound(new THREE.Vector3(gp.x, 0, gp.z)); // v70.81 點地目標先夾回可走區
+      const ct = clampToBound(new THREE.Vector3(gp.x, 0, gp.z)); // v70.82 點地目標先夾回可走區
       player.moveTarget = ct;
       clickRipple(ct.x, ct.z);
     }
@@ -4489,7 +4489,7 @@ window.__boot = function () {
       prt_fild08: [['green_slime', 6, 2], ['green_slime', -7, -3], ['green_slime', 11, 8],
         ['green_slime', -3, 14], ['moss_slime', -14, -10], ['moss_slime', 9, -12],
         ['worm', 4, -8], ['worm', 14, -9],
-        ['mandrake', 24, 16], ['frog_alchemist', -24, 18.5] // v70.81 出生點收回整圖內(z上限19.8),
+        ['mandrake', 24, 16], ['frog_alchemist', -24, 18.5], // v70.82 修復：逗號須在註解前(v70.81註解吃逗號致undefined[0]初始化失敗)；出生點收回整圖內(z上限19.8)
         ['candle_ghost', 26, -18], ['shell_snail', -26, -22]],
       pay_fild08: [['goblin', 7, 3], ['goblin', 12, -8], ['goblin', -3, -13], ['eldertreant', 10, 6],
         ['eldertreant', -11, -9], ['ghostgirl', -8, -4], ['ghostgirl', 4, 12], ['skel', -13, 7],
@@ -4551,6 +4551,7 @@ window.__boot = function () {
     });
     Object.keys(SPAWN).forEach((map) => {
       SPAWN[map].forEach((s) => {
+        if (!Array.isArray(s)) { console.warn('[MOBDB] 出怪表壞條目已跳過', map, s); return; } // v70.82 防禦：壞條目不拖垮初始化
         const m = T[s[0]];
         if (m && m.maps.indexOf(map) < 0) m.maps.push(map);
       });
@@ -4560,11 +4561,11 @@ window.__boot = function () {
       if (m.map && m.maps.indexOf(m.map) < 0) m.maps.push(m.map);
     });
 
-    const clone = (s) => [s[0], s[1], s[2]];
-    function spawnsOf(map) { return (SPAWN[map] || []).map(clone); }
+    const clone = (s) => (Array.isArray(s) ? [s[0], s[1], s[2]] : null); // v70.82 防禦
+    function spawnsOf(map) { return (SPAWN[map] || []).map(clone).filter(Boolean); }
     function spawnTable() {
       const o = {};
-      Object.keys(SPAWN).forEach((k) => { o[k] = SPAWN[k].map(clone); });
+      Object.keys(SPAWN).forEach((k) => { o[k] = SPAWN[k].map(clone).filter(Boolean); });
       return o;
     }
     function mapsOf(id) { return (T[id] ? T[id].maps : []).slice(); }
@@ -4658,6 +4659,7 @@ window.__boot = function () {
       Object.keys(SPAWN).forEach((map) => {
         SPAWN[map].forEach((s) => {
           spawnCount++;
+          if (!Array.isArray(s)) { badSpawn.push(map + ':<壞條目>'); return; } // v70.82 防禦
           if (!T[s[0]]) badSpawn.push(map + ':' + s[0]);
         });
       });
@@ -5375,14 +5377,14 @@ window.__boot = function () {
   const TRANSIT = { busy: false };
 
   function mapDef() { return WORLD_MAPS[ZONE.id] || WORLD_MAPS.prt_fild08; }
-  /* v70.81 全地圖邊界夾制：整圖三區（南門/中央/吉芬）地面整圖遠小於
+  /* v70.82 全地圖邊界夾制：整圖三區（南門/中央/吉芬）地面整圖遠小於
      bound（南門整圖60寬置於150平面、bound52），舊夾制夾在 ±bound
      等於可走進整圖外米色淡出虛空。改以「整圖範圍內縮玩家半徑」矩形
      為有效可走區；其餘地圖地面420平面、維持 ±(bound-0.6)。
      中央南側 z1=31.4：南門拱門矩形觸發 z>30.8（fix754）需可達，
      門洞段略越整圖邊緣屬通道；東/西/北傳送點內移至 ±30（見 MAPS）。 */
   function boundRect(M) {
-    M = M || mapDef();
+    M = M || mapDef() || {}; // v70.82 防禦：初始化未就緒不崩
     if (M.id === 'prontera') return { x0: -28.6, x1: 28.6, z0: -28.6, z1: 31.4, whole: true };
     if (M.id === 'prt_fild08') return { x0: -28.6, x1: 28.6, z0: -37.4, z1: 19.8, whole: true };
     if (M.id === 'geffen') return { x0: -43, x1: 43, z0: -43, z1: 43, whole: true };
@@ -5390,6 +5392,7 @@ window.__boot = function () {
     return { x0: -b, x1: b, z0: -b, z1: b, whole: false };
   }
   function clampToBound(pos, M) {
+    if (!pos || typeof pos.x !== 'number' || typeof pos.z !== 'number') return pos; // v70.82 防禦
     const r = boundRect(M);
     pos.x = clamp(pos.x, r.x0, r.x1);
     pos.z = clamp(pos.z, r.z0, r.z1);
@@ -5821,7 +5824,7 @@ window.__boot = function () {
     if (id === 'c_tower4') player.pos.set(0, 0, 12);
     if (id === 'prt_fild08') player.pos.set(0, terrainY(0, 8), 8);
     if (M.spawnAt) player.pos.set(M.spawnAt[0], terrainY(M.spawnAt[0], M.spawnAt[1]), M.spawnAt[1]);
-    clampToBound(player.pos, M); // v70.81 出生/傳送落點一律在界內（南門 portal 落點 z30→19.8）
+    clampToBound(player.pos, M); // v70.82 出生/傳送落點一律在界內（南門 portal 落點 z30→19.8）
     player.shadow.position.set(player.pos.x, player.pos.y + 0.02, player.pos.z);
     G.camTarget.copy(player.pos);
     G.camLook.set(0, 0, 0);
@@ -9813,7 +9816,7 @@ window.__ART__ = (function () {
     const btn = document.createElement('button');
     btn.id = 'statBtn';
     btn.title = '人物狀態（Alt+A）';
-    btn.innerHTML = '<img src="assets/ui/icon-quest.webp?v=781" alt="人物狀態" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'📋\'">'; // v70.81 R2
+    btn.innerHTML = '<img src="assets/ui/icon-quest.webp?v=782" alt="人物狀態" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'📋\'">'; // v70.82 R2
     document.body.appendChild(btn);
     btn.addEventListener('click', () => toggle());
 
@@ -10821,7 +10824,7 @@ window.__ART__ = (function () {
     const btn = document.createElement('button');
     btn.id = 'bagBtn';
     btn.title = '道具欄（Alt+E）';
-    btn.innerHTML = '<img src="assets/ui/icon-backpack.webp?v=781" alt="道具欄" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'🎒\'">'; // v70.81 R2
+    btn.innerHTML = '<img src="assets/ui/icon-backpack.webp?v=782" alt="道具欄" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'🎒\'">'; // v70.82 R2
     document.body.appendChild(btn);
     btn.addEventListener('click', () => toggleBag());
 
@@ -16290,7 +16293,7 @@ function makeFrame(dir, role, i, n) {
     function menu() {
       const btn = document.createElement('button');
       btn.id = 'sysBtn';
-      btn.innerHTML = '<img src="assets/ui/icon-settings.webp?v=781" alt="系統選單" style="width:24px;height:24px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'⚙\'">'; // v70.81 R2
+      btn.innerHTML = '<img src="assets/ui/icon-settings.webp?v=782" alt="系統選單" style="width:24px;height:24px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'⚙\'">'; // v70.82 R2
       btn.title = '系統選單 · 存檔';
       document.body.appendChild(btn);
 
@@ -20312,7 +20315,7 @@ function makeFrame(dir, role, i, n) {
         spawns: dbSpawns('prontera'),
         portals: [
           { to: 'prt_fild08', x: 0, z: 32, label: '普隆德拉南門' },
-          { to: 'pay_fild08', x: 30, z: 0, label: '斐揚樹林' }, // v70.81 內移至整圖邊緣，夾制後仍可觸發(距28.6=1.4<2.0)
+          { to: 'pay_fild08', x: 30, z: 0, label: '斐揚樹林' }, // v70.82 內移至整圖邊緣，夾制後仍可觸發(距28.6=1.4<2.0)
           { to: 'gef_fild07', x: -30, z: 0, label: '吉芬魔法森林' },
           { to: 'ama_fild01', x: 0, z: -30, label: '天津町' }
         ]
@@ -20325,7 +20328,7 @@ function makeFrame(dir, role, i, n) {
         spawns: dbSpawns('prt_fild08'),
         portals: [
           { to: 'prontera', x: 0, z: -21, label: '普隆德拉' }, // v70.61 門洞觸發對位
-          { to: 'moc_fild07', x: 30, z: 6, label: '夢羅克沙漠' }, // v70.81 同上，舊±42在整圖外米色區
+          { to: 'moc_fild07', x: 30, z: 6, label: '夢羅克沙漠' }, // v70.82 同上，舊±42在整圖外米色區
           { to: 'xmas_fild01', x: -30, z: -6, label: '姜餅城雪原' }
         ]
       },
@@ -25391,7 +25394,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     G.camLook.x += (lookX - G.camLook.x) * k;
     G.camLook.z += (lookZ - G.camLook.z) * k;
     _camDesired.set(player.pos.x + G.camLook.x, player.pos.y, player.pos.z + G.camLook.z);
-    { // v70.81 相機夾制：整圖三區 camTarget 不貼邊，減少露出整圖外淡出虛空；
+    { // v70.82 相機夾制：整圖三區 camTarget 不貼邊，減少露出整圖外淡出虛空；
       // 邊距依可見半寬縮放，直向窄螢幕玩家不被推出畫面（邊緣淡出保留）
       const br = boundRect();
       if (br.whole) {
@@ -25531,7 +25534,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     hitMonster, hurtPlayer, respawnPlayer, spawnNumber,
     dropLoot: (typeof dropLoot !== 'undefined' ? dropLoot : null),
     allySprite,
-    boundRect, clampToBound, // v70.81 複檢用
+    boundRect, clampToBound, // v70.82 複檢用
     moveTo: (x, z) => {
       if (!player || player.dead) return false;
       player.target = null; player.cast = null;

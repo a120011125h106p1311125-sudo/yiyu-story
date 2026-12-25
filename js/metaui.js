@@ -8,11 +8,11 @@
   'use strict';
   if (window.__METAUI__) return;
 
-  /* v70.81 R2 UI 圖示：AI 生圖 24 枚 RO 風圖示（assets/ui/icon-*.webp，
+  /* v70.82 R2 UI 圖示：AI 生圖 24 枚 RO 風圖示（assets/ui/icon-*.webp，
      母檔 ui-icons-sheet-master-v7081.webp 保留於工作區）；載入失敗
      onerror 換回原 emoji，文字標籤永遠保留、不空白。 */
   window.__UIICON__ = function (name, emoji) {
-    return '<img class="ui-ic" src="assets/ui/icon-' + name + '.webp?v=781" alt="" ' +
+    return '<img class="ui-ic" src="assets/ui/icon-' + name + '.webp?v=782" alt="" ' +
       'onerror="this.outerHTML=\'<i>' + emoji + '</i>\'">';
   };
   (function () {

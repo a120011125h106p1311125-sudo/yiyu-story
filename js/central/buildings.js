@@ -1,4 +1,4 @@
-/* CENTRAL BUILDINGS v70.100 中央房子/建築（獨立模組：只管建築視覺）
+/* CENTRAL BUILDINGS v70.101 中央房子/建築（獨立模組：只管建築視覺）
    房子真實不假：素牆貼圖＋真3D木構樑柱/斜撐/窗櫺/門框＋屋脊瓦＋
    簷托＋老虎窗＋門廊雨棚＋招牌花箱；逐屋牆色/屋頂色/樣式變化。
    碰撞不在這檔（collision.js），NPC 不在這檔（npc.js）。 */
@@ -165,7 +165,7 @@ function house(g,x,z,ry,w,d,wh,rh,style){
   var sw=SIGN_WORDS[Math.floor(seed*4)%4];
   var signM=new THREE.MeshLambertMaterial({map:signTex(sw[0],sw[1],sw[2])});
   var sign=new THREE.Mesh(boxGeo(0.78,0.54,0.07),
-    [m.woodDark,m.woodDark,m.woodDark,m.woodDark,signM,m.woodDark]);
+    [m.woodDark,m.woodDark,m.woodDark,m.woodDark,signM,signM]); // v70.101 招牌雙面有字
   sign.position.set(w/2-0.55,2.25,d/2+0.22);hg.add(sign);
   sign.rotation.z=(seed-0.5)*0.1;
   box(hg,0.08,0.34,0.08,m.woodDark,w/2-0.55,2.68,d/2+0.16); // 招牌吊桿
@@ -188,7 +188,7 @@ function house(g,x,z,ry,w,d,wh,rh,style){
   blob(g,x+0.35,z+0.35,(rot?d:w)*0.68,(rot?w:d)*0.68,0.34);
   return hg;
 }
-function stall(g,x,z){
+function stall(g,x,z,word){
   var m=mats(),sg=new THREE.Group();
   box(sg,3.0,1.05,1.5,m.wood,0,0.55,0);
   box(sg,3.1,0.14,1.65,m.woodDark,0,1.12,0);
@@ -200,6 +200,7 @@ function stall(g,x,z){
   box(sg,0.5,0.4,0.5,m.wood,-0.9,1.4,-0.2,0.3);
   cyl(sg,0.14,0.17,0.45,m.lamp,0.2,1.42,-0.25,10);
   cyl(sg,0.12,0.15,0.38,m.leaf2,0.65,1.38,-0.2,10);
+  var sM=new THREE.MeshLambertMaterial({map:signTex(word||'雜貨','#5a4632','#ffe2a8')});var sSign=new THREE.Mesh(boxGeo(1.5,0.5,0.08),[m.woodDark,m.woodDark,m.woodDark,m.woodDark,sM,sM]);sSign.position.set(0,2.05,0.86);sg.add(sSign); // v70.101 攤位招牌有字雙面
   sg.position.set(x,0,z-0.35);g.add(sg);
   blob(g,x,z-0.35,2.1,1.5,0.3);
 }
@@ -265,11 +266,11 @@ function build(g,ctx){
   L.houses.forEach(function(h){house(g,h[0],h[1],h[2],h[3],h[4],h[5],h[6],h[7]);});
   house(g,L.inn[0],L.inn[1],Math.PI/2,4.6,3.8,2.9,1.8,1);
   house(g,L.shop[0],L.shop[1],Math.PI/2,4.2,3.6,2.8,1.7,2);
-  L.stalls.forEach(function(s){stall(g,s[0],s[1]);});
+  L.stalls.forEach(function(s,i){stall(g,s[0],s[1],i===0?'雜貨':'每日');});
   /* 委託板 */
   cyl(g,0.09,0.11,2.2,m.trunk,L.board[0]-0.8,1.1,L.board[1],8);
   cyl(g,0.09,0.11,2.2,m.trunk,L.board[0]+0.8,1.1,L.board[1],8);
-  box(g,2.2,1.5,0.14,m.wood,L.board[0],1.55,L.board[1]);
+  var boardM=new THREE.MeshLambertMaterial({map:signTex('委託','#5a4632','#ffe2a8')});var boardMesh=new THREE.Mesh(boxGeo(2.2,1.5,0.14),[m.wood,m.wood,m.wood,m.wood,boardM,boardM]);boardMesh.position.set(L.board[0],1.55,L.board[1]);g.add(boardMesh); // v70.101 委託板有字雙面
   var bRoof=gableRoof(2.7,0.6,0.9,0xd8c8bc);bRoof.position.set(L.board[0],2.3,L.board[1]);g.add(bRoof);
   blob(g,L.board[0],L.board[1],1.5,0.9,0.3);
   /* 副本入口石拱 */
@@ -298,7 +299,7 @@ function build(g,ctx){
   back.position.set(L.portal[0],2.0,L.portal[1]-0.55);g.add(back);
   var pSign=new THREE.Mesh(boxGeo(2.2,0.62,0.1),
     [m.woodDark,m.woodDark,m.woodDark,m.woodDark,
-     new THREE.MeshLambertMaterial({map:signTex('副本入口','#2e405c','#cfe8ff')}),m.woodDark]);
+     new THREE.MeshLambertMaterial({map:signTex('副本入口','#2e405c','#cfe8ff')}),new THREE.MeshLambertMaterial({map:signTex('副本入口','#2e405c','#cfe8ff')})]);
   pSign.position.set(L.portal[0],3.62,L.portal[1]+0.62);g.add(pSign);
   [-0.16,0.14].forEach(function(vz,vi){
     var veil=new THREE.Mesh(new THREE.PlaneGeometry(2.25-vi*0.18,3.35),

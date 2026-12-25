@@ -1,4 +1,4 @@
-/* CENTRAL CORE v70.100 普隆德拉中央獨立模組（主人定案：切出來獨立重做）
+/* CENTRAL CORE v70.101 普隆德拉中央獨立模組（主人定案：切出來獨立重做）
    模組化原則（主人原話：「到時候一個壞掉 修一個 其他就不會動到」）：
    - 地圖 ground.js / 房子 buildings.js / NPC npc.js / 碰撞 collision.js
      各自獨立檔案、各自註冊、各自 try/catch 隔離；修一個只動那個檔案。
@@ -9,8 +9,8 @@
 (function () {
 'use strict';
 if (window.__CENTRAL__) return;
-var VERSION = '70.100';
-var V = '?v=801';
+var VERSION = '70.101';
+var V = '?v=802';
 
 /* ---- 共用佈置表（唯一真相來源；各模組只讀不寫） ---- */
 var LAYOUT = Object.freeze({
@@ -101,7 +101,7 @@ function colliders() {
   return out;
 }
 function ready() {
-  return ['tile_s_sharp','brick_s_sharp','grass_s_sharp','wall_plaster_hq','roof_hq']
+  return ['tile_s_seamless','brick_s_seamless','grass_s_seamless','wall_plaster_hq','roof_hq']
     .every(function (n) { var t = texCache['assets/map/routea/' + n + '.webp']; return t && t.__ok; });
 }
 

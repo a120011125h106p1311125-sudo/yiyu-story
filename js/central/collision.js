@@ -1,4 +1,4 @@
-/* CENTRAL COLLISION v70.100 中央碰撞/深度（獨立模組：只管碰撞與深度）
+/* CENTRAL COLLISION v70.101 中央碰撞/深度（獨立模組：只管碰撞與深度）
    footprint 與佈置表同源；NPC 不撞/不站屋頂樹冠攤棚、玩家不穿房子
    噴泉攤位、出生落點安全、遮擋淡化、深度測試。視覺不在這檔。 */
 (function () {
@@ -153,11 +153,11 @@ function depthUpdate(ctx){
       });
     });
   }
-  // 出生落點:舊出生正對副本入口,進中央落在舊點就改廣場東南
-  if(R.player&&R.player.pos&&!depthUpdate._spawnFixed){
-    depthUpdate._spawnFixed=1;
+  // 出生/回城落點:每次進中央落在副本走廊/屋頂邊就改廣場東南(v70.101)
+  if(R.player&&R.player.pos&&depthUpdate._zone!=='prontera'){
+    depthUpdate._zone='prontera';
     var sx=R.player.pos.x,sz=R.player.pos.z;
-    if(Math.abs(sx)<1.2&&sz>4.5&&sz<11){
+    if(Math.abs(sx)<3.2&&sz>4.5&&sz<24){
       R.player.pos.x=ctx.layout.spawnSafe[0];R.player.pos.z=ctx.layout.spawnSafe[1];
       if(R.player.sprite)R.player.sprite.position.copy(R.player.pos);
     }
@@ -189,6 +189,7 @@ function depthUpdate(ctx){
     }
   }
 }
+setInterval(function(){var R=window.__RO3__;if(!R||!R.ZONE||R.ZONE.id!=='prontera')depthUpdate._zone=null;},500); // v70.101 離城重置,回城再校落點
 C.register('collision',{colliders:colliders,tallRects:tallRects,
   update:function(ctx){folkUpdate(ctx);depthUpdate(ctx);}});
 })();

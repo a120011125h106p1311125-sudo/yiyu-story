@@ -1,4 +1,4 @@
-/* CENTRAL NPC v70.100 中央 NPC（獨立模組：只管 NPC 本體視覺）
+/* CENTRAL NPC v70.101 中央 NPC（獨立模組：只管 NPC 本體視覺）
    全不同 RO Q 版多幀 sheet、同高 2.05、雙腳交互（步距驅動幀）、
    方向列正確、地面影子跟隨。移動資料讀 townplus folk 記錄，
    碰撞/分離在 collision.js，房子在 buildings.js，互不干涉。
@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=801', NPC_H = 2.05, CELL = NPC_H / 0.891;
+var V = '?v=802', NPC_H = 2.05, CELL = NPC_H / 0.891;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];

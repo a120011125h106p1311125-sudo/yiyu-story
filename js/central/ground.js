@@ -1,4 +1,4 @@
-/* CENTRAL GROUND v70.100 中央地圖（獨立模組：只管地面，壞了只修這檔）
+/* CENTRAL GROUND v70.101 中央地圖（獨立模組：只管地面，壞了只修這檔）
    設計：世界座標連續貼圖（不逐格塞圖=不糊不棋盤）＋廣場圓環紋章＋
    十字大道磚路＋區域石緣收縫＋大尺度噪聲破重複。HQ 貼圖母檔保留。 */
 (function () {
@@ -14,10 +14,11 @@ function noise(x, z) {
 function build(g, ctx) {
   var L = ctx.layout;
   var mats = {
-    tile:  { map: C.tex(BASE+'tile_s_sharp.webp'),  color: 0xe6d8be, span: 4.4 },
-    brick: { map: C.tex(BASE+'brick_s_sharp.webp'), color: 0xb08e72, span: 4.0 },
-    grass: { map: C.tex(BASE+'grass_s_sharp.webp'), color: 0xa4ba8c, span: 5.0 }
+    tile:  { map: C.tex(BASE+'tile_s_seamless.webp'),  color: 0xe6d8be, span: 6.8 },
+    brick: { map: C.tex(BASE+'brick_s_seamless.webp'), color: 0xb08e72, span: 6.2 },
+    grass: { map: C.tex(BASE+'grass_s_seamless.webp'), color: 0xa4ba8c, span: 7.6 }
   };
+  Object.keys(mats).forEach(function(k){mats[k].map.wrapS=mats[k].map.wrapT=THREE.RepeatWrapping;}); // v70.101 無縫衍生圖+Repeat,去鏡像接縫
   var lists = { tile:[], brick:[], grass:[] }, grid = {};
   for (var ix=-32; ix<32; ix++) for (var iz=-31; iz<34; iz++) {
     var cx=ix+0.5, cz=iz+0.5, r=Math.hypot(cx,cz-1), kind;
@@ -57,7 +58,7 @@ function build(g, ctx) {
   /* 區域交界石緣（接縫變設計邊線） */
   var stone=C.tex(BASE+'stone_hq.webp'), cp=[],cuv=[],cidx=[],cvi=0;
   function seg(x0,z0,x1,z1){
-    if (C.hash(x0*3.7,z0*2.9)<0.42) return; // 斷續石緣,破整條直線接縫
+    if (C.hash(x0*3.7,z0*2.9)<0.78) return; // v70.101 石緣大幅斷續,不再整條直線接縫
     var mx=(x0+x1)/2,mz=(z0+z1)/2;
     x0=mx+(x0-mx)*0.72; z0=mz+(z0-mz)*0.72; x1=mx+(x1-mx)*0.72; z1=mz+(z1-mz)*0.72;
     var dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz),nx=-dz/len*0.07,nz=dx/len*0.07;

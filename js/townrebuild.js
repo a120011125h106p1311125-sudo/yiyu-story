@@ -13,7 +13,7 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=787';
+var V='?v=791';
 var FULL={prontera:'assets/map/prontera_center_full.webp',prt_fild08:'assets/map/south_full.webp'};
 var GEO={prontera:[0,1.2,64],prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
@@ -194,7 +194,7 @@ function ensureGuards(R){
    sp.userData.__gateGuard=1;sp.frustumCulled=false;R.ZONE.group.add(sp);
   }
   sp.center.set(0.5,0.02);sp.renderOrder=100-18.4;sp.visible=true;sp.frustumCulled=false; // v70.85 依腳底z排序
-  sp.scale.set(2.2*0.696,2.2,1);sp.position.set(gx,0,-18.4);
+  var gh791=2.05/0.962;sp.scale.set(gh791*0.696,gh791,1);sp.position.set(gx,0,-18.4); // v70.91 守衛內容高=玩家2.05(guard2佔比0.962)
   if(sp.material.map!==want){sp.material.map=want;sp.material.needsUpdate=true;}
   sp.material.opacity=1;sp.material.depthTest=false;sp.material.depthWrite=false;
   var sh=null,sign=null;
@@ -234,7 +234,7 @@ function ensureGuards(R){
     sign.userData.__signTextLock=1;}catch(e){}
   }
   sign.center.set(0.5,0);sign.renderOrder=300-18.4;sign.visible=window.__R4__?window.__R4__.plateVisible(gx,-18.4):true;/* v70.88 R4 名牌近距/懸停 */
-  sign.scale.set(1.9,0.475,1);sign.position.set(gx,2.32,-18.4);
+  sign.scale.set(1.9,0.475,1);sign.position.set(gx,2.24,-18.4); // v70.91 名牌貼2.05頭頂
   if(sign.material){sign.material.rotation=0;
    var signMap=sign.material.map;
    if(signMap){signMap.repeat.set(1,1);signMap.offset.set(0,0);

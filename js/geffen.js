@@ -25,7 +25,7 @@
 (function () {
   'use strict';
   if (window.__GEFFEN__) return;
-  var V = '?v=787'; // v70.85 prop 去洋紅邊，強制重載
+  var V = '?v=791'; // v70.91 NPC同高
 
   var MAP = {
     id: 'geffen', cn: '吉芬城', sub: '魔法之都・安全城鎮',
@@ -66,7 +66,7 @@
     ['wooden-fence', -26, 30, 2.2, 1.4], ['wooden-fence', 26, 30, 2.2, 1.4]
   ];
 
-  /* NPC [圖, 名牌, x, z, 台詞] 本體高 2.2 與 Q 版角色一致 */
+  /* NPC [圖, 名牌, x, z, 台詞] v70.91 內容高=玩家2.05，格高=2.05/佔比 */
   var NPCS = [
     ['guard', '吉芬守衛', 3.6, 30, '吉芬守衛：歡迎來到魔法之都，法師塔就在城北。'],
     ['elder', '魔法長老', -4.5, 3, '魔法長老：噴泉的水映著星光，今晚的魔力很充沛。'],
@@ -319,7 +319,9 @@
         transparent: true, depthWrite: false, alphaTest: 0.08
       }));
       sp.center.set(0.5, 0);
-      sp.scale.set(2.2 * 512 / 736, 2.2, 1);
+      var gr791 = { guard: 0.966, elder: 0.951, merchant: 0.951, woman: 0.951, man: 0.951 }[n[0]] || 0.951;
+      var gh791 = 2.05 / gr791;
+      sp.scale.set(gh791 * 512 / 736, gh791, 1);
       sp.position.set(n[2], 0, n[3]);
       sp.renderOrder = 100 + n[3]; // v70.85 依腳底z排序
       var nsh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.85),
@@ -331,7 +333,7 @@
       sp.userData = { geffenProp: 'npc:' + n[1] };
       R.ZONE.group.add(sp);
       var tag = labelSprite(n[1]);
-      tag.position.set(n[2], 2.32, n[3]); tag.renderOrder = 300 + n[3];
+      tag.position.set(n[2], 2.24, n[3]); tag.renderOrder = 300 + n[3]; // v70.91 名牌貼頭頂
       tag.userData = { geffenProp: 'npctag:' + n[1] };
       R.ZONE.group.add(tag);
     });

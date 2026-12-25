@@ -648,10 +648,9 @@
       if (!t || !R.ZONE || !R.ZONE.group) return;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
       sp.center.set(0.5, 0);
-      const OH = { merchant: 2.30, man: 2.40, woman: 2.52 };
-      const hh = (OH[name] || 2.5) * k;
+      const hh = (2.05 / 0.951) * k; // v70.91 老闆內容高=玩家2.05
       sp.scale.set(hh * 0.696, hh, 1);
-      sp.position.set(x, R.terrainY(x, z) + 0.66 * k, z);
+      sp.position.set(x, R.terrainY(x, z), z); // v70.91 腳落地不浮空
       sp.renderOrder = 39;
       R.ZONE.group.add(sp);
     });
@@ -850,12 +849,13 @@
 
   /* ── v61.4：居民／衛兵改用「參考職業角色風格、AI 生成的專屬精靈圖」── */
   const NPC_ART = {
-    woman:    { src: 'assets/char/npc/woman.webp',    h: 3.02 },
-    man:      { src: 'assets/char/npc/man.webp',      h: 3.02 },
-    elder:    { src: 'assets/char/npc/elder.webp',    h: 2.94 },
-    merchant: { src: 'assets/char/npc/merchant.webp', h: 3.02 },
-    guard:    { src: 'assets/char/npc/guard.webp',    h: 3.10 },
-    girl:     { src: 'assets/char/npc/girl.webp',     h: 2.56 }
+    // v70.91 格高 = 內容高2.05(玩家同高) / 實測內容佔比，初始即同高不閃大
+    woman:    { src: 'assets/char/npc/woman.webp',    h: 2.05 / 0.951 },
+    man:      { src: 'assets/char/npc/man.webp',      h: 2.05 / 0.951 },
+    elder:    { src: 'assets/char/npc/elder.webp',    h: 2.05 / 0.951 },
+    merchant: { src: 'assets/char/npc/merchant.webp', h: 2.05 / 0.951 },
+    guard:    { src: 'assets/char/npc/guard.webp',    h: 2.05 / 0.966 },
+    girl:     { src: 'assets/char/npc/girl.webp',     h: 2.05 / 0.967 }
   };
   const npcArtCache = {};
 
@@ -912,7 +912,7 @@
     const a0 = folkArt(style, 0), a1 = folkArt(style, 1);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: a0, transparent: true, depthWrite: false, depthTest: true }));
     sp.center.set(0.5, 0);
-    sp.scale.set(1.42, 2.5, 1);
+    sp.scale.set(1.42 * (2.16 / 2.5), 2.16, 1); // v70.91 初始即玩家同高
     sp.position.set(x, R.terrainY(x, z), z);
     sp.renderOrder = 36;
     R.ZONE.group.add(sp);
@@ -932,6 +932,10 @@
   function folkSpotFree(x, z) {
     if (Math.hypot(x, z) < 7.5) return false;                 // 中央噴水池（實際圓心在 0,0）
     if (Math.abs(x) < 2.2 && z > 14.4 && z < 18.4) return false; // 副本入口
+    // v70.85 居民不走進攤位/建築（與玩家碰撞 footprint 同表）
+    var stalls = [[-5.4,12],[5.4,12],[-7.6,-2.2],[7.6,-2.2],[-8.8,9.2],[0,16.5]];
+    for (var i = 0; i < stalls.length; i++)
+      if (Math.hypot(x - stalls[i][0], z - stalls[i][1]) < 1.9) return false;
     return true;
   }
 
@@ -1388,7 +1392,6 @@
   }
   setTimeout(install, 800);
 })();
-;
 /* ---- atmos.js ---- */
 /* =========================================================================
    ATMOS v59.0 · 城鎮氛圍層（獨立模組，不進 bundle）

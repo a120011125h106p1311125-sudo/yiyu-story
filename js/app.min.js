@@ -1231,12 +1231,11 @@ window.__boot = function () {
     const img = new Image();
     img.onload = () => {
       window.__R5_ICON__[n] = img;
-      /* 舊快捷欄 .slot（火箭術/暴風雪）載入後重畫 */
-      document.querySelectorAll('.slot').forEach((slot) => {
-        if (slot.dataset.skill !== n) return;
-        const cv2 = slot.querySelector('canvas');
-        if (cv2) cv2.getContext('2d').drawImage(img, 0, 0, cv2.width, cv2.height);
-      });
+      /* v70.91 快捷欄圖示修復：生圖載入後重畫 hb 快捷格與技能樹（舊版只重畫已移除的 .slot，hb 格停在空白） */
+      if (window.__HOTBAR__ && window.__HOTBAR__.paint) {
+        for (let i = 0; i < 9; i++) window.__HOTBAR__.paint(i);
+      }
+      if (window.__SKILLS__ && window.__SKILLS__.refreshIcons) window.__SKILLS__.refreshIcons();
     };
     img.src = 'assets/ui/skills/skill-' + n + '.webp?v=790';
   });
@@ -3214,6 +3213,8 @@ window.__boot = function () {
 
     if (m.hitFlash > 0) {
       m.sprite.material.color.setRGB(1, 1, 1);
+    } else if (m.tint791) {
+      m.sprite.material.color.setRGB(m.tint791[0], m.tint791[1], m.tint791[2]); /* v70.91 受擊後回復校準tint */
     } else {
       m.sprite.material.color.setRGB(1, 1, 1);
     }
@@ -6585,6 +6586,9 @@ window.__boot = function () {
     m.sprite.renderOrder = 18;
     m.sprite.frustumCulled = false;
     if (def.elite) m.sprite.material.color.setHex(0xffe0ff);
+    /* v70.91 南門怪物亮度校準：異常亮(L>0.55)者顯示層暖壓，貼合城鎮光影 */
+    m.tint791 = ({green_slime:[0.82,0.84,0.8],mandrake:[0.82,0.84,0.8],candle_ghost:[0.76,0.78,0.76],worm:[0.76,0.78,0.74],poring:[0.84,0.85,0.82],mush:[0.82,0.84,0.8],dewbug:[0.78,0.8,0.76],mossling:[0.82,0.84,0.78]})[kind] || null;
+    if (m.tint791 && !def.elite) m.sprite.material.color.setRGB(m.tint791[0], m.tint791[1], m.tint791[2]);
     ZONE.group.add(m.sprite);
 
     m.shadow = new THREE.Mesh(
@@ -15059,13 +15063,19 @@ function makeFrame(dir, role, i, n) {
       g.clearRect(0, 0, 56, 56);
       const d = s.def;
       if (!d) {
-        g.strokeStyle = 'rgba(150,190,225,.55)';
+        /* v70.91 空槽：深色內凹底＋虛線框，不再空白白格 */
+        g.fillStyle = 'rgba(38,52,72,.85)';
+        g.fillRect(0, 0, 56, 56);
+        g.strokeStyle = 'rgba(170,205,235,.75)';
         g.lineWidth = 2;
         g.setLineDash([4, 4]);
         g.strokeRect(6, 6, 44, 44);
         g.setLineDash([]);
+        s.el.title = '空槽（可從技能樹拖曳技能到此）';
+        if (s.lvEl) { s.lvEl.textContent = ''; s.lvEl.style.display = 'none'; }
         return;
       }
+      g.fillStyle = '#22344c'; g.fillRect(0, 0, 56, 56); /* v70.91 有技能必有底圖，不空白 */
       drawIcon(g, d.kind === 'skill' ? d.key : d.kind === 'potion' ? 'potion' : 'gear', d.col || '#cfd6ea');
       s.el.title = d.name + (d.note ? ' · ' + d.note : '');
       if (s.lvEl) {
@@ -17851,7 +17861,7 @@ function makeFrame(dir, role, i, n) {
     function drawIcon(g, key, size) {
       /* v70.90 R5：生圖技能圖示優先，載入前/缺圖才走下方程序圖 fallback */
       const _ic = window.__R5_ICON__ && window.__R5_ICON__[(window.__R5_ICON_OF__ && window.__R5_ICON_OF__[key]) || key];
-      if (_ic) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, size, size); g.drawImage(_ic, 0, 0, size, size); g.restore(); return; }
+      if (_ic && _ic.complete && _ic.naturalWidth) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, size, size); g.drawImage(_ic, 0, 0, size, size); g.restore(); return; }
       const s = size / 32;
       g.save();
       g.setTransform(s, 0, 0, s, 0, 0);
@@ -18704,6 +18714,7 @@ function makeFrame(dir, role, i, n) {
       casting() { return !!castS; },
       dmgTakenMul() { return BUF.coat > 0 ? 0.7 : 1; },
       opacityMul() { return BUF.hide > 0 ? 0.3 : 1; },
+      refreshIcons() { if (root) render(); },
       drawHotIcon(g, key) {
         if (!def(key)) return false;
         drawIcon(g, key, 56);
@@ -21608,7 +21619,9 @@ function makeFrame(dir, role, i, n) {
         map: art, transparent: true, depthWrite: false
       }));
       sp.center.set(0.5, 0);
-      sp.scale.set(2.35, 2.35 * (260 / 160), 1);
+      // v70.91 初始即玩家同高：overlay圖內容佔0.62、巴基力程序圖約0.91
+      var ih791 = (id === 'valkyrie') ? 2.05 / 0.91 : 2.05 / 0.62;
+      sp.scale.set(ih791 * (160 / 260), ih791, 1);
       sp.position.set(x, terrainY(x, z), z);
       sp.renderOrder = 19;
       ZONE.group.add(sp);
@@ -21618,7 +21631,7 @@ function makeFrame(dir, role, i, n) {
       plate.center.set(0.5, 0);
       plate.scale.set(3.0, 0.80, 1);
       // v45.2：名牌原本離頭頂 0.5 個單位，遠看會浮在空中，壓到 0.23
-      plate.position.set(x, terrainY(x, z) + 4.05, z);
+      plate.position.set(x, terrainY(x, z) + 2.21, z); // v70.91 名牌貼2.05頭頂
       plate.renderOrder = 21;
       ZONE.group.add(plate);
       // 腳下光環
@@ -25003,7 +25016,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
      與城鎮整圖（中央 L0.419/南門0.452/吉芬0.417）、NPC（均值0.412）對照，
      初心者 L0.573、近白像素約28%（NPC居民約16%）在城鎮特別突兀。
      亮職冷色壓暗至 L~0.53-0.60、過飽和微降、過暗職微提亮（color>1）。 */
-  const JOB_TINT787 = {acolyte:[0.776,0.8,0.832],archbishop:[0.776,0.8,0.832],archer:[0.94,0.97,0.97],assassin:[1.12,1.1,1.08],cardinal:[0.94,0.97,0.97],mage:[0.877,0.904,0.94],monk:[0.983,1,1],novice:[0.894,0.921,0.958],priest:[0.815,0.841,0.874],thief:[1.12,1.1,1.08]};
+  const JOB_TINT787 = {acolyte:[0.776,0.8,0.832],archbishop:[0.776,0.8,0.832],archer:[0.94,0.97,0.97],assassin:[1.12,1.1,1.08],cardinal:[0.94,0.97,0.97],mage:[0.877,0.904,0.94],monk:[0.983,1,1],priest:[0.815,0.841,0.874],thief:[1.12,1.1,1.08]}; /* v70.91 更正：僅初心者換RO樣張sheet(L0.445)中性tint，其餘18職維持v70.87 tint */
   function jobTint787(def) { return (def && JOB_TINT787[def.k]) || null; }
   function applyLook() {
     if (window.__GEARFX__) window.__GEARFX__.sync();

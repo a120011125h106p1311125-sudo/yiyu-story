@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=787';
+  var V = '?v=791';
   var cache = {};
 
   function tex(name) {
@@ -294,8 +294,23 @@
   };
   // v70.40 尺寸統一：玩家 sprite 高 2.5，NPC 原 3.02~3.15 明顯大一圈；
   // 全降到玩家同級（功能 NPC 略高 2.62、居民 2.55、少女 2.3）。
-  var ROLE_H = { woman: 2.0, man: 2.0, merchant: 2.0, elder: 1.95, girl: 1.8, guard: 2.05 }; // v70.54 與玩家2.05同級，不再大一圈
-  var FUNC_H = 2.05; // v70.54 功能NPC與玩家同高（sheet內容90%，scale=FUNC_H/0.9）
+  // v70.91 主人定案：NPC 跟玩家一樣大小（守衛/兒童也一樣，不略大不縮小）。
+  // 內容高一律 = 玩家 2.05；格高 = 2.05 / 該圖實測內容佔比（alpha bbox 量測，
+  // sheet 為每幀中位數），不再用 0.9 一刀切（舊法居民實際 1.75~2.00、少女最矮）。
+  var NPC_H791 = 2.05;
+  var SHEET_R791 = { kapra: 0.891, blacksmith: 0.904, elaine: 0.902, grocer: 0.902,
+    elder: 0.879, boy: 0.832, 'resident-female': 0.875, 'resident-male': 0.875 };
+  var SINGLE_R791 = { woman: 0.951, man: 0.951, elder: 0.951, merchant: 0.951,
+    guard: 0.966, girl: 0.967, valkyrie: 0.980, guard2: 0.962, girl2: 0.912,
+    elder2: 0.929, elder3: 0.811, woman2: 0.957, woman3: 0.946, woman4: 0.955,
+    man2: 0.803, man3: 0.883, man4: 0.936, merchant2: 0.868, merchant3: 0.840,
+    merchant4: 0.955, boy: 0.951, elaine: 0.951 };
+  function cellH791(name) { // 回傳格高，使內容高 = 2.05
+    var r = SHEETS[name] ? SHEET_R791[name] : SINGLE_R791[name];
+    return NPC_H791 / (r || 0.9);
+  }
+  var ROLE_H = { woman: NPC_H791, man: NPC_H791, merchant: NPC_H791, elder: NPC_H791, girl: NPC_H791, guard: NPC_H791 };
+  var FUNC_H = NPC_H791;
   // 攤位老闆（townplus renderOrder 39）：依座標接新圖
   var OWNERS = [
     { name: 'elaine', x: -8.8, z: 9.2 },
@@ -331,16 +346,16 @@
         // 已分配：守回變體圖（tickFolk 寫回原圖由 lockMap 拒絕）
         var cur = o.userData.__npcart;
         npcTint787(o, cur);
-        var hh = ROLE_H[role];
         if (SHEETS[cur]) {
           var an = folkAnim(o);
           applySheet(o, cur, an.dir, an.walking);
-          var sh = hh / 0.9; // 表格正方形，人物約佔高90%
+          var sh = cellH791(cur); // v70.91 內容高=玩家2.05
           o.scale.set(sh, sh, 1);
         } else {
           if (cur !== 'orig') { var ct = ready(cur); if (ct && o.material.map !== ct) { o.material.map = ct; o.material.needsUpdate = true; } }
-          if (Math.abs(Math.abs(o.scale.y) - hh) > 0.03) {
-            o.scale.set((o.scale.x < 0 ? -1 : 1) * hh * 0.696, hh, 1);
+          var chh = cellH791(cur === 'orig' ? role : cur);
+          if (Math.abs(Math.abs(o.scale.y) - chh) > 0.03) {
+            o.scale.set((o.scale.x < 0 ? -1 : 1) * chh * 0.696, chh, 1);
           }
         }
         o.visible = true; if (texUsable(o.material.map)) o.material.opacity = 1;
@@ -352,14 +367,14 @@
       npcTint787(o, name);
       o.userData.__npcartRole = role;
       lockMap(o);
-      var h = ROLE_H[role];
       var sign = o.scale.x < 0 ? -1 : 1;
       o.visible = true; o.material.opacity = 1; o.material.depthTest = false;
       if (name && SHEETS[name]) {
         applySheet(o, name, 0, false);
-        o.scale.set(h / 0.9, h / 0.9, 1);
+        var hh2 = cellH791(name); o.scale.set(hh2, hh2, 1);
       } else {
-        o.scale.set(sign * h * 0.696, h, 1);
+        var hh3 = cellH791(name || role);
+        o.scale.set(sign * hh3 * 0.696, hh3, 1);
         if (name) {
           var nt = ready(name);
           if (nt) { o.material.map = nt; o.material.needsUpdate = true; }
@@ -400,7 +415,7 @@
       sp.userData.__npcart = ow.name;
       R.ZONE.group.add(sp);
       applySheet(sp, ow.name, 0, false); // v70.45 fallback 本體，不隱藏
-      sp.scale.set(2.0 / 0.9, 2.0 / 0.9, 1);
+      var oh791 = cellH791(ow.name); sp.scale.set(oh791, oh791, 1); // v70.91
     });
     FUNC.forEach(function (f) {
       if (found['f' + f.name]) {
@@ -417,7 +432,7 @@
       sp.userData.__npcart = f.name;
       R.ZONE.group.add(sp);
       applySheet(sp, f.name, 0, false); // v70.45 fallback 本體，不隱藏
-      sp.scale.set(FUNC_H / 0.9, FUNC_H / 0.9, 1);
+      var fh791 = cellH791(f.name); sp.scale.set(fh791, fh791, 1); // v70.91
     });
   }
   // v70.42 整城裝飾：石板路 + 攤位/長椅/花盆/燈/灌木（RO 美術圖，邊緣擺放不擋路）
@@ -580,10 +595,8 @@
             // v70.11 鐵匠本體原高 3.82 已比居民 3.02 高，舊版再 x1.22 過頭。
             // 統一功能 NPC 高 3.15（略高於居民、名牌在 4.05 不被遮）。
             // v70.14 功能 NPC 正面圖不翻面：scale.x 恆正，防轉向鏡像
-            if (SHEETS[f.name]) { var fh = FUNC_H / 0.9; o.scale.set(fh, fh, 1); }
-            else if (Math.abs(Math.abs(o.scale.y) - FUNC_H) > 0.05 || o.scale.x < 0) {
-              o.scale.set(FUNC_H * 0.696, FUNC_H, 1);
-            }
+            if (SHEETS[f.name]) { var fh = cellH791(f.name); o.scale.set(fh, fh, 1); }
+            else { var fh2 = cellH791(f.name); o.scale.set(fh2 * 0.696, fh2, 1); } // v70.91 內容高=2.05
             if (o.material.rotation) o.material.rotation = 0;
             return;
           }
@@ -604,7 +617,7 @@
             applySheet(o, ow.name, 0, false); swapped++;
             o.visible = true; o.material.opacity = 1; o.material.depthTest = false;
             o.userData.__z85 = 'owner'; o.renderOrder = 100 + ow.z + 1.15; // v70.85 老闆在攤位南側、排序在攤位前，不再只剩腳
-            o.scale.set(2.0 / 0.9, 2.0 / 0.9, 1);
+            var oh2 = cellH791(ow.name); o.scale.set(oh2, oh2, 1); // v70.91
             o.position.x = ow.x; o.position.z = ow.z + 1.15;
             o.position.y = (R.terrainY ? R.terrainY(ow.x, ow.z) : 0);
             return;
@@ -636,8 +649,6 @@
         var list = VARIANTS[key];
         if (!list) return;
         if (o.userData.__npcart) {
-          // v70.11 tickFolk 走路時把 map 寫回原角色圖 → 同臉重複。
-          // 已分配者每輪把變體貼圖守回來。
           var assigned = o.userData.__npcart;
           if (assigned !== 'orig') {
             var at = ready(assigned);
@@ -646,6 +657,9 @@
               o.material.needsUpdate = true;
             }
           }
+          // v70.91 舊分組路徑也守內容高=2.05（舊格高2.56~3.10過大）
+          var lh = cellH791(assigned === 'orig' ? ({'2.56':'girl','2.94':'elder','3.10':'guard'}[key] || 'woman') : assigned);
+          o.scale.set((o.scale.x < 0 ? -1 : 1) * lh * 0.696, lh, 1);
           o.visible = true; o.material.opacity = 1; o.material.depthTest = false;
           return;
         }
@@ -661,7 +675,7 @@
           var nt = ready(name);
           if (nt) { o.material.map = nt; o.material.needsUpdate = true; }
           else tex(name);
-          o.scale.x = sign * Math.abs(o.scale.y) * 0.696;
+          var lh2 = cellH791(name); o.scale.set(sign * lh2 * 0.696, lh2, 1); // v70.91
           swapped++;
         }
       }

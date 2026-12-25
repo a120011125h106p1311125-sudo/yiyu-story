@@ -1,4 +1,4 @@
-/* CENTRAL COLLISION v70.101 中央碰撞/深度（獨立模組：只管碰撞與深度）
+/* CENTRAL COLLISION v70.102 中央碰撞/深度（獨立模組：只管碰撞與深度）
    footprint 與佈置表同源；NPC 不撞/不站屋頂樹冠攤棚、玩家不穿房子
    噴泉攤位、出生落點安全、遮擋淡化、深度測試。視覺不在這檔。 */
 (function () {
@@ -148,12 +148,12 @@ function depthUpdate(ctx){
       var danger=px>c.x0-0.4&&px<c.x1+0.4&&pz<c.z0+0.6&&pz>c.z0-4.6;
       var ms=Array.isArray(oc.mesh.material)?oc.mesh.material:[oc.mesh.material];
       ms.forEach(function(m){
-        var want=danger?0.2:1;
+        var want=danger?0.35:1; // v70.102 淡化不全透
         if(m.opacity!==want){m.opacity=want;m.transparent=danger;m.depthWrite=!danger;m.needsUpdate=true;}
       });
     });
   }
-  // 出生/回城落點:每次進中央落在副本走廊/屋頂邊就改廣場東南(v70.101)
+  // 出生/回城落點:每次進中央落在副本走廊/屋頂邊就改廣場東南(v70.102)
   if(R.player&&R.player.pos&&depthUpdate._zone!=='prontera'){
     depthUpdate._zone='prontera';
     var sx=R.player.pos.x,sz=R.player.pos.z;
@@ -189,7 +189,7 @@ function depthUpdate(ctx){
     }
   }
 }
-setInterval(function(){var R=window.__RO3__;if(!R||!R.ZONE||R.ZONE.id!=='prontera')depthUpdate._zone=null;},500); // v70.101 離城重置,回城再校落點
+setInterval(function(){var R=window.__RO3__;if(!R||!R.ZONE||R.ZONE.id!=='prontera')depthUpdate._zone=null;},500); // v70.102 離城重置,回城再校落點
 C.register('collision',{colliders:colliders,tallRects:tallRects,
   update:function(ctx){folkUpdate(ctx);depthUpdate(ctx);}});
 })();

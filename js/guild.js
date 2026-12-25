@@ -28,7 +28,10 @@
   function rep() {
     try { return parseInt(localStorage.getItem('roGuildRep_v1') || '0', 10) || 0; } catch (e) { return 0; }
   }
-  function buffPct() { return Math.min(40, level() * 3 + Math.min(10, rep())); }
+  function buffPct() {
+    try { var gt = JSON.parse(localStorage.getItem('yiyuGuildTrade_v1') || 'null'); if (gt && gt.disbanded) return 0; } catch (e) {}
+    return Math.min(40, level() * 3 + Math.min(10, rep()));
+  }
 
   function css() {
     if (document.getElementById('guildCSS')) return;

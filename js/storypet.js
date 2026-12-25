@@ -1,7 +1,7 @@
 /* =========================================================================
-   STORYPET · 主線第三章劇情鏈＋寵物進化（v70.74，獨立模組）
+   STORYPET · 外傳章劇情鏈＋寵物進化（v70.74 新增、v70.75 改名外傳章，獨立模組）
    盤點：quests.js 已有 q1-q8 單步委託（標示第1-8章、Lv1-70、委託板
-   接取/交付、roQuest_v1），不重做。本模組補「多步劇情鏈」第三章：
+   接取/交付、roQuest_v1），不重做。本模組補「多步劇情鏈」外傳章：
    接續第二章 q2（森林裡的哥布林）完成＋Lv.25 解鎖，6 步依序推進
    （對話/討伐/探索），目標怪皆為現有地圖既有出怪，不新增美術。
    寵物：pet.js 波利跟隨撿取、petplus.js 捕捉/餵食升級（上限 Lv.40）/
@@ -10,14 +10,14 @@
    舊寵物無 evo 欄視為一階），攻擊倍率由 petplus atkOf 讀 evo。
    狀態存 yiyuStory3_v1（不動三槽）；獎勵走既有 API
    （player.gold / __SAVE__.gainExp / __ROITEM__ 背包）。
-   入口：☰ 選單「主線・寵物進化」＋ Alt+M；面板 pointer-events:auto。
+   入口：☰ 選單「外傳・寵物進化」＋ Alt+M；面板 pointer-events:auto。
    ========================================================================= */
 (function () {
   'use strict';
   if (window.__STORY3__) return;
   var LS = 'yiyuStory3_v1';
   var GATE_LV = 25;
-  /* 第三章 6 步；獎勵對照 q3（480exp/650z）~q4（900/1100）同帶不膨脹，
+  /* 外傳章 6 步；獎勵對照 q3（480exp/650z）~q4（900/1100）同帶不膨脹，
      全章合計 4150 EXP / 4650z / 藍水2 / 紅水4 / 翅膀2 */
   var STEPS = [
     { id: 's1', type: 'visit', map: 'prontera', title: '商隊的求援',
@@ -36,7 +36,7 @@
       desc: '源頭在艾爾帕蘭時鐘塔：失控的鐘怪把齒輪碎片散向各地。擊退 12 隻鐘怪。',
       exp: 800, gold: 900, item: 'redPot', n: 4 },
     { id: 's6', type: 'kill', map: 'pay_fild08', target: 'eldertreant', need: 3, title: '楓林的守護者',
-      desc: '最後一塊齒輪碎片落在斐揚楓林，苔木樹人被碎片力量激怒。安撫 3 隻，取回碎片，第三章完結。',
+      desc: '最後一塊齒輪碎片落在斐揚楓林，苔木樹人被碎片力量激怒。安撫 3 隻，取回碎片，外傳章完結。',
       exp: 2000, gold: 2100, item: 'flyWing', n: 2 }
   ];
   /* 寵物進化：二階 Lv.10＋主人 Lv.25＋2000z，攻擊 x1.25；
@@ -113,9 +113,9 @@
     S.step += 1; S.n = 0;
     if (S.step >= STEPS.length) {
       S.done = true;
-      toast('<b>主線第三章完成！</b> 齒輪碎片回收完畢　+' + st.exp + ' EXP　+' + st.gold + 'z', 3400);
+      toast('<b>外傳章完成！</b> 齒輪碎片回收完畢　+' + st.exp + ' EXP　+' + st.gold + 'z', 3400);
     } else {
-      toast('<b>第三章・' + st.title + ' 完成</b>　+' + st.exp + ' EXP　+' + st.gold + 'z<br>下一步：' + STEPS[S.step].title, 3000);
+      toast('<b>外傳章・' + st.title + ' 完成</b>　+' + st.exp + ' EXP　+' + st.gold + 'z<br>下一步：' + STEPS[S.step].title, 3000);
     }
     save(); paintTrack(); if (root && root.classList.contains('on')) paint();
     if (window.__SAVE__ && window.__SAVE__.auto) { try { window.__SAVE__.auto(500); } catch (e) {} }
@@ -129,7 +129,7 @@
     S.n += 1;
     if (S.n >= st.need) { completeStep(); return; }
     if (S.n === 1 || S.n === Math.floor(st.need / 2) || S.n === st.need - 1)
-      toast('第三章・' + st.title + '　' + S.n + ' / ' + st.need);
+      toast('外傳章・' + st.title + '　' + S.n + ' / ' + st.need);
     save(); paintTrack();
   }
   function tickVisit() {
@@ -240,7 +240,7 @@
     var obj = st.type === 'kill'
       ? mapName(st.map) + '　' + mobName(st.target) + ' ' + Math.min(S.n, st.need) + '/' + st.need
       : '前往 ' + mapName(st.map);
-    trackEl.innerHTML = '<div class="st-k">主線第三章 ' + (S.step + 1) + '/' + STEPS.length + '</div>' +
+    trackEl.innerHTML = '<div class="st-k">外傳章 ' + (S.step + 1) + '/' + STEPS.length + '</div>' +
       '<div class="st-t">' + st.title + '</div><div class="st-o">' + obj + '</div>';
     trackEl.classList.add('on');
   }
@@ -252,7 +252,7 @@
       root.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
       document.body.appendChild(root);
     }
-    var h = '<div class="sp-h">📖 主線第三章・齒輪碎片<button class="sp-x">×</button></div><div class="sp-b">';
+    var h = '<div class="sp-h">📖 外傳章・齒輪碎片<button class="sp-x">×</button></div><div class="sp-b">';
     if (!unlocked() && !S.done) {
       h += '<div class="sp-row"><div class="grow"><b>尚未解鎖</b><small>完成第二章委託「森林裡的哥布林」（委託板）且 Lv.' +
         GATE_LV + ' 後開啟。目前：第二章' + (q2Done() ? '已完成' : '未完成') + '、Lv.' + lv() + '</small></div></div>';
@@ -305,7 +305,7 @@
     if (menu && !entryBtn) {
       entryBtn = document.createElement('button');
       entryBtn.id = 'story3Entry';
-      entryBtn.innerHTML = '<i>📖</i>主線・寵物進化';
+      entryBtn.innerHTML = '<i>📖</i>外傳・寵物進化';
       entryBtn.addEventListener('click', function (e) {
         e.stopPropagation(); menu.classList.remove('on'); open();
       });

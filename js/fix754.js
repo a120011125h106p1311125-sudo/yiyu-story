@@ -430,11 +430,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.77') badge.textContent = 'v70.77';
+      if (badge.textContent !== 'v70.78') badge.textContent = 'v70.78';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.77') loginEm.textContent = 'v70.77';
+    if (loginEm && loginEm.textContent !== 'v70.78') loginEm.textContent = 'v70.78';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -526,10 +526,34 @@
     wolf: { cx: 0.455, top: 0.934 }, scorp: { cx: 0.537, top: 0.926 },
     clock: { cx: 0.527, top: 0.934 }, keeper: { cx: 0.459, top: 0.957 },
     skel: { cx: 0.527, top: 0.930 }, crab: { cx: 0.539, top: 0.715 },
-    egg: { cx: 0.559, top: 0.848 }, xporing: { cx: 0.613, top: 0.711 }
+    egg: { cx: 0.559, top: 0.848 }, xporing: { cx: 0.613, top: 0.711 },
+    mvp_stormy: { cx: 0.492, top: 0.973 }, mvp_bishop: { cx: 0.541, top: 0.984 },
+    mvp_chronos: { cx: 0.506, top: 0.969 }, mvp_starfall_dragon: { cx: 0.500, top: 0.895 },
+    mvp_chaos_rift_lord: { cx: 0.496, top: 0.953 },
+    mvp_moonlight: { cx: 0.500, top: 0.950 }, mvp_ifrit: { cx: 0.500, top: 0.950 },
+    mvp_lord: { cx: 0.500, top: 0.950 }
   };
   var MOB_CAP759 = { dewbug: 1.35, worm: 1.45, poring: 1.60, mush: 1.70, mossling: 1.55, crab: 1.60 }; // v70.60 橫寬怪再封頂，不寬於玩家
+
+  // v70.78 MVP/世界王放大：舊公式只認 mvpId/bossId/m.rank（m.rank 從未寫入，
+  // rank 在 def），星墜巨龍/混沌裂隙之主與世界王（__wb）全被當一般怪封頂
+  // 格高1.95，內容高約1.7-1.9 < 玩家2.05。改依身分給專屬格高：內容高=
+  // 格高x內容佔格（idle0實測0.88-0.98），目標玩家1.3-1.6倍（2.67-3.28）。
+  // 小怪/小王（rank boss/mini）不動，維持舊封頂。
+  var MVP_CELL778 = { mvp_moonlight: 3.55, mvp_stormy: 3.35, mvp_ifrit: 3.55,
+    mvp_lord: 3.65, mvp_bishop: 3.30, mvp_chronos: 3.40,
+    mvp_starfall_dragon: 3.60, mvp_chaos_rift_lord: 3.45 };
+  var WB_CELL778 = { wb_king: 3.50, wb_guard: 3.40, wb_clock: 3.45 };
+  function bossCell778(m, key) {
+    if (m.__wb) return WB_CELL778[(m.__wbdef && m.__wbdef.id)] || 3.45;
+    var k = m.mvpId ? ('mvp_' + m.mvpId) : (m.bossId ? ('mvp_' + m.bossId) : (m.mobKey || m.type || key));
+    if (MVP_CELL778[k]) return MVP_CELL778[k];
+    if ((m.def && m.def.rank === 'mvp') || /^mvp_/.test(k || '')) return 3.45;
+    return 0;
+  }
   function mobWant758(m) {
+    var bc = bossCell778(m, m.mobKey || m.type);
+    if (bc) return bc;
     var boss = m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss';
     if (boss) return Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2);
     // v70.60 橫寬怪(露芽蟲內容寬接近格寬)封頂更低,不寬於玩家

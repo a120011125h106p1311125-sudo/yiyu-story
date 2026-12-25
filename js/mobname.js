@@ -30,7 +30,12 @@
     wolf: { cx: 0.455, top: 0.934 }, scorp: { cx: 0.537, top: 0.926 },
     clock: { cx: 0.527, top: 0.934 }, keeper: { cx: 0.459, top: 0.957 },
     skel: { cx: 0.527, top: 0.930 }, crab: { cx: 0.539, top: 0.715 },
-    egg: { cx: 0.559, top: 0.848 }, xporing: { cx: 0.613, top: 0.711 }
+    egg: { cx: 0.559, top: 0.848 }, xporing: { cx: 0.613, top: 0.711 },
+    mvp_stormy: { cx: 0.492, top: 0.973 }, mvp_bishop: { cx: 0.541, top: 0.984 },
+    mvp_chronos: { cx: 0.506, top: 0.969 }, mvp_starfall_dragon: { cx: 0.500, top: 0.895 },
+    mvp_chaos_rift_lord: { cx: 0.496, top: 0.953 },
+    mvp_moonlight: { cx: 0.500, top: 0.950 }, mvp_ifrit: { cx: 0.500, top: 0.950 },
+    mvp_lord: { cx: 0.500, top: 0.950 }
   };
   var MOB_GEO_DEFAULT = { cx: 0.52, top: 0.90 };
 

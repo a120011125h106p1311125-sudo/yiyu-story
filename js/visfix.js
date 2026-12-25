@@ -42,9 +42,31 @@
     wolf: { cx: 0.455, top: 0.934 }, scorp: { cx: 0.537, top: 0.926 },
     clock: { cx: 0.527, top: 0.934 }, keeper: { cx: 0.459, top: 0.957 },
     skel: { cx: 0.527, top: 0.930 }, crab: { cx: 0.539, top: 0.715 },
-    egg: { cx: 0.559, top: 0.848 }, xporing: { cx: 0.613, top: 0.711 }
+    egg: { cx: 0.559, top: 0.848 }, xporing: { cx: 0.613, top: 0.711 },
+    mvp_stormy: { cx: 0.492, top: 0.973 }, mvp_bishop: { cx: 0.541, top: 0.984 },
+    mvp_chronos: { cx: 0.506, top: 0.969 }, mvp_starfall_dragon: { cx: 0.500, top: 0.895 },
+    mvp_chaos_rift_lord: { cx: 0.496, top: 0.953 },
+    mvp_moonlight: { cx: 0.500, top: 0.950 }, mvp_ifrit: { cx: 0.500, top: 0.950 },
+    mvp_lord: { cx: 0.500, top: 0.950 }
   };
   var MOB_TOP_DEFAULT = { cx: 0.52, top: 0.90 };
+  // v70.78 MVP/世界王放大：舊公式只認 mvpId/bossId/m.rank（m.rank 從未寫入，
+  // rank 在 def），星墜巨龍/混沌裂隙之主與世界王（__wb）全被當一般怪封頂
+  // 格高1.95，內容高約1.7-1.9 < 玩家2.05。改依身分給專屬格高：內容高=
+  // 格高x內容佔格（idle0實測0.88-0.98），目標玩家1.3-1.6倍（2.67-3.28）。
+  // 小怪/小王（rank boss/mini）不動，維持舊封頂。
+  var MVP_CELL778 = { mvp_moonlight: 3.55, mvp_stormy: 3.35, mvp_ifrit: 3.55,
+    mvp_lord: 3.65, mvp_bishop: 3.30, mvp_chronos: 3.40,
+    mvp_starfall_dragon: 3.60, mvp_chaos_rift_lord: 3.45 };
+  var WB_CELL778 = { wb_king: 3.50, wb_guard: 3.40, wb_clock: 3.45 };
+  function bossCell778(m, key) {
+    if (m.__wb) return WB_CELL778[(m.__wbdef && m.__wbdef.id)] || 3.45;
+    var k = m.mvpId ? ('mvp_' + m.mvpId) : (m.bossId ? ('mvp_' + m.bossId) : (m.mobKey || m.type || key));
+    if (MVP_CELL778[k]) return MVP_CELL778[k];
+    if ((m.def && m.def.rank === 'mvp') || /^mvp_/.test(k || '')) return 3.45;
+    return 0;
+  }
+
 
   // v70.7 走路消失修復：貼圖未載入/未解碼就換上去會渲染成透明，
   // walk 每 0.12s 切幀最明顯。改為 ready 才換幀，未 ready 保持上一張好幀。
@@ -299,7 +321,7 @@
         if (sp.material.color) sp.material.color.setHex(0xffffff); // v70.11 全還原白，防變暗
         if (sp.center && (sp.center.x !== 0.5 || sp.center.y !== cy755)) sp.center.set(0.5, cy755);
         var cap759 = { dewbug: 1.35, worm: 1.45, poring: 1.60, mush: 1.70, mossling: 1.55, crab: 1.60 }[key] || 1.95; // v70.60 與 fix754 同公式
-        var want = (m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap759); // v70.60 橫寬怪封頂,與 fix754 同公式
+        var want = bossCell778(m, key) || ((m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap759)); // v70.78 MVP/世界王專屬格高,與 fix754 同表
         if (Math.abs(Math.abs(sp.scale.y) - want) > want * 0.12) {
           var sgn = sp.scale.x < 0 ? -1 : 1;
           sp.scale.set(sgn * want, want, 1);
@@ -735,7 +757,7 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.77') el.textContent = 'v70.77';
+    if (el.textContent !== 'v70.78') el.textContent = 'v70.78';
     var menu = document.querySelector('#sysMenu.on');
     el.style.display = (window.__LOBBY_ON__ || menu ||
       document.body.classList.contains('sys-open758')) ? 'none' : 'block';
@@ -744,7 +766,7 @@
       var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
     }
     var v = document.getElementById('ver');
-    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.77') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.77'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
+    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.78') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.78'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
   }
   try { ensureVersionBadge(); } catch (e) {}
   setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);

@@ -178,12 +178,19 @@
         var g = c.getContext('2d');
         g.fillStyle = '#66784f'; g.fillRect(0, 0, S, S);
         var iw = S * 96 / 150, ix = (S - iw) / 2;
-        g.drawImage(groundImg, ix, ix, iw, iw);
+        /* v70.83 邊緣鏡像延伸（同 townrebuild）：整圖外鏡像填滿
+           150 平面，不再淡出到純色虛空，遠處僅輕微壓暗 */
+        for (var ty = -2; ty <= 2; ty++) for (var tx = -2; tx <= 2; tx++) {
+          g.save();
+          g.translate(ix + tx * iw + (tx % 2 ? iw : 0), ix + ty * iw + (ty % 2 ? iw : 0));
+          g.scale(tx % 2 ? -1 : 1, ty % 2 ? -1 : 1);
+          g.drawImage(groundImg, 0, 0, iw, iw);
+          g.restore();
+        }
         [[ix + iw, 0, S, 0], [ix, 0, 0, 0], [0, ix + iw, 0, S], [0, ix, 0, 0]].forEach(function (f) {
           var gr = g.createLinearGradient(f[0], f[1], f[2], f[3]);
           gr.addColorStop(0, 'rgba(102,120,79,0)');
-          gr.addColorStop(0.45, 'rgba(102,120,79,0.82)');
-          gr.addColorStop(1, 'rgba(102,120,79,0.97)');
+          gr.addColorStop(1, 'rgba(102,120,79,0.25)');
           g.fillStyle = gr; g.fillRect(0, 0, S, S);
         });
         groundTex = new THREE.CanvasTexture(c);

@@ -12,7 +12,7 @@
      母檔 ui-icons-sheet-master-v7081.webp 保留於工作區）；載入失敗
      onerror 換回原 emoji，文字標籤永遠保留、不空白。 */
   window.__UIICON__ = function (name, emoji) {
-    return '<img class="ui-ic" src="assets/ui/icon-' + name + '.webp?v=782" alt="" ' +
+    return '<img class="ui-ic" src="assets/ui/icon-' + name + '.webp?v=783" alt="" ' +
       'onerror="this.outerHTML=\'<i>' + emoji + '</i>\'">';
   };
   (function () {

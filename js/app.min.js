@@ -9816,7 +9816,7 @@ window.__ART__ = (function () {
     const btn = document.createElement('button');
     btn.id = 'statBtn';
     btn.title = '人物狀態（Alt+A）';
-    btn.innerHTML = '<img src="assets/ui/icon-quest.webp?v=782" alt="人物狀態" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'📋\'">'; // v70.82 R2
+    btn.innerHTML = '<img src="assets/ui/icon-quest.webp?v=783" alt="人物狀態" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'📋\'">'; // v70.82 R2
     document.body.appendChild(btn);
     btn.addEventListener('click', () => toggle());
 
@@ -10824,7 +10824,7 @@ window.__ART__ = (function () {
     const btn = document.createElement('button');
     btn.id = 'bagBtn';
     btn.title = '道具欄（Alt+E）';
-    btn.innerHTML = '<img src="assets/ui/icon-backpack.webp?v=782" alt="道具欄" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'🎒\'">'; // v70.82 R2
+    btn.innerHTML = '<img src="assets/ui/icon-backpack.webp?v=783" alt="道具欄" style="width:26px;height:26px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'🎒\'">'; // v70.82 R2
     document.body.appendChild(btn);
     btn.addEventListener('click', () => toggleBag());
 
@@ -16293,7 +16293,7 @@ function makeFrame(dir, role, i, n) {
     function menu() {
       const btn = document.createElement('button');
       btn.id = 'sysBtn';
-      btn.innerHTML = '<img src="assets/ui/icon-settings.webp?v=782" alt="系統選單" style="width:24px;height:24px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'⚙\'">'; // v70.82 R2
+      btn.innerHTML = '<img src="assets/ui/icon-settings.webp?v=783" alt="系統選單" style="width:24px;height:24px;object-fit:contain;pointer-events:none" onerror="this.outerHTML=\'⚙\'">'; // v70.82 R2
       btn.title = '系統選單 · 存檔';
       document.body.appendChild(btn);
 
@@ -25394,14 +25394,22 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     G.camLook.x += (lookX - G.camLook.x) * k;
     G.camLook.z += (lookZ - G.camLook.z) * k;
     _camDesired.set(player.pos.x + G.camLook.x, player.pos.y, player.pos.z + G.camLook.z);
-    { // v70.82 相機夾制：整圖三區 camTarget 不貼邊，減少露出整圖外淡出虛空；
-      // 邊距依可見半寬縮放，直向窄螢幕玩家不被推出畫面（邊緣淡出保留）
+    { // v70.83 相機夾制依實際可見範圍：舊邊距(mx<=6/mz<=4)遠小於
+      // 可見半寬(16:9 為14.7)與地面可見半深(北14.8/南12.6)，貼邊時
+      // 視野越出整圖 7~9 單位露出純色虛空。改以可見半寬/半深的
+      // 72% 為邊距（南北不對稱：俯角使北側看得更遠），越界僅剩
+      // <=28% 半視野且由整圖邊緣鏡像延伸填滿；玩家貼邊仍在畫面內
       const br = boundRect();
       if (br.whole) {
         const halfW = Math.abs(camera.right) || 12;
-        const mx = Math.min(6, halfW * 0.45), mz = Math.min(4, halfW * 0.3);
+        const halfH = Math.abs(camera.top) || 8.25;
+        const dy = CAM_OFFSET.y - 0.8, L = Math.hypot(dy, CAM_OFFSET.z);
+        const s = dy / L, c = CAM_OFFSET.z / L; // 地面 z -> 螢幕 y 投影係數
+        const mx = halfW * 0.72;
+        const mzN = ((halfH + 0.8 * c) / s) * 0.72; // 北側可見半深
+        const mzS = ((halfH - 0.8 * c) / s) * 0.72; // 南側可見半深
         _camDesired.x = clamp(_camDesired.x, br.x0 + mx, br.x1 - mx);
-        _camDesired.z = clamp(_camDesired.z, br.z0 + mz, br.z1 - mz);
+        _camDesired.z = clamp(_camDesired.z, br.z0 + mzN, br.z1 - mzS);
       }
     }
     G.camTarget.lerp(_camDesired, 1 - Math.exp(-6.4 * dt));

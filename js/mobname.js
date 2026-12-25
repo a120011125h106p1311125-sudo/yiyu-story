@@ -22,9 +22,15 @@
   document.head.appendChild(css);
 
   // 內容 bbox 實測（alpha>40，256格）：cx=內容中心佔格、top=內容頂距圖底佔格
+  // v70.57 實測 idle0 alpha bbox（毒蘑菇 top 0.828 非舊估 0.87，
+  // 舊值名牌浮高/落傘蓋判斷失準；與 visfix MOB_TOP 同表）
   var MOB_GEO = {
-    poring: { cx: 0.539, top: 0.76 },
-    mush: { cx: 0.542, top: 0.87 }
+    poring: { cx: 0.539, top: 0.758 }, mush: { cx: 0.539, top: 0.828 },
+    worm: { cx: 0.518, top: 0.891 }, imp: { cx: 0.516, top: 0.906 },
+    wolf: { cx: 0.455, top: 0.934 }, scorp: { cx: 0.537, top: 0.926 },
+    clock: { cx: 0.527, top: 0.934 }, keeper: { cx: 0.459, top: 0.957 },
+    skel: { cx: 0.527, top: 0.930 }, crab: { cx: 0.539, top: 0.715 },
+    egg: { cx: 0.559, top: 0.848 }, xporing: { cx: 0.613, top: 0.711 }
   };
   var MOB_GEO_DEFAULT = { cx: 0.52, top: 0.90 };
 
@@ -97,7 +103,7 @@
       }
       var bh = (m.sprite && Math.abs(m.sprite.scale.y)) || m.size || 2;
       var bw = (m.sprite && Math.abs(m.sprite.scale.x)) || bh;
-      // v70.56 名牌螢幕空間定位（同寵物公式）：舊版世界Y+bh*frac+0.30
+      // v70.57 名牌螢幕空間定位（同寵物公式）：舊版世界Y+bh*frac+0.30
       // 經鏡頭俯角38度投影只上移約0.79倍，波利名牌底落在內容頂下方
       // 約0.7單位=身體內；且對 sprite 中心置中，內容中心偏右0.039格
       // (poring/mush 實測 bbox cx=0.539) 看起來偏左。改：名牌底=
@@ -117,7 +123,7 @@
         return;
       }
       var tagX = s.x + (geo.cx - 0.5) * bw * pxPerUnit;
-      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 6;
+      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 16; // v70.57 名牌底=內容頂上方16px，下方留血條位（血條底=頂上方4px）
       if (tagX < -60 || tagX > window.innerWidth + 60 || tagY < 10 || tagY > window.innerHeight + 40) {
         if (el.style.display !== 'none') el.style.display = 'none';
         return;
@@ -140,5 +146,5 @@
     tick._prev = alive;
   }
   requestAnimationFrame(tick);
-  window.__MOBNAME__ = { version: '70.56' };
+  window.__MOBNAME__ = { version: '70.57' };
 })();

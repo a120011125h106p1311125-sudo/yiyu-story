@@ -1,4 +1,4 @@
-/* CENTRAL COLLISION v70.99 中央碰撞/深度（獨立模組：只管碰撞與深度）
+/* CENTRAL COLLISION v70.100 中央碰撞/深度（獨立模組：只管碰撞與深度）
    footprint 與佈置表同源；NPC 不撞/不站屋頂樹冠攤棚、玩家不穿房子
    噴泉攤位、出生落點安全、遮擋淡化、深度測試。視覺不在這檔。 */
 (function () {
@@ -21,13 +21,15 @@ function colliders(L){
   rect(cs,'ra-shop',L.shop[0]-2.15,L.shop[0]+2.15,L.shop[1]-4.2,L.shop[1]+2.45);
   L.stalls.forEach(function(s,i){ rect(cs,'ra-stall'+i,s[0]-1.95,s[0]+1.95,s[1]-3.0,s[1]+0.8); });
   rect(cs,'ra-board',L.board[0]-1.35,L.board[0]+1.35,L.board[1]-2.0,L.board[1]+0.55);
-  rect(cs,'ra-portal',L.portal[0]-2.7,L.portal[0]+2.7,L.portal[1]-3.2,L.portal[1]+1.45);
+  rect(cs,'ra-portal-l',L.portal[0]-2.7,L.portal[0]-1.15,L.portal[1]-3.2,L.portal[1]+1.45);
+  rect(cs,'ra-portal-r',L.portal[0]+1.15,L.portal[0]+2.7,L.portal[1]-3.2,L.portal[1]+1.45);
   L.lamps.forEach(function(l,i){ circ(cs,'ra-lamp'+i,l[0],l[1],0.8); });
   L.trees.forEach(function(t,i){
     rect(cs,'ra-tree'+i,t[0]-1.4*t[2],t[0]+1.4*t[2],t[1]-2.3*t[2],t[1]+1.25*t[2]); });
   L.crates.forEach(function(c,i){ rect(cs,'ra-crate'+i,c[0]-0.7,c[0]+1.35,c[1]-0.7,c[1]+0.85); });
   L.funcNpc.forEach(function(f,i){ circ(cs,'ra-npc'+i,f.x,f.z,0.55); });
-  circ(cs,'ra-npc-inn',-7.6,-2.2,0.55); circ(cs,'ra-npc-clerk',-8.8,10.55,0.55);
+  circ(cs,'ra-npc-inn',-7.6,-2.2,0.55);
+  L.owners.forEach(function(o,i){ circ(cs,'ra-owner'+i,o.x,o.z+o.dz,0.6); });
   L.benches.forEach(function(b,i){ rect(cs,'ra-bench'+i,b[0]-1.05,b[0]+1.05,b[1]-0.45,b[1]+0.45); });
   circ(cs,'ra-gate-s-l',-3.7,29.5,0.95); circ(cs,'ra-gate-s-r',3.7,29.5,0.95);
   circ(cs,'ra-gate-n-l',-3.7,-28,0.95);  circ(cs,'ra-gate-n-r',3.7,-28,0.95);
@@ -61,9 +63,9 @@ function folkUpdate(ctx){
     for(var pass=0;pass<6;pass++)
     for(var i=0;i<folk.length;i++)for(var j=i+1;j<folk.length;j++){
       var a=folk[i],b=folk[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
-      if(d>=1.5)continue;
+      if(d>=1.75)continue;
       if(d<0.01){dx=(i%2?1:-1);dz=0.3;d=Math.hypot(dx,dz);}
-      var push=(1.5-d)/2,ux=dx/d,uz=dz/d;
+      var push=(1.75-d)/2,ux=dx/d,uz=dz/d;
       [[-ux,-uz],[-uz,ux],[uz,-ux]].some(function(t){
         var ax=a.x+t[0]*push,az=a.z+t[1]*push;
         if(!R.pointBlocked||!R.pointBlocked(ax,az,0.55)){a.x=ax;a.z=az;return true;}return false;});
@@ -75,9 +77,16 @@ function folkUpdate(ctx){
   separate();
   if(R.player&&R.player.pos)folk.forEach(function(f){
     var dx=f.x-R.player.pos.x,dz=f.z-R.player.pos.z,d=Math.hypot(dx,dz);
-    if(d<1.25&&d>0.01){
-      var nx=R.player.pos.x+dx/d*1.25,nz=R.player.pos.z+dz/d*1.25;
+    if(d<1.3&&d>0.01){
+      var nx=R.player.pos.x+dx/d*1.3,nz=R.player.pos.z+dz/d*1.3;
       if(!R.pointBlocked||!R.pointBlocked(nx,nz,0.55)){f.x=nx;f.z=nz;}
+      else{ // 居民被擋推不開:推玩家,不穿身
+        var px=f.x-dx/d*1.05,pz=f.z-dz/d*1.05;
+        if(!R.pointBlocked||!R.pointBlocked(px,pz,0.5)){
+          R.player.pos.x=px;R.player.pos.z=pz;
+          if(R.player.sprite)R.player.sprite.position.copy(R.player.pos);
+        }
+      }
     }
   });
   folk.forEach(function(f){
@@ -144,6 +153,23 @@ function depthUpdate(ctx){
       });
     });
   }
+  // 出生落點:舊出生正對副本入口,進中央落在舊點就改廣場東南
+  if(R.player&&R.player.pos&&!depthUpdate._spawnFixed){
+    depthUpdate._spawnFixed=1;
+    var sx=R.player.pos.x,sz=R.player.pos.z;
+    if(Math.abs(sx)<1.2&&sz>4.5&&sz<11){
+      R.player.pos.x=ctx.layout.spawnSafe[0];R.player.pos.z=ctx.layout.spawnSafe[1];
+      if(R.player.sprite)R.player.sprite.position.copy(R.player.pos);
+    }
+  }
+  // 南門往返:目的地在副本門另一側時先走中央通道
+  if(R.player&&R.player.moveTarget&&!R.player.goal){
+    var mt=R.player.moveTarget,pp=R.player.pos,pz2=ctx.layout.portal[1];
+    if((pp.z<pz2-2&&mt.z>pz2+2)||(pp.z>pz2+2&&mt.z<pz2-2)){
+      R.player.goal=mt.clone?mt.clone():{x:mt.x,z:mt.z};
+      R.player.moveTarget={x:0,z:pz2+(mt.z>pp.z?3.2:-3.2)};
+    }
+  }
   // 出生/回城落點安全
   if(R.player&&R.pointBlocked&&R.resolveColliders&&
      R.pointBlocked(R.player.pos.x,R.player.pos.z,0.5)){
@@ -157,7 +183,8 @@ function depthUpdate(ctx){
   if(now-(depthUpdate._sp||0)>1000){
     depthUpdate._sp=now;
     var sp=window.__SAVEPOINT__;
-    if(sp&&sp.map==='prontera'&&R.pointBlocked&&R.pointBlocked(sp.x,sp.z,0.5)){
+    if(sp&&sp.map==='prontera'&&((Math.abs(sp.x)<1.2&&sp.z>4.5&&sp.z<11)||
+       (R.pointBlocked&&R.pointBlocked(sp.x,sp.z,0.5)))){
       sp.x=ctx.layout.spawnSafe[0];sp.z=ctx.layout.spawnSafe[1];
     }
   }

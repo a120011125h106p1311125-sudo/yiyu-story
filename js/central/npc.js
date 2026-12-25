@@ -1,4 +1,4 @@
-/* CENTRAL NPC v70.99 中央 NPC（獨立模組：只管 NPC 本體視覺）
+/* CENTRAL NPC v70.100 中央 NPC（獨立模組：只管 NPC 本體視覺）
    全不同 RO Q 版多幀 sheet、同高 2.05、雙腳交互（步距驅動幀）、
    方向列正確、地面影子跟隨。移動資料讀 townplus folk 記錄，
    碰撞/分離在 collision.js，房子在 buildings.js，互不干涉。
@@ -7,12 +7,12 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=800', NPC_H = 2.05, CELL = NPC_H / 0.891;
+var V = '?v=801', NPC_H = 2.05, CELL = NPC_H / 0.891;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
-var FALLBACK = { kapra:'kafra', blacksmith:'smith', 'kapra-b':'kafra',
-  'grocer-b':'merchant', 'blacksmith-b':'smith' };
+var FALLBACK = { kapra:'kafra', blacksmith:'smith', 'woman-c':'woman',
+  'grocer-b':'merchant', 'daily-b':'man' };
 var imgCache = {}, actors = [], built = false;
 
 function sheetImg(name){
@@ -108,7 +108,7 @@ function hideOldBodies(R, L){
             o.visible = window.__R4__ ? window.__R4__.plateVisible(f.x,f.z) : true;
             o.position.set(f.x, NPC_H+0.16, f.z);
             o.renderOrder = 300 + f.z;
-            if (o.material) { o.material.depthTest = false; o.material.rotation = 0; }
+            if (o.material) { o.material.depthTest = true; o.material.rotation = 0; }
             o.scale.set(Math.abs(o.scale.x)||2, Math.abs(o.scale.y)||0.53, 1);
           } else { // 本體透明（raycast 判定保留）
             o.position.set(f.x, 0, f.z);
@@ -120,9 +120,22 @@ function hideOldBodies(R, L){
     }
   });
 }
+function tagOcclusion(R, L){
+  var tp = window.__TOWNPLUS__, col = C.part('collision');
+  if (!tp || !tp.npcsRaw || !col || !col.tallRects) return;
+  var rects = col.tallRects(L).filter(function(c){
+    return /ra-(house|inn|shop|stall|portal)/.test(c.key); });
+  (tp.npcsRaw()||[]).forEach(function(n){
+    if (!n.tag) return;
+    var occ = rects.some(function(c){
+      return n.x>c.x0 && n.x<c.x1 && n.z<c.z0 && c.z0-n.z<5.5; });
+    if (occ) n.tag.style.display = 'none';
+  });
+}
 function update(ctx){
   var R = ctx.R, L = ctx.layout, g = ctx.group;
   if (!built || !g) return;
+  tagOcclusion(R, L);
   var folk = ensureFolkActors(g);
   hideOldBodies(R, L);
   var mine = actors.filter(function(a){ return a.kind==='folk' || a.kind==='guard'; });

@@ -1,4 +1,4 @@
-/* CENTRAL GROUND v70.99 中央地圖（獨立模組：只管地面，壞了只修這檔）
+/* CENTRAL GROUND v70.100 中央地圖（獨立模組：只管地面，壞了只修這檔）
    設計：世界座標連續貼圖（不逐格塞圖=不糊不棋盤）＋廣場圓環紋章＋
    十字大道磚路＋區域石緣收縫＋大尺度噪聲破重複。HQ 貼圖母檔保留。 */
 (function () {
@@ -14,16 +14,17 @@ function noise(x, z) {
 function build(g, ctx) {
   var L = ctx.layout;
   var mats = {
-    tile:  { map: C.tex(BASE+'tile_s_hq.webp'),  color: 0xe6d8be, span: 6.6 },
-    brick: { map: C.tex(BASE+'brick_s_hq.webp'), color: 0xb08e72, span: 5.9 },
-    grass: { map: C.tex(BASE+'grass_s_hq.webp'), color: 0xa4ba8c, span: 7.4 }
+    tile:  { map: C.tex(BASE+'tile_s_sharp.webp'),  color: 0xe6d8be, span: 4.4 },
+    brick: { map: C.tex(BASE+'brick_s_sharp.webp'), color: 0xb08e72, span: 4.0 },
+    grass: { map: C.tex(BASE+'grass_s_sharp.webp'), color: 0xa4ba8c, span: 5.0 }
   };
   var lists = { tile:[], brick:[], grass:[] }, grid = {};
   for (var ix=-32; ix<32; ix++) for (var iz=-31; iz<34; iz++) {
     var cx=ix+0.5, cz=iz+0.5, r=Math.hypot(cx,cz-1), kind;
-    if (Math.abs(cx)<3.4 || Math.abs(cz)<3.4) kind='brick';            // 十字大道
-    else if (r>4.1 && r<6.3) kind='brick';                              // 噴泉環道
-    else if (Math.abs(cx)<=17.5 && cz>=-19.5 && cz<=23.5) kind='tile';  // 中央廣場
+    var jx=(noise(cx/3.1,cz/3.1)-0.5)*1.5, jz=(noise(cx/2.7+9,cz/2.7)-0.5)*1.5;
+    if (Math.abs(cx)<3.4+jz || Math.abs(cz)<3.4+jx) kind='brick';       // 十字大道(邊緣抖動破直線接縫)
+    else if (r>4.1 && r<6.3+jx*0.4) kind='brick';                       // 噴泉環道
+    else if (Math.abs(cx)<=17.5+jz && cz>=-19.5+jx && cz<=23.5+jx) kind='tile'; // 中央廣場
     else if (Math.abs(cx)<=27.5 && cz>=-27.5 && cz<=30.5 &&
              L.houses.some(function(h){return Math.abs(cx-h[0])<4.6 && Math.abs(cz-h[1])<4.2;})) kind='tile';
     else kind='grass';
@@ -56,9 +57,12 @@ function build(g, ctx) {
   /* 區域交界石緣（接縫變設計邊線） */
   var stone=C.tex(BASE+'stone_hq.webp'), cp=[],cuv=[],cidx=[],cvi=0;
   function seg(x0,z0,x1,z1){
-    var dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz),nx=-dz/len*0.09,nz=dx/len*0.09;
+    if (C.hash(x0*3.7,z0*2.9)<0.42) return; // 斷續石緣,破整條直線接縫
+    var mx=(x0+x1)/2,mz=(z0+z1)/2;
+    x0=mx+(x0-mx)*0.72; z0=mz+(z0-mz)*0.72; x1=mx+(x1-mx)*0.72; z1=mz+(z1-mz)*0.72;
+    var dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz),nx=-dz/len*0.07,nz=dx/len*0.07;
     var cs=[[x0-nx,z0-nz],[x0+nx,z0+nz],[x1+nx,z1+nz],[x1-nx,z1-nz]];
-    cs.forEach(function(c){cp.push(c[0],0.1,c[1]);cuv.push(c[0]/1.4,c[1]/1.4);});
+    cs.forEach(function(c){cp.push(c[0],0.055,c[1]);cuv.push(c[0]/1.4,c[1]/1.4);});
     cidx.push(cvi,cvi+1,cvi+2,cvi,cvi+2,cvi+3); cvi+=4;
     cs.forEach(function(c){cp.push(c[0],0,c[1]);cuv.push(c[0]/1.4,c[1]/1.4);});
     cidx.push(cvi+3,cvi+2,cvi+6,cvi+3,cvi+6,cvi+7); cvi+=4;

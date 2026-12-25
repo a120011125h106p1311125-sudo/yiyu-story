@@ -1,4 +1,4 @@
-/* CENTRAL BUILDINGS v70.99 中央房子/建築（獨立模組：只管建築視覺）
+/* CENTRAL BUILDINGS v70.100 中央房子/建築（獨立模組：只管建築視覺）
    房子真實不假：素牆貼圖＋真3D木構樑柱/斜撐/窗櫺/門框＋屋脊瓦＋
    簷托＋老虎窗＋門廊雨棚＋招牌花箱；逐屋牆色/屋頂色/樣式變化。
    碰撞不在這檔（collision.js），NPC 不在這檔（npc.js）。 */
@@ -12,6 +12,22 @@ var STYLES = [ // 牆tint, 屋頂tint, 門色
   [0xf0dfc8,0xcfae94,0xb08968],[0xe2d8ea,0xbdb2cc,0x8f86a8]
 ];
 function lam(map,color){return new THREE.MeshLambertMaterial({map:map||null,color:color||0xffffff});}
+var signCache={};
+function signTex(txt,bg,fg){
+  if(signCache[txt])return signCache[txt];
+  var c=document.createElement('canvas');c.width=256;c.height=176;
+  var g=c.getContext('2d');
+  g.fillStyle=bg;g.fillRect(0,0,256,176);
+  g.strokeStyle=fg;g.lineWidth=10;g.strokeRect(10,10,236,156);
+  g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  g.font='900 '+(txt.length>2?52:84)+'px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  g.fillText(txt,128,92);
+  var t=new THREE.CanvasTexture(c);
+  if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=8;signCache[txt]=t;return t;
+}
+var SIGN_WORDS=[['宿','#5a4632','#ffe2a8'],['茶','#3f5a3a','#e8f5d8'],
+  ['店','#6a3a2e','#ffe8c8'],['家','#44506a','#dfe8ff']];
 var M=null;
 function mats(){
   if(M)return M;
@@ -146,8 +162,13 @@ function house(g,x,z,ry,w,d,wh,rh,style){
     [-0.58,0.58].forEach(function(sx){box(hg,0.3,0.92,0.06,m.woodDark,wx+sx,wh*0.58,d/2+0.07);});
   });
   // 招牌＋老虎窗＋屋脊瓦＋簷托
-  var sign=box(hg,0.72,0.5,0.07,m.wood,w/2-0.55,2.25,d/2+0.22);
-  sign.rotation.z=(seed-0.5)*0.14;
+  var sw=SIGN_WORDS[Math.floor(seed*4)%4];
+  var signM=new THREE.MeshLambertMaterial({map:signTex(sw[0],sw[1],sw[2])});
+  var sign=new THREE.Mesh(boxGeo(0.78,0.54,0.07),
+    [m.woodDark,m.woodDark,m.woodDark,m.woodDark,signM,m.woodDark]);
+  sign.position.set(w/2-0.55,2.25,d/2+0.22);hg.add(sign);
+  sign.rotation.z=(seed-0.5)*0.1;
+  box(hg,0.08,0.34,0.08,m.woodDark,w/2-0.55,2.68,d/2+0.16); // 招牌吊桿
   if(seed>0.35){
     var dx=(seed-0.5)*w*0.7;
     box(hg,0.95,0.95,0.8,tinted(m.wall,st[0],1),dx,wh+rh*0.42,d*0.22);
@@ -263,12 +284,26 @@ function build(g,ctx){
   box(g,4.3,0.62,1.15,m.stone,L.portal[0],4.05,L.portal[1]);
   box(g,4.7,0.28,1.45,m.woodDark,L.portal[0],4.48,L.portal[1]);
   var pRoof=gableRoof(5.0,0.85,1.9,0xd8c8bc);pRoof.position.set(L.portal[0],4.62,L.portal[1]);g.add(pRoof);
-  box(g,3.6,0.22,1.7,m.found,L.portal[0],0.11,L.portal[1]+0.75);
-  box(g,3.0,0.22,1.2,m.found,L.portal[0],0.3,L.portal[1]+0.45);
-  [-0.32,0,0.32].forEach(function(vz,vi){
+  box(g,5.6,0.24,4.6,m.found,L.portal[0],0.12,L.portal[1]);       // 石平台落地,不浮路中
+  box(g,4.8,0.2,3.8,m.stone,L.portal[0],0.3,L.portal[1]);
+  [-1,1].forEach(function(sx){                                    // 側牆回牆(實體體積)
+    box(g,0.5,3.3,2.6,m.stone,L.portal[0]+sx*2.05,1.95,L.portal[1]-0.4);
+    box(g,0.66,0.3,2.8,m.found,L.portal[0]+sx*2.05,3.72,L.portal[1]-0.4);
+    cyl(g,0.09,0.11,2.3,m.trunk,L.portal[0]+sx*2.9,1.15,L.portal[1]+1.9,8);
+    var lo=new THREE.Mesh(new THREE.SphereGeometry(0.26,12,10),m.lamp);
+    lo.position.set(L.portal[0]+sx*2.9,2.5,L.portal[1]+1.9);g.add(lo);
+  });
+  var back=new THREE.Mesh(new THREE.PlaneGeometry(2.3,3.4),      // 深色實體背板
+    new THREE.MeshBasicMaterial({color:0x1d3a5c,side:THREE.DoubleSide}));
+  back.position.set(L.portal[0],2.0,L.portal[1]-0.55);g.add(back);
+  var pSign=new THREE.Mesh(boxGeo(2.2,0.62,0.1),
+    [m.woodDark,m.woodDark,m.woodDark,m.woodDark,
+     new THREE.MeshLambertMaterial({map:signTex('副本入口','#2e405c','#cfe8ff')}),m.woodDark]);
+  pSign.position.set(L.portal[0],3.62,L.portal[1]+0.62);g.add(pSign);
+  [-0.16,0.14].forEach(function(vz,vi){
     var veil=new THREE.Mesh(new THREE.PlaneGeometry(2.25-vi*0.18,3.35),
       new THREE.MeshBasicMaterial({map:C.tex(BASE+'water_hq.webp'),transparent:true,
-        opacity:vi===1?0.5:0.26,side:THREE.DoubleSide,depthWrite:false,
+        opacity:vi===1?0.72:0.45,side:THREE.DoubleSide,depthWrite:false,
         color:vi===1?0xbfe4ff:0x7fb8e8}));
     veil.position.set(L.portal[0],1.95,L.portal[1]+vz);g.add(veil);
     anim.push({o:veil,k:'veil',vi:vi});
@@ -299,6 +334,7 @@ function build(g,ctx){
     if(wp.y<1.0)return;
     for(var i=0;i<tall.length;i++){
       var c=tall[i];
+      if(c.key&&c.key.indexOf('ra-portal')===0)continue; // 副本入口不淡化=不幽靈
       if(wp.x>c.x0-0.7&&wp.x<c.x1+0.7&&wp.z>c.z0-0.7&&wp.z<c.z1+0.7){
         var ms=Array.isArray(o.material)?o.material:[o.material];
         if(ms.some(function(mm){return mm.transparent;}))break;
@@ -316,7 +352,7 @@ function update(){
     if(!a.o.parent)return;
     if(a.k==='water')a.o.rotation.y=t*0.12;
     else if(a.k==='spray')a.o.rotation.y=-t*0.5;
-    else if(a.k==='veil')a.o.material.opacity=(a.vi===1?0.5:0.26)+Math.sin(t*2.2+a.vi)*0.09;
+    else if(a.k==='veil')a.o.material.opacity=(a.vi===1?0.72:0.45)+Math.sin(t*2.2+a.vi)*0.07;
   });
 }
 C.register('buildings',{build:build,update:update,

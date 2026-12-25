@@ -10595,7 +10595,8 @@ window.__ART__ = (function () {
     renderModal();
   }
   function stopSocket() {
-    if (!SOCK.on) return;
+    hideTip(); // v70.100 鑲嵌提示Esc一併清
+    if (!SOCK.on) { bar.classList.remove('on'); cursorEl.classList.remove('on'); return; }
     SOCK.on = false; SOCK.itemId = null;
     bar.classList.remove('on');
     cursorEl.classList.remove('on');
@@ -10613,7 +10614,7 @@ window.__ART__ = (function () {
     if (SOCK.on) { e.preventDefault(); stopSocket(); }
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { stopSocket(); hideConfirm(); closeModal(); }
+    if (e.key === 'Escape') { stopSocket(); hideTip(); hideConfirm(); closeModal(); }
   }, true);
 
   function markHoles(on) {

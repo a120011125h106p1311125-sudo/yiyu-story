@@ -1,4 +1,4 @@
-/* CENTRAL CORE v70.99 普隆德拉中央獨立模組（主人定案：切出來獨立重做）
+/* CENTRAL CORE v70.100 普隆德拉中央獨立模組（主人定案：切出來獨立重做）
    模組化原則（主人原話：「到時候一個壞掉 修一個 其他就不會動到」）：
    - 地圖 ground.js / 房子 buildings.js / NPC npc.js / 碰撞 collision.js
      各自獨立檔案、各自註冊、各自 try/catch 隔離；修一個只動那個檔案。
@@ -9,8 +9,8 @@
 (function () {
 'use strict';
 if (window.__CENTRAL__) return;
-var VERSION = '70.99';
-var V = '?v=800';
+var VERSION = '70.100';
+var V = '?v=801';
 
 /* ---- 共用佈置表（唯一真相來源；各模組只讀不寫） ---- */
 var LAYOUT = Object.freeze({
@@ -28,7 +28,7 @@ var LAYOUT = Object.freeze({
   inn: [-10.0,-2.2], shop: [-11.2,9.2],
   stalls: [[5.4,12],[7.6,-2.2]],
   board: [-5.4,12], portal: [0,16.5], fountain: [0,1],
-  lamps: [[-4.4,6.4],[4.4,6.4],[-4.4,-4.6],[4.4,-4.6],[-4.4,20],[4.4,20],
+  lamps: [[-4.4,6.4],[4.4,6.4],[-4.4,-8.6],[4.4,-4.6],[-4.4,20],[4.4,20],
           [-14,4.4],[14,4.4],[-14,-4.4],[14,-4.4],[-4.4,-14],[4.4,-14]],
   trees: [[-15,-16,1.1],[15,-16,1.1],[-15,20,1.05],[15,20,1.05],
           [-19,-8,1],[19,-8,1],[-19,14,0.95],[19,14,0.95],
@@ -37,16 +37,16 @@ var LAYOUT = Object.freeze({
   crates: [[-11.6,12.4],[11.8,9.6],[-11.8,-6.4],[11.6,15.4],[-6.4,18.6],[6.4,18.6]],
   benches: [[-4.6,8.6],[4.6,8.6]],
   funcNpc: [ // 功能 NPC（座標=互動定案，不動）
-    { id:'kapra',      sheet:'kapra',      x:7.4,  z:4.0 },
-    { id:'blacksmith', sheet:'blacksmith', x:-7.4, z:4.0 },
-    { id:'valkyrie',   single:'valkyrie',  x:-6.0, z:-6.0 }
+    { id:'kapra',      sheet:'kapra',      x:5.6,  z:3.0 },
+    { id:'blacksmith', sheet:'blacksmith', x:-5.6, z:3.0 },
+    { id:'valkyrie',   single:'valkyrie',  x:-4.4, z:-4.6 }
   ],
   owners: [ // 攤位老闆（站攤前）
-    { sheet:'kapra-b',      x:-8.8, z:9.2,  dz:1.35 },
+    { sheet:'woman-c',      x:-8.8, z:9.2,  dz:1.35 },
     { sheet:'grocer-b',     x:5.4,  z:12.0, dz:1.35 },
-    { sheet:'blacksmith-b', x:7.6,  z:-2.2, dz:1.35 }
+    { sheet:'daily-b',      x:7.6,  z:-2.2, dz:1.35 }
   ],
-  spawnSafe: [0,9.5]
+  spawnSafe: [6.2,8.2]
 });
 
 /* ---- 共用貼圖工具（各模組共用快取，母檔不動） ---- */
@@ -101,7 +101,7 @@ function colliders() {
   return out;
 }
 function ready() {
-  return ['tile_s_hq','brick_s_hq','grass_s_hq','wall_plaster_hq','roof_hq']
+  return ['tile_s_sharp','brick_s_sharp','grass_s_sharp','wall_plaster_hq','roof_hq']
     .every(function (n) { var t = texCache['assets/map/routea/' + n + '.webp']; return t && t.__ok; });
 }
 

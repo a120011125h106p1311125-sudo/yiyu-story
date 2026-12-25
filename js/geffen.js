@@ -25,7 +25,7 @@
 (function () {
   'use strict';
   if (window.__GEFFEN__) return;
-  var V = '?v=779';
+  var V = '?v=785'; // v70.85 prop 去洋紅邊，強制重載
 
   var MAP = {
     id: 'geffen', cn: '吉芬城', sub: '魔法之都・安全城鎮',
@@ -40,10 +40,10 @@
      中央廣場噴泉、北側法師塔地標、東西街道商店、南側石拱門；
      中央通道 |x|<3.4 與出生點 (0,26) 周邊不放碰撞。 */
   var PROPS = [
-    ['mage-tower', 0, -31, 17, 2.4],
-    ['library', -16, -25, 9, 2.6], ['magic-shop', 16, -25, 8.5, 2.6],
-    ['potion-shop', -27, -9, 8.5, 2.6], ['library', 27, -9, 9, 2.6],
-    ['magic-shop', -27, 9, 8.5, 2.6], ['potion-shop', 27, 9, 8.5, 2.6],
+    ['mage-tower', 0, -31, 17, 2.6],
+    ['library', -16, -25, 9, 3.2], ['magic-shop', 16, -25, 8.5, 3.2],
+    ['potion-shop', -27, -9, 8.5, 3.2], ['library', 27, -9, 9, 3.2],
+    ['magic-shop', -27, 9, 8.5, 3.2], ['potion-shop', 27, 9, 8.5, 3.2], // v70.85 碰撞貼建築寬，玩家不站屋頂/遮陽棚
     ['fountain', 0, -3, 5.5, 2.5],
     ['stone-arch', 0, 33, 7.5, 0],
     ['magic-tree', -13, -14, 6.5, 1.2], ['magic-tree', 13, -14, 6.5, 1.2],
@@ -51,19 +51,19 @@
     ['magic-tree', -34, -24, 7, 1.2], ['magic-tree', 34, -24, 7, 1.2],
     ['crystal-cluster', -6, -27, 3.2, 1.0], ['crystal-cluster', 6, -27, 3.2, 1.0],
     ['crystal-cluster', -33, 2, 3.2, 1.0], ['crystal-cluster', 33, 2, 3.2, 1.0],
-    ['banner-flag', -4.5, -24, 4.5, 0], ['banner-flag', 4.5, -24, 4.5, 0],
-    ['street-lamp', -5, 22, 3.6, 0], ['street-lamp', 5, 22, 3.6, 0],
-    ['street-lamp', -5, 12, 3.6, 0], ['street-lamp', 5, 12, 3.6, 0],
-    ['street-lamp', -5, 2, 3.6, 0], ['street-lamp', 5, 2, 3.6, 0],
-    ['street-lamp', -5, -12, 3.6, 0], ['street-lamp', 5, -12, 3.6, 0],
-    ['street-lamp', -5, -20, 3.6, 0], ['street-lamp', 5, -20, 3.6, 0],
-    ['bench', -7, 4, 1.6, 0], ['bench', 7, 4, 1.6, 0],
-    ['bench', -7, -9, 1.6, 0], ['bench', 7, -9, 1.6, 0],
-    ['flower-pot', -4, 6, 1.5, 0], ['flower-pot', 4, 6, 1.5, 0],
-    ['flower-pot', -4, -8, 1.5, 0], ['flower-pot', 4, -8, 1.5, 0],
-    ['signpost', 3.2, 27, 2.6, 0],
-    ['wooden-fence', -14, 34, 2.2, 0], ['wooden-fence', 14, 34, 2.2, 0],
-    ['wooden-fence', -26, 30, 2.2, 0], ['wooden-fence', 26, 30, 2.2, 0]
+    ['banner-flag', -4.5, -24, 4.5, 0.35], ['banner-flag', 4.5, -24, 4.5, 0.35],
+    ['street-lamp', -5, 22, 3.6, 0.35], ['street-lamp', 5, 22, 3.6, 0.35],
+    ['street-lamp', -5, 12, 3.6, 0.35], ['street-lamp', 5, 12, 3.6, 0.35],
+    ['street-lamp', -5, 2, 3.6, 0.35], ['street-lamp', 5, 2, 3.6, 0.35],
+    ['street-lamp', -5, -12, 3.6, 0.35], ['street-lamp', 5, -12, 3.6, 0.35],
+    ['street-lamp', -5, -20, 3.6, 0.35], ['street-lamp', 5, -20, 3.6, 0.35],
+    ['bench', -7, 4, 1.6, 0.5], ['bench', 7, 4, 1.6, 0.5],
+    ['bench', -7, -9, 1.6, 0.5], ['bench', 7, -9, 1.6, 0.5],
+    ['flower-pot', -4, 6, 1.5, 0.45], ['flower-pot', 4, 6, 1.5, 0.45],
+    ['flower-pot', -4, -8, 1.5, 0.45], ['flower-pot', 4, -8, 1.5, 0.45],
+    ['signpost', 3.2, 27, 2.6, 0.4],
+    ['wooden-fence', -14, 34, 2.2, 1.4], ['wooden-fence', 14, 34, 2.2, 1.4],
+    ['wooden-fence', -26, 30, 2.2, 1.4], ['wooden-fence', 26, 30, 2.2, 1.4]
   ];
 
   /* NPC [圖, 名牌, x, z, 台詞] 本體高 2.2 與 Q 版角色一致 */
@@ -212,6 +212,22 @@
     }
   }
 
+  var _shadowTex = null;
+  function shadowTex() {
+    if (_shadowTex) return _shadowTex;
+    var c = document.createElement('canvas'); c.width = 128; c.height = 64;
+    var g = c.getContext('2d');
+    var rg = g.createRadialGradient(64, 32, 2, 64, 32, 62);
+    rg.addColorStop(0, 'rgba(30,40,25,0.45)');
+    rg.addColorStop(0.6, 'rgba(30,40,25,0.22)');
+    rg.addColorStop(1, 'rgba(30,40,25,0)');
+    g.fillStyle = rg; g.beginPath(); g.ellipse(64, 32, 62, 30, 0, 0, 6.29); g.fill();
+    _shadowTex = new THREE.CanvasTexture(c);
+    _shadowTex.minFilter = THREE.LinearFilter; _shadowTex.magFilter = THREE.LinearFilter;
+    _shadowTex.generateMipmaps = false;
+    return _shadowTex;
+  }
+
   function decorate() {
     var R = window.__RO3__;
     if (!R || !R.ZONE || R.ZONE.id !== 'geffen' || !R.ZONE.group) return;
@@ -225,38 +241,53 @@
     PROPS.forEach(function (p) {
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({
         map: tex('assets/prop/geffen/' + p[0] + '.webp'),
-        transparent: true, depthWrite: false
+        transparent: true, depthWrite: false, alphaTest: 0.08 // v70.85 切去背光暈 fringe
       }));
       sp.center.set(0.5, 0);
       sp.scale.set(p[3], p[3], 1);
       sp.position.set(p[1], 0, p[2]);
-      sp.renderOrder = 10;
+      sp.renderOrder = 100 + p[2]; // v70.85 依腳底z排序，玩家在拱門/建築後被遮、在前遮擋
       sp.userData = { geffenProp: p[0] };
       fitWidth(sp, p[3]);
       R.ZONE.group.add(sp);
+      /* v70.85 腳下軟影落地（建築貼廣場草地不再浮貼/光 streak） */
+      var sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.55),
+        new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, opacity: 0.85, depthWrite: false }));
+      sh.rotation.x = -Math.PI / 2; sh.renderOrder = 1;
+      sh.position.set(p[1], 0.04, p[2]);
+      sh.scale.set(Math.max(1.2, p[3] * 0.62), Math.max(1.2, p[3] * 0.62), 1);
+      sh.userData = { geffenProp: 'shadow' };
+      R.ZONE.group.add(sh);
       if (p[4] && R.ZONE.colliders) {
         R.ZONE.colliders.push({ x: p[1], z: p[2], r: p[4], geffen: 1 });
       }
     });
     /* 石拱門門柱碰撞（中央通道保持暢通） */
     if (R.ZONE.colliders) {
-      R.ZONE.colliders.push({ x: -3.4, z: 33, r: 0.9, geffen: 1 });
-      R.ZONE.colliders.push({ x: 3.4, z: 33, r: 0.9, geffen: 1 });
+      R.ZONE.colliders.push({ x: -2.7, z: 33, r: 0.8, geffen: 1 });
+      R.ZONE.colliders.push({ x: 2.7, z: 33, r: 0.8, geffen: 1 }); // v70.85 門柱貼圖寬，通道|x|<1.4可走、不能站拱門屋頂
     }
 
     NPCS.forEach(function (n) {
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({
         map: tex('assets/char/npc/' + n[0] + '.webp'),
-        transparent: true, depthWrite: false
+        transparent: true, depthWrite: false, alphaTest: 0.08
       }));
       sp.center.set(0.5, 0);
       sp.scale.set(2.2 * 512 / 736, 2.2, 1);
       sp.position.set(n[2], 0, n[3]);
-      sp.renderOrder = 12;
+      sp.renderOrder = 100 + n[3]; // v70.85 依腳底z排序
+      if (R.ZONE.colliders) R.ZONE.colliders.push({ x: n[2], z: n[3], r: 0.55, geffen: 1 });
+      var nsh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.85),
+        new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, opacity: 0.85, depthWrite: false }));
+      nsh.rotation.x = -Math.PI / 2; nsh.renderOrder = 1;
+      nsh.position.set(n[2], 0.04, n[3]);
+      nsh.userData = { geffenProp: 'shadow' };
+      R.ZONE.group.add(nsh);
       sp.userData = { geffenProp: 'npc:' + n[1] };
       R.ZONE.group.add(sp);
       var tag = labelSprite(n[1]);
-      tag.position.set(n[2], 2.32, n[3]);
+      tag.position.set(n[2], 2.32, n[3]); tag.renderOrder = 300 + n[3];
       tag.userData = { geffenProp: 'npctag:' + n[1] };
       R.ZONE.group.add(tag);
     });

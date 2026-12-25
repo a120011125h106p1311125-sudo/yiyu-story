@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=760';
+  var V = '?v=785';
   var cache = {};
 
   function tex(name) {
@@ -148,7 +148,7 @@
       if (!o.parent) { animReg.splice(i, 1); continue; }
       var name = o.userData.__animName;
       if (!name || !SHEETS[name]) continue;
-      var an = o.renderOrder === 36 ? folkAnim(o) : { dir: 0, walking: false };
+      var an = (o.renderOrder === 36 || o.userData.__z85 === 'folk') ? folkAnim(o) : { dir: 0, walking: false };
       applySheet(o, name, an.dir, an.walking);
     }
   }
@@ -309,6 +309,7 @@
       if (!f || !f.sp || !f.sp.parent) return;
       var role = f.npc || FOLK_ROLES[i];
       if (!role || !ROLE_VARIANTS[role]) return;
+      f.sp.userData.__z85 = 'folk'; // v70.85 居民依腳底z排序（app每幀）
       var idx = seen[role] || 0; seen[role] = idx + 1;
       var o = f.sp;
       rememberOrig(o);
@@ -359,12 +360,12 @@
     var found = {};
     R.ZONE.group.traverse(function (o) {
       if (!o.isSprite) return;
-      if (o.renderOrder === 39) OWNERS.forEach(function (ow) {
+      if (o.renderOrder === 39 || o.userData.__z85 === 'owner') OWNERS.forEach(function (ow) {
         if (Math.abs(o.position.x - ow.x) < 0.6 && Math.abs(o.position.z - ow.z) < 1.8) {
           if (found['o' + ow.name]) o.visible = false; else found['o' + ow.name] = o;
         }
       });
-      if ((o.renderOrder === 19 || o.renderOrder === 21 || o.renderOrder === 38) && Math.abs(o.scale.y) >= 0.5) FUNC.forEach(function (f) {
+      if ((o.renderOrder === 19 || o.renderOrder === 21 || o.renderOrder === 38 || o.userData.__z85 === 'npc') && Math.abs(o.scale.y) >= 0.5) FUNC.forEach(function (f) {
         // v70.54 原座標或移位後落點都認，避免移出噴泉後守衛失效重複補建
         if ((Math.abs(o.position.x - f.x) < 0.6 && Math.abs(o.position.z - f.z) < 0.6) ||
             (Math.abs(o.position.x - f.nx) < 0.6 && Math.abs(o.position.z - f.nz) < 0.6)) found['f' + f.name] = o;
@@ -378,7 +379,7 @@
         return;
       }
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false }));
-      sp.center.set(0.5, 0); sp.renderOrder = 39;
+      sp.center.set(0.5, 0); sp.userData.__z85 = 'owner'; sp.renderOrder = 100 + ow.z + 1.15;
       sp.position.set(ow.x, R.terrainY ? R.terrainY(ow.x, ow.z) : 0, ow.z + 1.15);
       sp.userData.__npcart = ow.name;
       R.ZONE.group.add(sp);
@@ -394,7 +395,7 @@
       }
       if (!SHEETS[f.name]) return;
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false }));
-      sp.center.set(0.5, 0); sp.renderOrder = 21;
+      sp.center.set(0.5, 0); sp.userData.__z85 = 'npc'; sp.renderOrder = 100 + f.nz;
       sp.position.set(f.nx, R.terrainY ? R.terrainY(f.nx, f.nz) : 0, f.nz); // v70.54 補建本體也在噴泉外
       sp.userData.__npcart = f.name;
       R.ZONE.group.add(sp);
@@ -467,7 +468,7 @@
     if (Date.now() - g.userData.__townSeen743 < 1200 || g.userData.__stallSelf743) return;
     var has = {};
     g.traverse(function (o) {
-      if (o.isSprite && o.renderOrder === 40) STALLS.forEach(function (st) {
+      if (o.isSprite && (o.renderOrder === 40 || o.userData.__z85 === 'stall')) STALLS.forEach(function (st) {
         if (Math.abs(o.position.x - st.x) < 0.6 && Math.abs(o.position.z - st.z) < 0.6) has[st.art] = true;
       });
     });
@@ -475,7 +476,7 @@
     if (!missing.length) { g.userData.__stallSelf743 = true; return; }
     g.userData.__stallSelf743 = true;
     missing.forEach(function (st) {
-      var sp = townSprite(st.art); sp.renderOrder = 40;
+      var sp = townSprite(st.art); sp.userData.__z85 = 'stall'; sp.renderOrder = 100 + st.z;
       sp.scale.set(st.h * (TOWN_RATIO[st.art] || 0.9), st.h, 1);
       sp.position.set(st.x, R.terrainY ? R.terrainY(st.x, st.z) : 0, st.z);
       g.add(sp);
@@ -517,7 +518,7 @@
       }
       if (!o.isSprite || !o.material) return;
       // 功能 NPC：renderOrder 19、固定座標
-      if (o.renderOrder === 19 || o.renderOrder === 21 || o.renderOrder === 38) { // v70.14 38=名牌已處理，仍每幀守正（舊版改38後不再進分支，轉向翻面無人修正）
+      if (o.renderOrder === 19 || o.renderOrder === 21 || o.renderOrder === 38 || o.userData.__z85 === 'npc' || o.userData.__z85 === 'plate') { // v70.14/v70.85 38=名牌已處理，仍每幀守正（舊版改38後不再進分支，轉向翻面無人修正）
         for (var i = 0; i < FUNC.length; i++) {
           var f = FUNC[i];
           if ((Math.abs(o.position.x - f.x) < 0.6 && Math.abs(o.position.z - f.z) < 0.6) ||
@@ -531,7 +532,7 @@
               o.material.opacity = 1;
               o.material.depthTest = false;
               o.material.rotation = 0;
-              o.renderOrder = 38;
+              o.userData.__z85 = 'plate'; o.renderOrder = 300 + f.nz; // v70.85 名牌依z排序置頂
               o.scale.set(Math.abs(o.scale.x) || 3, Math.abs(o.scale.y) || 0.8, 1);
               if (o.center) o.center.set(0.5, 0);
               if (o.material.map) { o.material.map.repeat.set(1, 1); o.material.map.offset.set(0, 0); }
@@ -554,7 +555,7 @@
             o.material.opacity = 1;
             o.material.transparent = true;
             o.material.depthTest = false;
-            o.renderOrder = 21;
+            o.userData.__z85 = 'npc'; o.renderOrder = 100 + f.nz; // v70.85 依腳底z排序
             o.position.x = f.nx; o.position.z = f.nz; // v70.54 本體移出噴泉、腳踏石板路
             o.position.y = R.terrainY ? R.terrainY(f.nx, f.nz) : 0;
             if (o.center) o.center.set(0.5, 0); // v70.54 錨點腳底，全身可見不浮空/只剩腿
@@ -577,13 +578,14 @@
       // 地面感，不需要這塊黑）。
       if (o.renderOrder === 30 && o.isSprite) { o.visible = false; return; }
       // v70.40 攤位老闆接新圖 + 尺寸統一
-      if (o.renderOrder === 39) {
+      if (o.renderOrder === 39 || o.userData.__z85 === 'owner') {
         for (var oi = 0; oi < OWNERS.length; oi++) {
           var ow = OWNERS[oi];
           if (Math.abs(o.position.x - ow.x) < 0.6 && Math.abs(o.position.z - ow.z) < 1.8) {
             rememberOrig(o); o.userData.__npcart = ow.name; lockMap(o);
             applySheet(o, ow.name, 0, false); swapped++;
             o.visible = true; o.material.opacity = 1; o.material.depthTest = false;
+            o.userData.__z85 = 'owner'; o.renderOrder = 100 + ow.z + 1.15; // v70.85 老闆在攤位南側、排序在攤位前，不再只剩腳
             o.scale.set(2.0 / 0.9, 2.0 / 0.9, 1);
             o.position.x = ow.x; o.position.z = ow.z + 1.15;
             o.position.y = (R.terrainY ? R.terrainY(ow.x, ow.z) : 0);
@@ -593,7 +595,7 @@
         return;
       }
       // v70.40 攤位/建築縮到與人同比例，標籤高度同步下修
-      if (o.renderOrder === 40) {
+      if (o.renderOrder === 40 || o.userData.__z85 === 'stall') {
         for (var si = 0; si < STALLS.length; si++) {
           var st = STALLS[si];
           if (Math.abs(o.position.x - st.x) < 0.6 && Math.abs(o.position.z - st.z) < 0.6) {
@@ -603,13 +605,14 @@
               o.scale.set(st.h * (TOWN_RATIO[st.art] || 0.9), st.h, 1);
             } else o.scale.set(st.h * (2.35 / 3.82), st.h, 1);
             o.visible = true; o.material.opacity = 1; o.material.depthTest = false;
+            o.userData.__z85 = 'stall'; o.renderOrder = 100 + st.z; // v70.85 依腳底z排序
             return;
           }
         }
         return;
       }
       // 居民/衛兵：renderOrder 36，依身高分組分配變體
-      if (o.renderOrder === 36) {
+      if (o.renderOrder === 36 || o.userData.__z85 === 'folk') {
         if (o.userData.__npcartRole) return; // v70.13 已依角色分配
         var key = Math.abs(o.scale.y).toFixed(2);
         var list = VARIANTS[key];

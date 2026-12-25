@@ -5392,12 +5392,14 @@ window.__boot = function () {
     return { x0: -b, x1: b, z0: -b, z1: b, whole: false };
   }
   /* v70.84 整圖實際範圍（相機全夾制用，與可走區 boundRect 分開）：
-     中央整圖60寬置於(0,0)；南門60寬置於(0,-8.8)；吉芬96寬置於(0,-3)。
-     中央南拱門通道可走至 z=31.4（越整圖南緣1.4），camZ1 允許視野
-     南緣到31.45 保玩家腳底可見，該1.45條由邊緣像素延伸填滿（非鏡像）。 */
+     南門60寬置於(0,-8.8)；吉芬96寬置於(0,-3)。
+     v70.85 中央整圖放大 60->64 寬置於(0,1.2)：南拱門通道可走至
+     z=31.4 原越整圖南緣1.4、邊緣像素延伸成拉伸條退回；放大後整圖
+     覆蓋 x±32、z-30.8..33.2，通道全在整圖石板大道上，無拉伸條、
+     無鏡像，相機全夾制不變（噴泉圈半徑同步 6.4->6.9 見 townrebuild）。 */
   function wholeRect(M) {
     M = M || mapDef() || {};
-    if (M.id === 'prontera') return { x0: -30, x1: 30, z0: -30, z1: 30, camZ1: 31.45 };
+    if (M.id === 'prontera') return { x0: -32, x1: 32, z0: -30.8, z1: 33.2 };
     if (M.id === 'prt_fild08') return { x0: -30, x1: 30, z0: -38.8, z1: 21.2 };
     if (M.id === 'geffen') return { x0: -48, x1: 48, z0: -51, z1: 45 };
     return null;
@@ -25453,6 +25455,25 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     );
     camera.lookAt(G.camTarget.x + shakeX, 0.8, G.camTarget.z + shakeZ);
     G.shake *= Math.exp(-9 * dt);
+    /* v70.85 sprite 落地遮擋：整圖三區（中央/南門/吉芬）固定
+       renderOrder 造成 NPC 被攤位蓋住只剩腳、玩家站拱門屋頂/
+       遮陽棚不落地。改依腳底 z 每幀排序（南邊在前）：本體/建築
+       100+z、名牌 300+z；辨識靠 userData 標籤（__z85/geffenProp/
+       __gateGuard），舊 renderOrder 辨識在各模組已同步認標籤。
+       非整圖區維持玩家 renderOrder 40。 */
+    if (wholeRect()) {
+      player.sprite.renderOrder = 100 + player.pos.z;
+      const kids = ZONE.group ? ZONE.group.children : [];
+      for (let i = 0; i < kids.length; i++) {
+        const o = kids[i];
+        if (!o.isSprite) continue;
+        const u = o.userData || {};
+        if (u.__z85) o.renderOrder = (u.__z85 === 'plate' ? 300 : 100) + o.position.z;
+        else if (u.geffenProp) o.renderOrder = (/tag/.test(u.geffenProp) ? 300 : 100) + o.position.z;
+        else if (u.__gateGuard) o.renderOrder = (u.__gateGuardSign !== undefined ? 300 : 100) + o.position.z;
+        else if (u.__exitSign761) o.renderOrder = 300 + o.position.z;
+      }
+    } else if (player.sprite.renderOrder !== 40) player.sprite.renderOrder = 40;
   }
 
   function updateDust(dt) {

@@ -13,9 +13,9 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=763';
+var V='?v=785';
 var FULL={prontera:'assets/map/prontera_center_full.webp',prt_fild08:'assets/map/south_full.webp'};
-var GEO={prontera:[0,0,60],prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長（門洞底對 z=-20.5、噴泉圈對齊）
+var GEO={prontera:[0,1.2,64],prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
 var PLANE_W=150;
 var imgCache={}, planeTexCache={};
@@ -119,11 +119,11 @@ function legacyPurge(R){
   for(var i=0;i<children.length;i++){
    var o=children[i];
    if(prot.has(o))continue;
-   if(o.userData&&(o.userData.__newZone761||o.userData.__gateGuard||o.userData.__exitSign761||o.userData.__exitRing761))continue;
+   if(o.userData&&(o.userData.__newZone761||o.userData.__gateGuard||o.userData.__exitSign761||o.userData.__exitRing761||o.userData.__stallShadow85))continue;
    var dead=false;
    if(o.isSprite){
-    if(zone==='prontera'&&NPC_KEEP[o.renderOrder])dead=false;
-    else if(zone==='prontera'&&o.renderOrder===40&&STALL_KEEP.some(function(c){
+    if(zone==='prontera'&&(NPC_KEEP[o.renderOrder]||o.userData.__z85))dead=false; // v70.85 z排序後renderOrder=100+z，靠標籤保留
+    else if(zone==='prontera'&&(o.renderOrder===40||o.userData.__z85==='stall')&&STALL_KEEP.some(function(c){
       return Math.abs(o.position.x-c[0])<0.6&&Math.abs(o.position.z-c[1])<0.6;}))dead=false;
     else dead=true;
    }else if(o.isMesh||o.isInstancedMesh||o.isPoints||o.isLine)dead=true;
@@ -193,7 +193,7 @@ function ensureGuards(R){
    sp=new THREE.Sprite(new THREE.SpriteMaterial({map:want,transparent:true,depthWrite:false,depthTest:false,opacity:1}));
    sp.userData.__gateGuard=1;sp.frustumCulled=false;R.ZONE.group.add(sp);
   }
-  sp.center.set(0.5,0.02);sp.renderOrder=41;sp.visible=true;sp.frustumCulled=false;
+  sp.center.set(0.5,0.02);sp.renderOrder=100-18.4;sp.visible=true;sp.frustumCulled=false; // v70.85 依腳底z排序
   sp.scale.set(2.2*0.696,2.2,1);sp.position.set(gx,0,-18.4);
   if(sp.material.map!==want){sp.material.map=want;sp.material.needsUpdate=true;}
   sp.material.opacity=1;sp.material.depthTest=false;sp.material.depthWrite=false;
@@ -233,7 +233,7 @@ function ensureGuards(R){
     set:function(v){signCur=Math.abs(v)||1.9;}});
     sign.userData.__signTextLock=1;}catch(e){}
   }
-  sign.center.set(0.5,0);sign.renderOrder=42;sign.visible=true;
+  sign.center.set(0.5,0);sign.renderOrder=300-18.4;sign.visible=true;
   sign.scale.set(1.9,0.475,1);sign.position.set(gx,2.32,-18.4);
   if(sign.material){sign.material.rotation=0;
    var signMap=sign.material.map;
@@ -265,7 +265,7 @@ function ensureExit(R){
    transparent:true,depthWrite:false,depthTest:false,opacity:0.96}));
   sign.userData.__exitSign761=1;sign.frustumCulled=false;R.ZONE.group.add(sign);
  }
- sign.center.set(0.5,0);sign.renderOrder=42;sign.visible=true;
+ sign.center.set(0.5,0);sign.renderOrder=300+def.z;sign.visible=true;
  sign.scale.set(3.6,0.9,1);sign.position.set(def.x,2.55,def.z);
  if(!ring){
   ring=new THREE.Mesh(new THREE.RingGeometry(1.25,1.65,40),
@@ -310,6 +310,27 @@ function guardPortals(R){
    portals.push({to:wide.to,label:base.label,x:dx,z:wide.z,sprite:base.sprite,ring:base.ring,__wide761:1});
  });
 }
+/* v70.85 攤位/功能NPC 腳下軟影：sprite 貼整圖不浮空（落地感） */
+var stallShadowTex=null;
+function ensureStallShadows(R){
+ var g=R.ZONE.group;if(!g)return;
+ var has=false;g.traverse(function(o){if(o.userData&&o.userData.__stallShadow85)has=true;});
+ if(has)return; // group持久、children換圖清除，靠存在檢查重建
+ if(!stallShadowTex){
+  var c=document.createElement('canvas');c.width=128;c.height=64;var q=c.getContext('2d');
+  var grd=q.createRadialGradient(64,32,2,64,32,62);
+  grd.addColorStop(0,'rgba(40,32,20,0.42)');grd.addColorStop(0.6,'rgba(40,32,20,0.20)');grd.addColorStop(1,'rgba(40,32,20,0)');
+  q.fillStyle=grd;q.beginPath();q.ellipse(64,32,62,30,0,0,6.29);q.fill();
+  stallShadowTex=new THREE.CanvasTexture(c);
+  stallShadowTex.minFilter=THREE.LinearFilter;stallShadowTex.magFilter=THREE.LinearFilter;stallShadowTex.generateMipmaps=false;
+ }
+ [[-5.4,12,2.2],[5.4,12,2.6],[-7.6,-2.2,2.6],[7.6,-2.2,2.6],[-8.8,9.2,2.6],[0,16.5,2.4],
+  [7.4,4,1.5],[-7.4,4,1.5],[-6,-6,1.5]].forEach(function(k){
+  var sh=new THREE.Mesh(new THREE.PlaneGeometry(k[2],k[2]*0.55),
+   new THREE.MeshBasicMaterial({map:stallShadowTex,transparent:true,opacity:0.9,depthWrite:false}));
+  sh.rotation.x=-Math.PI/2;sh.renderOrder=4;sh.position.set(k[0],0.05,k[1]);
+  sh.userData.__stallShadow85=1;g.add(sh);});
+}
 function guardBodies(R){
  if(!R||!R.ZONE||!R.ZONE.group)return;
  if(R.ZONE.id!=='prontera'&&R.ZONE.id!=='prt_fild08')return;
@@ -321,10 +342,21 @@ function guardBodies(R){
  try{
   if(R.ZONE.id==='prontera'){
    var c=R.ZONE.colliders||[];
-   // 功能 NPC 碰撞由 townplus 加入；只確保噴泉圈存在，不清 NPC 碰撞
-   if(!c.some(function(x){return x.x===0&&x.z===0&&x.r===6.4;}))c.push({x:0,z:0,r:6.4});
-  } else if(R.ZONE.colliders&&R.ZONE.colliders.length){
-   R.ZONE.colliders.length=0; // 舊樹/柵欄碰撞隨舊區刪除
+   // v70.85 噴泉圈隨整圖放大 6.4->6.9；攤位/建築/功能NPC 加碰撞
+   // footprint，玩家不能走進攤位站上遮陽棚（互動距離11不受影響）
+   if(!c.some(function(x){return x.x===0&&x.z===0&&x.r===6.9;}))c.push({x:0,z:0,r:6.9});
+   [[-5.4,12,0.9],[5.4,12,1.1],[-7.6,-2.2,1.2],[7.6,-2.2,1.1],[-8.8,9.2,1.2],[0,16.5,1.0],
+    [7.4,4,0.55],[-7.4,4,0.55],[-6,-6,0.55]].forEach(function(k){
+    if(!c.some(function(x){return x.__z85c&&x.x===k[0]&&x.z===k[1];}))
+     c.push({x:k[0],z:k[1],r:k[2],__z85c:1});});
+   ensureStallShadows(R);
+  } else if(R.ZONE.id==='prt_fild08'){
+   // v70.85 舊樹/柵欄碰撞隨舊區刪除，只留守衛碰撞（不能穿守衛站城門圖上）
+   var c2=R.ZONE.colliders||[];
+   for(var ci=c2.length-1;ci>=0;ci--)if(!c2[ci].__z85c)c2.splice(ci,1);
+   [-4.2,4.2].forEach(function(gx){
+    if(!c2.some(function(x){return x.__z85c&&x.x===gx;}))
+     c2.push({x:gx,z:-18.4,r:0.55,__z85c:1});});
   }
  }catch(e){}
  try{

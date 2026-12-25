@@ -931,6 +931,10 @@
   function folkSpotFree(x, z) {
     if (Math.hypot(x, z) < 7.5) return false;                 // 中央噴水池（實際圓心在 0,0）
     if (Math.abs(x) < 2.2 && z > 14.4 && z < 18.4) return false; // 副本入口
+    // v70.85 居民不走進攤位/建築（與玩家碰撞 footprint 同表）
+    var stalls = [[-5.4,12],[5.4,12],[-7.6,-2.2],[7.6,-2.2],[-8.8,9.2],[0,16.5]];
+    for (var i = 0; i < stalls.length; i++)
+      if (Math.hypot(x - stalls[i][0], z - stalls[i][1]) < 1.9) return false;
     return true;
   }
 

@@ -430,11 +430,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.84') badge.textContent = 'v70.84';
+      if (badge.textContent !== 'v70.85') badge.textContent = 'v70.85';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.84') loginEm.textContent = 'v70.84';
+    if (loginEm && loginEm.textContent !== 'v70.85') loginEm.textContent = 'v70.85';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -490,12 +490,12 @@
     var R = window.__RO3__;
     if (!R || !R.ZONE || R.ZONE.id !== 'prontera' || !R.ZONE.group) return;
     R.ZONE.group.traverse(function (o) {
-      if (!o.isSprite || o.renderOrder !== 36) return;
+      if (!o.isSprite || (o.renderOrder !== 36 && o.userData.__z85 !== 'folk')) return; // v70.85 z排序標籤
       var d = Math.hypot(o.position.x, o.position.z);
-      if (d < 7.4) { // 整圖噴泉半徑≈6.2，居民推到池外石板路
+      if (d < 7.6) { // v70.85 整圖放大噴泉半徑≈6.9，居民推到池外石板路
         var a = d > 0.01 ? Math.atan2(o.position.z, o.position.x) : 0.8;
-        o.position.x = Math.cos(a) * 7.4;
-        o.position.z = Math.sin(a) * 7.4;
+        o.position.x = Math.cos(a) * 7.6;
+        o.position.z = Math.sin(a) * 7.6;
       }
       o.position.y = R.terrainY ? R.terrainY(o.position.x, o.position.z) : o.position.y;
       if (o.center && (o.center.x !== 0.5 || o.center.y !== 0)) o.center.set(0.5, 0);
@@ -702,11 +702,11 @@
     var n = 0;
     R.ZONE.group.traverse(function (o) {
       if (!o.isSprite) return;
-      if (o.renderOrder === 38 && Math.abs(o.scale.y) < 1.5) {
+      if ((o.renderOrder === 38 || o.userData.__z85 === 'plate') && Math.abs(o.scale.y) < 1.5) {
         o.scale.set(2.0, 0.53, 1);
         o.position.y = (R.terrainY ? R.terrainY(o.position.x, o.position.z) : 0) + 2.28;
         n++;
-      } else if (o.renderOrder === 40 && Math.abs(o.scale.y) > 2.05) {
+      } else if ((o.renderOrder === 40 || o.userData.__z85 === 'stall') && Math.abs(o.scale.y) > 2.05) {
         var k = 2.05 / Math.abs(o.scale.y);
         o.scale.set(o.scale.x * k, 2.05, 1);
         n++;
@@ -936,7 +936,7 @@
     if (R.ZONE.id === 'prontera') {
       var npcN = 0;
       if (R.ZONE.group) R.ZONE.group.traverse(function (o) {
-        if (o.isSprite && o.visible && (o.renderOrder === 19 || o.renderOrder === 36 || o.renderOrder === 39) &&
+        if (o.isSprite && o.visible && (o.renderOrder === 19 || o.renderOrder === 36 || o.renderOrder === 39 || o.userData.__z85) &&
             o.material && texOk758(o.material.map)) npcN++;
       });
       checks.push(['中央 NPC', npcN >= 3]);

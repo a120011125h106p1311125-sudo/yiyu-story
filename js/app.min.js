@@ -25875,7 +25875,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       doAttack(m); return true;
     },
     setQuality: (q) => {
-      const dpr = q === 'low' ? 0.75 : q === 'mid' ? 1 : Math.min(2, window.devicePixelRatio || 1);
+      const dpr = q === 'low' ? 1 : q === 'mid' ? Math.min(1.5, Math.max(1.25, window.devicePixelRatio || 1)) : Math.min(2, window.devicePixelRatio || 1); // v70.96 低/中畫質 DPR 下限拉高，舊 0.75 整畫面放大糊
       renderer.setPixelRatio(dpr);
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       return dpr;

@@ -8,7 +8,7 @@
    樹冠改細：AI 細葉貼圖 leaf.webp＋多層小球冠。 */
 (function () {
 'use strict'; if (window.__ROUTEA__) return;
-var V = '?v=795', BASE = 'assets/map/routea/';
+var V = '?v=796', BASE = 'assets/map/routea/';
 var texCache = {}, ready = false, builtFor = null, occluders = []; // v70.95 遮擋淡化物件
 function tex(name, rx, ry) {
   if (texCache[name]) return texCache[name];
@@ -21,7 +21,7 @@ function tex(name, rx, ry) {
   texCache[name] = t; return t;
 }
 function checkReady() {
-  ready = ['tile.webp','brick.webp','grass.webp','wall.webp','roof.webp','wood.webp',
+  ready = ['tile_s.webp','brick_s.webp','grass_s.webp','wall.webp','roof.webp','wood.webp',
     'awning.webp','stone.webp','water.webp','leaf.webp'].every(function (n) {
       return texCache[n] && texCache[n].__ok; });
 }
@@ -30,9 +30,9 @@ var M = null;
 function mats() {
   if (M) return M;
   M = {
-    tile: lam(tex('tile.webp'), 0xe9dfcd), brick: lam(tex('brick.webp'), 0xa88a70), grass: lam(tex('grass.webp'), 0xa9bd92),
+    tile: lam(tex('tile_s.webp'), 0xe2d4ba), brick: lam(tex('brick_s.webp'), 0xa88a70), grass: lam(tex('grass_s.webp'), 0x9fb489),
     wall: lam(tex('wall.webp'), 0xe9ddc9), wallSide: lam(tex('wall.webp'), 0x8a7660), wallSideW: lam(tex('wall.webp'), 0xbfae94),
-    wallBack: lam(tex('wall.webp'), 0xcabfa8), roof: lam(tex('roof.webp', 2, 1), 0xd8c8bc),
+    wallBack: lam(tex('wall.webp'), 0xcabfa8), roof: lam(tex('roof.webp'), 0xd8c8bc), // v70.96 屋瓦 repeat2->1 瓦片放大不再糊
     wood: lam(tex('wood.webp'), 0xcbb59a), woodDark: lam(tex('wood.webp'), 0x8a6f52),
     found: lam(tex('stone.webp', 2, 1), 0x9c948a),
     awning: lam(tex('awning.webp')), stone: lam(tex('stone.webp', 3, 1)),
@@ -273,35 +273,51 @@ function arch(g, x, z, ry) {
 function build(R) {
   var m = mats(), g = new THREE.Group();
   g.userData.__routeA = 1; g.frustumCulled = false;
-  /* 網格地面磚：x -32..32、z -31..34，1 單位/格，InstancedMesh 三材質 */
-  var lists = { tile: [], brick: [], grass: [] };
+  /* v70.96 地面清晰度重做（毛毛接手）：舊版每 1 單位格塞整張 1024 貼圖，
+     螢幕上 1 格約 55x34px、貼圖被縮小約 16 倍取 mipmap 糊成一片、石頭
+     變米粒、每格重複同一圖案+逐格明暗=棋盤格線。改世界座標 UV 連續
+     貼圖：貼圖跨 4.2~5.2 單位，石頭約 0.9 單位、縮小約 4 倍細節保留；
+     貼圖改無縫衍生檔（tile_s/brick_s/grass_s，對比+銳化，母檔保留）。
+     區域邊界格壓暗 20% 勾出廣場/大道邊線。碰撞/NPC 座標不動。 */
+  var lists = { tile: [], brick: [], grass: [] }, grid = {};
   for (var ix = -32; ix < 32; ix++) for (var iz = -31; iz < 34; iz++) {
     var cx = ix + 0.5, cz = iz + 0.5, r = Math.hypot(cx, cz - 1), kind;
-    if (Math.abs(cx) < 3.4 || Math.abs(cz) < 3.4) kind = 'brick';            // 十字大道
-    else if (r > 4.1 && r < 6.3) kind = 'brick';                              // 噴泉環圈
-    else if (Math.abs(cx) <= 17.5 && cz >= -19.5 && cz <= 23.5) kind = 'tile'; // 廣場
+    if (Math.abs(cx) < 3.4 || Math.abs(cz) < 3.4) kind = 'brick';
+    else if (r > 4.1 && r < 6.3) kind = 'brick';
+    else if (Math.abs(cx) <= 17.5 && cz >= -19.5 && cz <= 23.5) kind = 'tile';
     else if (Math.abs(cx) <= 27.5 && cz >= -27.5 && cz <= 30.5 &&
              HOUSES.some(function (h) { return Math.abs(cx - h[0]) < 4.6 && Math.abs(cz - h[1]) < 4.2; })) kind = 'tile';
     else kind = 'grass';
-    lists[kind].push([cx, cz, kind === 'brick' ? 0.045 : 0]);
+    lists[kind].push([cx, cz]); grid[ix + ',' + iz] = kind;
   }
-  var tileGeo = new THREE.BoxGeometry(0.995, 0.22, 0.995) // v70.94 磚縫不露底色藍線;
-  var dummy = new THREE.Object3D(), drawCalls = 0;
+  var base = new THREE.Mesh(new THREE.BoxGeometry(64.4, 0.18, 65.4),
+    new THREE.MeshLambertMaterial({ color: 0x6b5f4c }));
+  base.position.set(0, -0.12, 1.5); base.renderOrder = 0; g.add(base);
+  var SPAN = { tile: 4.6, brick: 4.2, grass: 5.2 }, drawCalls = 0;
   Object.keys(lists).forEach(function (kind) {
     var arr = lists[kind]; if (!arr.length) return;
-    var im = new THREE.InstancedMesh(tileGeo, m[kind], arr.length);
-    arr.forEach(function (t, i) {
-      var top = hash(t[0], t[1]) * 0.05 + t[2];
-      dummy.position.set(t[0], top - 0.11, t[1]);
-      dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
-      var j = 0.9 + hash(t[0] * 3.7, t[1] * 2.9) * 0.16; // v70.94 逐格明暗抖動,地面不程序重複
-      im.setColorAt(i, new THREE.Color(j, j * (0.97 + hash(t[1], t[0]) * 0.05), j * 0.96));
+    var pos = [], uv = [], col = [], idx = [], vi = 0, span = SPAN[kind];
+    arr.forEach(function (t) {
+      var cx = t[0], cz = t[1], x0 = cx - 0.5, x1 = cx + 0.5, z0 = cz - 0.5, z1 = cz + 0.5;
+      var y = (kind === 'brick' ? 0.03 : 0) + hash(cx, cz) * 0.008;
+      var gx = Math.round(cx - 0.5), gz = Math.round(cz - 0.5), edge = 0;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(function (d) {
+        var k = grid[(gx + d[0]) + ',' + (gz + d[1])]; if (k && k !== kind) edge = 1; });
+      var j = (0.97 + hash(cx * 3.7, cz * 2.9) * 0.05) * (edge ? 0.8 : 1);
+      [[x0,z0],[x0,z1],[x1,z1],[x1,z0]].forEach(function (c) {
+        pos.push(c[0], y, c[1]); uv.push(c[0] / span, c[1] / span);
+        col.push(j, j * (0.98 + hash(cz, cx) * 0.03), j * 0.97); });
+      idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4;
     });
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    im.instanceMatrix.needsUpdate = true;
-    im.renderOrder = 1; im.frustumCulled = false; im.userData.__routeA = 1;
-    g.add(im); drawCalls++;
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    var gm = new THREE.MeshLambertMaterial({ map: m[kind].map, color: m[kind].color, vertexColors: true });
+    var mesh = new THREE.Mesh(geo, gm);
+    mesh.renderOrder = 1; mesh.frustumCulled = false; mesh.userData.__routeA = 1;
+    g.add(mesh); drawCalls++;
   });
   /* 中央噴泉 */
   blob(g, 0, 1, 4.3, 4.3, 0.22);
@@ -585,7 +601,7 @@ function depthGuard() {
 setInterval(function () { try { ensure(window.__RO3__); folkGuard(); } catch (e) {} }, 150);
 try { ensure(window.__RO3__); } catch (e) {}
 window.__ROUTEA__ = {
-  version: '70.95', ensure: ensure, colliders: colliders, folkGuard: folkGuard,
+  version: '70.96', ensure: ensure, colliders: colliders, folkGuard: folkGuard,
   ready: function () { checkReady(); return ready; },
   drawCalls: function () {
     var R = window.__RO3__, n = 0;

@@ -8,9 +8,9 @@
   'use strict';
   if (window.__PERF__) return;
   let frames = 0, last = performance.now(), fps = 60, low = 0, lastDrop = 0;
-  let ready = false;
+  let ready = false, sessionQ = null; // v70.96 自動降階只限本 session，不寫 localStorage 永久糊
 
-  function quality() { return localStorage.getItem('roQual') || 'high'; }
+  function quality() { return sessionQ || localStorage.getItem('roQual') || 'high'; }
   function stepDown() {
     const q = quality();
     if (q === 'high') return 'mid';
@@ -30,9 +30,8 @@
       if (ready && low >= 5 && !localStorage.getItem('roQualUser') && now - lastDrop > 8000) {
         const next = stepDown();
         if (next) {
-          localStorage.setItem('roQual', next);
+          sessionQ = next; window.__PERF__.quality = next;
           try { window.__RO3__.setQuality(next); } catch (e) {}
-          if (window.__MOBILEUX__ && window.__MOBILEUX__.setQuality) window.__MOBILEUX__.setQuality(next);
           if (window.__TOAST__) window.__TOAST__('效能偏低，已自動降到「' + ({ high: '高', mid: '中', low: '低' }[next]) + '」畫質');
           low = 0; lastDrop = now;
         }
@@ -44,6 +43,8 @@
   function install() {
     if (!window.__RO3__) { setTimeout(install, 600); return; }
     ready = true;
+    // v70.96 舊版自動降階寫進 roQual 永久生效（沒手動選過卻一直低畫質糊），清掉還原高
+    if (localStorage.getItem('roQual') && !localStorage.getItem('roQualUser')) localStorage.removeItem('roQual');
     try { window.__RO3__.setQuality(quality()); } catch (e) {}
     window.__PERF__.ready = true;
     requestAnimationFrame(loop);

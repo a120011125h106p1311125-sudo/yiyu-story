@@ -4,7 +4,7 @@
    CacheStorage；之後每次開啟 js/css/貼圖直接本機讀，不再走 CDN。 */
 'use strict';
 
-var VER = '620';
+var VER = '763';
 var CACHE = 'ro3-cache-v' + VER;
 var HTML_CACHE = 'ro3-html-v' + VER;
 
@@ -81,8 +81,8 @@ self.addEventListener('fetch', function (e) {
       var hc = await caches.open(HTML_CACHE);
       try {
         var ctrl = new AbortController();
-        var tid = setTimeout(function () { ctrl.abort(); }, 3500);
-        var res = await fetch(req, { signal: ctrl.signal });
+        var tid = setTimeout(function () { ctrl.abort(); }, 9000);
+        var res = await fetch(req, { signal: ctrl.signal, cache: 'no-store' });
         clearTimeout(tid);
         if (res && res.ok) { hc.put(req, res.clone()); return res; }
         var hit = await hc.match(req);

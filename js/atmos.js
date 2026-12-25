@@ -293,6 +293,7 @@
   }
 
   function buildWorld() {
+    return; // v70.61 中央整區重做:舊燈籠/街燈/粒子不再生成(泡泡/調色保留)
     var R = window.__RO3__;
     if (!R || !R.ZONE || !R.ZONE.group) return;
     var grp = R.ZONE.group;

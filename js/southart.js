@@ -70,5 +70,5 @@
     }, 250);
   }
 
-  window.__SOUTHART__ = { version: '70.60', swapSouth: swapSouth };
+  window.__SOUTHART__ = { version: '70.61', swapSouth: swapSouth };
 })();

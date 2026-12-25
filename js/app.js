@@ -5308,7 +5308,7 @@ window.__boot = function () {
     prt_fild08: {
       id: 'prt_fild08', cn: '普隆德拉南門', sub: '新手草原',
       sky: 0xd6ecff, fog: [0xd8edff, 0.0062], ground: 'grass', rep: 80,
-      terrain: { a1: 0.95, k1: 0.058, a2: 0.45, k2: 0.024, seed: 1.3 },
+      terrain: null, // v70.61 新南門平坦整圖
       props: 'meadow', bound: 52, music: 'field',
       spawns: dbSpawns('prt_fild08'),
       portals: [{ to: 'gef_fild07', x: 42, z: 2, label: '吉芬魔法森林' },
@@ -5438,6 +5438,7 @@ window.__boot = function () {
 
   /* ---------- 12.5 地面 ---------- */
   function buildGround(M) {
+    if (M.id === 'prontera' || M.id === 'prt_fild08') return; // v70.61 整區重做:舊地面/underlay/巨磚不再生成
     if (M.id === 'prt_fild08' && window.__MEADOW__) {
       window.__MEADOW__.ground(M, { ZONE: ZONE, terrainY: terrainY });
       return;
@@ -5522,6 +5523,7 @@ window.__boot = function () {
 
   /* ---------- 12.6 造景 ---------- */
   function buildProps(M) {
+    if (M.id === 'prontera' || M.id === 'prt_fild08') return; // v70.61 舊拼貼/樹/柵欄/路牌不再生成
     const h = (x, z) => terrainY(x, z);
 
     if (M.id === 'prt_fild08' && window.__MEADOW__) {
@@ -5704,6 +5706,7 @@ window.__boot = function () {
       sp.scale.set(4.4, 4.4, 1);
       sp.position.set(p.x, y + 2.0, p.z);
       sp.renderOrder = 16;
+      if (M.id === 'prontera' || M.id === 'prt_fild08') sp.visible = false; // v70.61 傳送功能保留,程序圖不顯示
       ZONE.group.add(sp);
 
       const ring = new THREE.Mesh(
@@ -5715,6 +5718,7 @@ window.__boot = function () {
       );
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(p.x, y + 0.05, p.z);
+      if (M.id === 'prontera' || M.id === 'prt_fild08') ring.visible = false;
       ZONE.group.add(ring);
 
       ZONE.portals.push({ to: p.to, label: p.label, x: p.x, z: p.z, sprite: sp, ring });
@@ -5722,6 +5726,7 @@ window.__boot = function () {
   }
 
   function buildParticles(M) {
+    if (M.id === 'prontera' || M.id === 'prt_fild08') return; // v70.61 新區不疊舊粒子
     const n = M.props === 'tower' ? 220 : 160;
     const geo = new THREE.BufferGeometry();
     const arr = new Float32Array(n * 3);
@@ -5766,7 +5771,7 @@ window.__boot = function () {
     buildProps(M);
     buildPortals(M);
     buildParticles(M);
-    if (window.__WORLD2__ && id !== 'prt_fild08') {
+    if (window.__WORLD2__ && id !== 'prt_fild08' && id !== 'prontera') { // v70.61 中央舊DECOR不再生成
       try { window.__WORLD2__.decorate(M); } catch (e) { console.warn('decor', e); }
     }
 
@@ -19759,6 +19764,7 @@ function makeFrame(dir, role, i, n) {
     };
 
     W2.decorate = function (M) {
+      if (M.id === 'prontera' || M.id === 'prt_fild08') return; // v70.61
       const fn = DECOR[M.props];
       if (fn) fn(M);
     };
@@ -20268,11 +20274,11 @@ function makeFrame(dir, role, i, n) {
       prt_fild08: {
         id: 'prt_fild08', cn: '普隆德拉南門', sub: '新手草原',
         sky: 0xd6ecff, fog: [0xd8edff, 0.0062], ground: 'grass', rep: 80,
-        terrain: { a1: 1.5, k1: 0.04, a2: 0.7, k2: 0.016, seed: 1.3 },
+        terrain: null, // v70.61 新南門平坦整圖
         props: 'meadow2', bound: 52, music: 'field', lv: [1, 30], tier: 1,
         spawns: dbSpawns('prt_fild08'),
         portals: [
-          { to: 'prontera', x: 0, z: -40, label: '普隆德拉' },
+          { to: 'prontera', x: 0, z: -21, label: '普隆德拉' }, // v70.61 門洞觸發對位
           { to: 'moc_fild07', x: 42, z: 6, label: '夢羅克沙漠' },
           { to: 'xmas_fild01', x: -42, z: -6, label: '姜餅城雪原' }
         ]
@@ -22336,7 +22342,8 @@ function makeFrame(dir, role, i, n) {
 
   let lastZone = '';
   function afterZone(id) {
-    if (id === 'prontera') town3D();
+    // v70.61 中央整區重做:舊噴泉3D town3D 不再生成
+    if (false && id === 'prontera') town3D();
     if (id === 'ama_fild01') {
       torii3D(0, -15);
       lantern3D(-4.6, 6); lantern3D(4.6, 6);
@@ -22352,7 +22359,7 @@ function makeFrame(dir, role, i, n) {
 
   /* ---------------- 地形（緩坡） ---------------- */
   const HILLS = {
-    prt_fild08: [0.85, 0.10, 0.42, 0.055], pay_fild08: [1.0, 0.085, 0.5, 0.05],
+    pay_fild08: [1.0, 0.085, 0.5, 0.05],
     gef_fild07: [1.1, 0.08, 0.55, 0.045],
     moc_fild07: [1.25, 0.06, 0.6, 0.04], xmas_fild01: [0.8, 0.11, 0.4, 0.06],
     mag_dun02: [0.95, 0.10, 0.45, 0.05],

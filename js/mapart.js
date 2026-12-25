@@ -11,8 +11,7 @@
   if (window.__MAPART__) return;
 
   var FILES = {
-    town: 'assets/map/town.webp?v=760',
-    grass: 'assets/map/grass.webp?v=760',
+    // v70.61 town/grass 舊地面圖已刪除,南門/中央只用整圖
     forest: 'assets/map/forest.webp?v=662',
     sand: 'assets/map/sand.webp?v=662',
     maple: 'assets/map/maple.webp?v=662',
@@ -84,7 +83,7 @@
 
   // 閒置時預抓，讓第一次換地圖不用等圖
   // v70.45 只預載城鎮地面；其他地圖地面用到再載，不與 NPC/怪物貼圖搶頻寬
-  (function () { [FILES.town,FILES.grass].forEach(function(f){var i=new Image();i.src=f;}); })();
+  // v70.61 不再預載舊 town/grass 地面
 
-  window.__MAPART__ = { files: FILES, cache: cache, version: '70.60' };
+  window.__MAPART__ = { files: FILES, cache: cache, version: '70.61' };
 })();

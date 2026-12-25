@@ -1685,6 +1685,7 @@
   }
 
   function buildWorld() {
+    return; // v70.61 中央整區重做:舊燈籠/街燈/粒子不再生成(泡泡/調色保留)
     var R = window.__RO3__;
     if (!R || !R.ZONE || !R.ZONE.group) return;
     var grp = R.ZONE.group;
@@ -3530,6 +3531,7 @@
   }
 
   function build() {
+    return; // v70.61 中央整區重做:舊地磚/彩旗/噴泉/街景裝飾不再生成
     var R = window.__RO3__;
     if (!R || !R.ZONE || !R.ZONE.group) return;
     var grp = R.ZONE.group;
@@ -4552,7 +4554,8 @@
     clearAll();
     var id = R.ZONE.id;
     // 地圖地形：直接查表（WORLDMAPS 不一定對外暴露）
-    var KIND = { prt_fild08: 'grass', gef_fild07: 'forest', moc_fild07: 'sand' };
+    if (id === 'prt_fild08' || id === 'prontera') return; // v70.61 南門/中央整區重做:野外拼貼不再生成
+    var KIND = { gef_fild07: 'forest', moc_fild07: 'sand' };
     var kind = KIND[id] || 'grass';
 
     // 1) 地面光斑 / 暗斑：所有野外共通

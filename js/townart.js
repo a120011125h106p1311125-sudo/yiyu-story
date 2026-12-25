@@ -1448,6 +1448,7 @@
   }
 
   function build() {
+    return; // v70.61 中央整區重做:舊地磚/彩旗/噴泉/街景裝飾不再生成
     var R = window.__RO3__;
     if (!R || !R.ZONE || !R.ZONE.group) return;
     var grp = R.ZONE.group;

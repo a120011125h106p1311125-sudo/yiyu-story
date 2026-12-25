@@ -1,4 +1,5 @@
-/* CENTRAL GROUND v70.105 中央地圖（獨立模組：只管地面，壞了只修這檔）
+/* CENTRAL GROUND v70.106 中央地圖（獨立模組：只管地面，壞了只修這檔）
+   v70.106 修廣場東側石紋重影：雙尺度疊圖權重 0.38 固定造成兩層石紋半透明重疊，改噪聲變化 0.10~0.30；tile/brick 石石交界混色帶 3m→1.5m，縮小雙石紋重疊區。
    v70.105 根治直線接縫：舊做法逐格分材質＋不同高度，材質交界必然是
    軸向直線＋高低落差線。改單一平面＋shader 以平滑距離場混三種材質，
    邊界加噪聲擾動、混色寬約 3m，不存在格線/直邊/落差；貼圖雙尺度
@@ -43,7 +44,7 @@ function build(g, ctx) {
       'vec3 dualTex(sampler2D t,vec2 p,float span){\n' +
       ' vec3 a=texture2D(t,p/span).rgb;\n' +
       ' vec3 b=texture2D(t,vec2(-p.y,p.x)/(span*1.37)+0.37).rgb;\n' +
-      ' return mix(a,b,0.38); }\n') +
+      ' return mix(a,b,0.10+gNoise(p*0.23+5.0)*0.20); }\n') +
       sh.fragmentShader.replace('#include <map_fragment>', [
         'vec2 p = vGW;',
         'float n1 = gNoise(p*0.32) * 0.65 + gNoise(p*0.09+7.0) * 0.35;',
@@ -53,7 +54,7 @@ function build(g, ctx) {
         'float dBrick = min(min(abs(p.x), abs(p.y)) - 3.4,',
         '                   abs(length(p - vec2(0.0,1.0)) - 5.2) - 1.15);',
         'float tileM = 1.0 - smoothstep(-1.7, 1.7, dTile + (n1 - 0.5) * 2.6);',
-        'float brickM = 1.0 - smoothstep(-1.5, 1.5, dBrick + (n2 - 0.5) * 2.3);',
+        'float brickM = 1.0 - smoothstep(-0.75, 0.75, dBrick + (n2 - 0.5) * 1.6);',
         'vec3 gCol = dualTex(uGrass, p, 7.6) * vec3(0.64,0.73,0.55);',
         'vec3 tCol = dualTex(uTile, p, 6.2) * vec3(0.90,0.85,0.74);',
         'vec3 bCol = dualTex(uBrick, p, 6.2) * vec3(0.69,0.56,0.45);',
@@ -63,7 +64,7 @@ function build(g, ctx) {
         'diffuseColor.rgb *= groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-105'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-106'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

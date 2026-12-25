@@ -91,6 +91,18 @@
     toast._t = setTimeout(function () { el.classList.remove('on'); }, 2200);
   }
   function player() { return window.__RO3__ && window.__RO3__.player; }
+  /* v70.73 獎勵隨等級放大封頂 x3：mul=1+(lv-1)/49，Lv1=1/25=1.49/50=2/75=2.51/100=3(封頂)；只放大金幣，道具/EXP 不放大 */
+  function lvMul() {
+    var lv = 1;
+    try { lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || 1; } catch (e) {}
+    return Math.min(3, 1 + (Math.max(1, lv) - 1) / 49);
+  }
+  function scaled(r) {
+    if (!r || !r.gold) return r;
+    var c = Object.assign({}, r);
+    c.gold = Math.round(r.gold * lvMul());
+    return c;
+  }
   function pay(r) {
     var P = player();
     if (!P) return false;
@@ -129,8 +141,8 @@
     var streak = nextStreak();
     S.sign = { last: dayKey(), streak: streak };
     save(); /* 先落盤再發獎，防重領 */
-    pay(SIGN[streak - 1]);
-    toast('<b>簽到成功！</b> 連續第 ' + streak + ' 天　' + rewardText(SIGN[streak - 1]));
+    pay(scaled(SIGN[streak - 1]));
+    toast('<b>簽到成功！</b> 連續第 ' + streak + ' 天　' + rewardText(scaled(SIGN[streak - 1])));
     paint(); paintEntry();
     return true;
   }
@@ -141,8 +153,8 @@
     if (progress(id) < t.need) { toast('任務尚未完成：' + t.title); return false; }
     if (!player()) { toast('角色尚未就緒，請進遊戲後再領取'); return false; }
     S.claimed[id] = 1; save();
-    pay(t);
-    toast('<b>每日任務完成！</b> ' + t.title + '　' + rewardText(t));
+    pay(scaled(t));
+    toast('<b>每日任務完成！</b> ' + t.title + '　' + rewardText(scaled(t)));
     paint(); paintEntry();
     return true;
   }
@@ -218,7 +230,7 @@
     var days = SIGN.map(function (r, i) {
       var cls = 'dy-day' + (signedToday() && i < S.sign.streak ? ' got' : '') +
         (!signedToday() && i === cur - 1 ? ' today' : '');
-      return '<div class="' + cls + '"><b>第' + (i + 1) + '天</b>' + rewardText(r) + '</div>';
+      return '<div class="' + cls + '"><b>第' + (i + 1) + '天</b>' + rewardText(scaled(r)) + '</div>';
     }).join('');
     var cards = TASKS.map(function (t) {
       var n = progress(t.id), done = !!S.claimed[t.id], readyT = !done && n >= t.need;
@@ -227,7 +239,7 @@
         '<span class="dy-prog">' + n + ' / ' + t.need + (done ? '　已領取' : '') + '</span></div>' +
         '<div class="dy-desc">' + t.desc + '</div>' +
         '<div class="dy-bar"><i style="width:' + Math.round(n / t.need * 100) + '%"></i></div>' +
-        '<div class="dy-foot"><span class="dy-reward">獎勵：' + rewardText(t) + '</span>' +
+        '<div class="dy-foot"><span class="dy-reward">獎勵：' + rewardText(scaled(t)) + '</span>' +
         '<button class="dy-btn" data-claim="' + t.id + '"' + (readyT ? '' : ' disabled') + '>' +
         (done ? '已領取' : '領取') + '</button></div></div>';
     }).join('');
@@ -309,7 +321,7 @@
     snap: function () {
       return { day: S.day, kill: S.kill, claimed: Object.assign({}, S.claimed),
         sign: Object.assign({}, S.sign), signedToday: signedToday(),
-        nextStreak: nextStreak(), claimable: claimable(), ready: ready };
+        nextStreak: nextStreak(), claimable: claimable(), ready: ready, lvMul: lvMul() };
     }
   };
   setTimeout(install, 900);

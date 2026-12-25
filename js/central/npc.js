@@ -1,4 +1,4 @@
-/* CENTRAL NPC v70.102 中央 NPC（獨立模組：只管 NPC 本體視覺）
+/* CENTRAL NPC v70.103 中央 NPC（獨立模組：只管 NPC 本體視覺）
    全不同 RO Q 版多幀 sheet、同高 2.05、雙腳交互（步距驅動幀）、
    方向列正確、地面影子跟隨。移動資料讀 townplus folk 記錄，
    碰撞/分離在 collision.js，房子在 buildings.js，互不干涉。
@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=803', NPC_H = 2.05, CELL = NPC_H / 0.891;
+var V = '?v=804', NPC_H = 2.05, CELL = NPC_H / 0.891;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
@@ -53,6 +53,7 @@ function makeActor(g, sheet, x, z, kind){
     t.repeat.set(1/8 - 4/4096, 1/4 - 4/2048);
     a.tex = t; a.img = img;
     img.addEventListener('load', function(){ t.needsUpdate = true; });
+    if (img.complete && img.naturalWidth > 1) t.needsUpdate = true; // v70.103 回城重建:快取圖不再觸發load,手動上傳貼圖否則NPC全消失只剩標籤
     if (FALLBACK[sheet]) a.fbTex = singleTex(FALLBACK[sheet]);
   }
   actors.push(a); return a;
@@ -155,7 +156,7 @@ function update(ctx){
     a.sp.renderOrder = 100 + a.z;
     if (a.single) return;
     if (a.img && a.img.naturalWidth > 1) {
-      if (a.sp.material.map !== a.tex) { a.sp.material.map = a.tex; a.sp.material.needsUpdate = true; }
+      if (a.sp.material.map !== a.tex) { a.sp.material.map = a.tex; a.tex.needsUpdate = true; a.sp.material.needsUpdate = true; } // v70.103
       var frame = a.walking ? 4 + (Math.floor(a.walkDist/0.42)%4) : (Math.floor(now/340)%4);
       a.tex.offset.set(frame/8 + 2/4096, 1-(a.dir+1)/4 + 2/2048);
       a.sp.material.opacity = 1;

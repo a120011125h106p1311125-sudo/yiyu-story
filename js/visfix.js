@@ -50,7 +50,7 @@
     mvp_lord: { cx: 0.500, top: 0.950 }
   };
   var MOB_TOP_DEFAULT = { cx: 0.52, top: 0.90 };
-  // v70.78 MVP/世界王放大：舊公式只認 mvpId/bossId/m.rank（m.rank 從未寫入，
+  // v70.79 MVP/世界王放大：舊公式只認 mvpId/bossId/m.rank（m.rank 從未寫入，
   // rank 在 def），星墜巨龍/混沌裂隙之主與世界王（__wb）全被當一般怪封頂
   // 格高1.95，內容高約1.7-1.9 < 玩家2.05。改依身分給專屬格高：內容高=
   // 格高x內容佔格（idle0實測0.88-0.98），目標玩家1.3-1.6倍（2.67-3.28）。
@@ -321,7 +321,7 @@
         if (sp.material.color) sp.material.color.setHex(0xffffff); // v70.11 全還原白，防變暗
         if (sp.center && (sp.center.x !== 0.5 || sp.center.y !== cy755)) sp.center.set(0.5, cy755);
         var cap759 = { dewbug: 1.35, worm: 1.45, poring: 1.60, mush: 1.70, mossling: 1.55, crab: 1.60 }[key] || 1.95; // v70.60 與 fix754 同公式
-        var want = bossCell778(m, key) || ((m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap759)); // v70.78 MVP/世界王專屬格高,與 fix754 同表
+        var want = bossCell778(m, key) || ((m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap759)); // v70.79 MVP/世界王專屬格高,與 fix754 同表
         if (Math.abs(Math.abs(sp.scale.y) - want) > want * 0.12) {
           var sgn = sp.scale.x < 0 ? -1 : 1;
           sp.scale.set(sgn * want, want, 1);
@@ -757,7 +757,7 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.78') el.textContent = 'v70.78';
+    if (el.textContent !== 'v70.79') el.textContent = 'v70.79';
     var menu = document.querySelector('#sysMenu.on');
     el.style.display = (window.__LOBBY_ON__ || menu ||
       document.body.classList.contains('sys-open758')) ? 'none' : 'block';
@@ -766,7 +766,7 @@
       var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
     }
     var v = document.getElementById('ver');
-    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.78') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.78'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
+    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.79') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.79'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
   }
   try { ensureVersionBadge(); } catch (e) {}
   setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);

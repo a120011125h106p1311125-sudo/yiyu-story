@@ -1,11 +1,18 @@
 /* =========================================================================
-   GEFFEN · 吉芬城接圖樣張（v70.77，獨立模組）
+   GEFFEN · 吉芬城（v70.79 地面整張重做，獨立模組）
    - 盤點：原遊戲只有吉芬魔法森林 gef_fild07（野外 Lv.30~60），
      無吉芬城地圖；普隆德拉中央為整圖路徑（townrebuild），本城
      比照 B 線（b1line）以模組注入新地圖，不改 app 本體。
-   - 素材：既有吉芬 AI 素材 18 件（地面 3＋物件 15，洋紅底
-     去背轉 assets/prop/geffen/*.webp、assets/map/geffen*.webp，
+   - 素材：物件 15 件（洋紅底去背轉 assets/prop/geffen/*.webp，
      母檔未重壓、顯示縮放與圖檔分開）。拒絕程序圖。
+   - v70.79 地面整張重做：毛毛複檢 v70.77 地面拼貼硬接縫未過，
+     改比照南門/中央整圖作法——一張 2048 AI 生圖整圖地面
+     （assets/map/geffen_full.webp，中央圓形廣場符文陣對齊噴泉
+     (0,-3)、南北大道對齊街燈 x=±5、南端法陣對齊傳送 (0,38)），
+     96 寬置於 150 平面、邊緣同色淡出，無第二平面、無接縫。
+     舊拼貼真刪：ground-main 平鋪（mapart geffen 引用＋圖檔）、
+     廣場磚/草地貼片（貼片函式＋圖檔）全刪，app buildGround
+     對 geffen 源頭 return，冷載入無舊圖可冒。
    - 舊層不疊：props:'geffen' 使 app buildProps / WORLD2 DECOR
      無對應分支（不生成程序拼貼）；wildart 已排除 geffen
      （野外拼貼/蝴蝶不進城）；傳送程序圖隱藏，改用
@@ -18,11 +25,11 @@
 (function () {
   'use strict';
   if (window.__GEFFEN__) return;
-  var V = '?v=777';
+  var V = '?v=779';
 
   var MAP = {
     id: 'geffen', cn: '吉芬城', sub: '魔法之都・安全城鎮',
-    sky: 0xbcd2f2, fog: [0xd6e2f5, 0.0045], ground: 'geffen', rep: 13,
+    sky: 0xbcd2f2, fog: [0xd6e2f5, 0.0045], ground: 'none', rep: 1,
     terrain: null, props: 'geffen', bound: 44, music: 'field',
     safe: true, lv: [1, 99], tier: 0, spawnAt: [0, 26],
     spawns: [],
@@ -138,35 +145,71 @@
     return true;
   }
 
-  function groundPatch(R, file, x, z, size, rep, opacity) {
-    var t = tex(file);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep);
-    var m = new THREE.Mesh(
-      new THREE.PlaneGeometry(size, size),
-      new THREE.MeshLambertMaterial({
-        map: t, transparent: opacity < 1, opacity: opacity, depthWrite: false
-      })
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(x, 0.04, z);
-    m.renderOrder = 1;
-    m.userData = { geffenProp: 'groundpatch:' + file };
-    R.ZONE.group.add(m);
+  /* 整圖地面（比照 townrebuild）：150 平面＋96 寬整圖置中
+     (0,-3)，邊緣淡出到同色，無拼貼、無第二平面 */
+  var groundImg = null, groundTex = null, groundPlane = null;
+  function fullGround(R) {
+    if (!groundImg) {
+      groundImg = new Image(); groundImg.decoding = 'async';
+      groundImg.__tries = 0;
+      groundImg.onerror = function () {
+        if (++groundImg.__tries < 12) setTimeout(function () {
+          groundImg.src = 'assets/map/geffen_full.webp' + V + '&rt=' + groundImg.__tries;
+        }, 800 * groundImg.__tries);
+      };
+      groundImg.src = 'assets/map/geffen_full.webp' + V;
+    }
+    if (!groundPlane || !groundPlane.parent) {
+      groundPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(150, 150),
+        new THREE.MeshBasicMaterial({ color: 0x66784f, side: THREE.DoubleSide })
+      );
+      groundPlane.rotation.x = -Math.PI / 2;
+      groundPlane.position.set(0, 0, -3);
+      groundPlane.renderOrder = 0;
+      groundPlane.frustumCulled = false;
+      groundPlane.userData = { geffenProp: 'groundfull' };
+      R.ZONE.group.add(groundPlane);
+    }
+    if (!groundTex && groundImg.complete && groundImg.naturalWidth > 1) {
+      try {
+        var S = 2048, c = document.createElement('canvas');
+        c.width = S; c.height = S;
+        var g = c.getContext('2d');
+        g.fillStyle = '#66784f'; g.fillRect(0, 0, S, S);
+        var iw = S * 96 / 150, ix = (S - iw) / 2;
+        g.drawImage(groundImg, ix, ix, iw, iw);
+        [[ix + iw, 0, S, 0], [ix, 0, 0, 0], [0, ix + iw, 0, S], [0, ix, 0, 0]].forEach(function (f) {
+          var gr = g.createLinearGradient(f[0], f[1], f[2], f[3]);
+          gr.addColorStop(0, 'rgba(102,120,79,0)');
+          gr.addColorStop(0.45, 'rgba(102,120,79,0.82)');
+          gr.addColorStop(1, 'rgba(102,120,79,0.97)');
+          g.fillStyle = gr; g.fillRect(0, 0, S, S);
+        });
+        groundTex = new THREE.CanvasTexture(c);
+        groundTex.wrapS = groundTex.wrapT = THREE.ClampToEdgeWrapping;
+        groundTex.anisotropy = 8; groundTex.generateMipmaps = false;
+        groundTex.minFilter = THREE.LinearFilter;
+        groundTex.magFilter = THREE.LinearFilter;
+        if (THREE.SRGBColorSpace) groundTex.colorSpace = THREE.SRGBColorSpace;
+      } catch (err) { groundTex = null; }
+    }
+    if (groundTex && groundPlane.material.map !== groundTex) {
+      groundPlane.material.map = groundTex;
+      groundPlane.material.color.setHex(0xffffff);
+      groundPlane.material.needsUpdate = true;
+    }
   }
 
   function decorate() {
     var R = window.__RO3__;
     if (!R || !R.ZONE || R.ZONE.id !== 'geffen' || !R.ZONE.group) return;
+    fullGround(R);
     var found = false;
     R.ZONE.group.children.forEach(function (o) {
-      if (o.userData && o.userData.geffenProp) found = true;
+      if (o.userData && o.userData.geffenProp && o.userData.geffenProp !== 'groundfull') found = true;
     });
     if (found) return;
-
-    /* 地面分區：中央廣場磚＋東西草地，底層 ground-main 全圖 */
-    groundPatch(R, 'assets/map/geffen_plaza.webp', 0, -4, 46, 3, 1);
-    groundPatch(R, 'assets/map/geffen_grass.webp', -30, 6, 34, 2, 0.92);
-    groundPatch(R, 'assets/map/geffen_grass.webp', 30, 6, 34, 2, 0.92);
 
     PROPS.forEach(function (p) {
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -278,5 +321,5 @@
     injectMap(); wrapBuild(); decorate(); forestLabel();
   }, 500);
 
-  window.__GEFFEN__ = { map: MAP, props: PROPS, npcs: NPCS, version: '70.77' };
+  window.__GEFFEN__ = { map: MAP, props: PROPS, npcs: NPCS, version: '70.79' };
 })();

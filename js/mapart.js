@@ -26,8 +26,8 @@
     kunlun: 'assets/map/kunlun.webp?v=716',
     juno: 'assets/map/juno.webp?v=718',
     starfall: 'assets/map/starfall.webp?v=720',
-    worldroot: 'assets/map/worldroot.webp?v=722',
-    geffen: 'assets/map/geffen.webp?v=777'
+    worldroot: 'assets/map/worldroot.webp?v=722'
+    // v70.79 吉芬舊平鋪地面引用刪除，改整圖 geffen_full（geffen.js）
   };
   var cache = {};
 

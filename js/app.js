@@ -5438,7 +5438,7 @@ window.__boot = function () {
 
   /* ---------- 12.5 地面 ---------- */
   function buildGround(M) {
-    if (M.id === 'prontera' || M.id === 'prt_fild08') return; // v70.61 整區重做:舊地面/underlay/巨磚不再生成
+    if (M.id === 'prontera' || M.id === 'prt_fild08' || M.id === 'geffen') return; // v70.61 整區重做:舊地面/underlay/巨磚不再生成;v70.79 吉芬整圖地面,舊平鋪不再生成
     if (M.id === 'prt_fild08' && window.__MEADOW__) {
       window.__MEADOW__.ground(M, { ZONE: ZONE, terrainY: terrainY });
       return;

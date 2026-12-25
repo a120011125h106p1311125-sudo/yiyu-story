@@ -317,7 +317,7 @@
   // v70.60 小地圖整圖開頁即預載(與平面/preload 同 URL ?v=760 共用快取)，
   // 冷進場不再實心綠圓格紋等圖；未就緒時保留上一幀不清空(見 drawMini)。
   miniImg('assets/map/south_full.webp');
-  miniImg('assets/map/prontera_center_full.webp');
+  // v70.92 中央路線A:小地圖不用舊整圖(漸層+格線+標記)
   var miniLastZone760 = null;
   // v70.60 小地圖單一繪製路徑：舊版 app updateMinimap 每100ms填
   // 實心色圓、fix754 rAF 再疊整圖（未 clearRect、整圖寬264<336
@@ -341,7 +341,7 @@
     // 底：深色襯底（整圖未到時也不是實心綠/米色圓）
     g.fillStyle = '#2c3444'; g.fillRect(0, 0, S, S); // v70.60 未載底色深藍灰，非實心綠
     var geo = R.ZONE.id === 'prt_fild08' ? [0, -8.8, 60, 'assets/map/south_full.webp']
-      : R.ZONE.id === 'prontera' ? [0, 0, 60, 'assets/map/prontera_center_full.webp'] : null;
+      : null; // v70.92 中央路線A無整圖底圖
     // 整圖未到且同地圖已有好幀：保留上一幀(只更新標記需重畫底圖，
     // 故仍走下方；但底色改深藍灰+載入環，不再實心綠圓)
     var drew = false;
@@ -445,11 +445,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.91') badge.textContent = 'v70.91';
+      if (badge.textContent !== 'v70.92') badge.textContent = 'v70.92';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.91') loginEm.textContent = 'v70.91';
+    if (loginEm && loginEm.textContent !== 'v70.92') loginEm.textContent = 'v70.92';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -923,7 +923,7 @@
     d.zone = R.ZONE.id;
     var checks = [];
     if (R.ZONE.id === 'prontera' || R.ZONE.id === 'prt_fild08') {
-      checks.push(['地圖整圖', !!(window.__TOWNREBUILD__ && window.__TOWNREBUILD__.planeReady(R))]);
+      checks.push(['中央路線A地圖', !!(window.__TOWNREBUILD__ && window.__TOWNREBUILD__.planeReady(R))]);
     }
     var sp = R.player.sprite;
     checks.push(['玩家本體', !!(sp && sp.material && realTex760(sp.material.map))]);

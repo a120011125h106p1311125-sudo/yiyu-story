@@ -80,7 +80,6 @@
   // v70.60 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
   // 進場後才載）；與 index preload 同 URL 吃同一快取
   load('assets/map/south_full.webp?v=761', true); // 小地圖同 URL 共用快取
-  load('assets/map/prontera_center_full.webp?v=761', true);
   load('assets/char/npc/guard2.webp?v=761', true);
   // 1) 目前職業+三槽職業立刻高優先預載（進遊戲前通常已載完）
   load('assets/char/' + cur + '_sheet.webp' + suffix(cur), true);

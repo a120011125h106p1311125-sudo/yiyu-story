@@ -13,9 +13,9 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=791';
-var FULL={prontera:'assets/map/prontera_center_full.webp',prt_fild08:'assets/map/south_full.webp'};
-var GEO={prontera:[0,1.2,64],prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
+var V='?v=792';
+var FULL={prt_fild08:'assets/map/south_full.webp'}; // v70.92 中央改路線A(routea.js),舊整圖停建真刪除
+var GEO={prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
 var PLANE_W=150;
 var imgCache={}, planeTexCache={};
@@ -87,6 +87,7 @@ function ensurePlane(R){
 }
 function planeReady(R){
  if(!R||!R.ZONE||!R.ZONE.group)return false;
+ if(R.ZONE.id==='prontera')return !!(window.__ROUTEA__&&window.__ROUTEA__.ready()); // v70.92 中央路線A貼圖就緒
  var file=FULL[R.ZONE.id];if(!file)return true;
  var img=loadImg(file);
  if(!img.complete||!(img.naturalWidth>1))return false;
@@ -100,7 +101,6 @@ function planeReady(R){
    保留：本體（身分）、中央功能 NPC/居民/攤位（renderOrder 白名單）、
    傳送功能物件、新平面、守衛、出口標示。 */
 var NPC_KEEP={19:1,21:1,36:1,38:1,39:1};
-var STALL_KEEP=[[-5.4,12],[5.4,12],[-7.6,-2.2],[7.6,-2.2],[0,16.5],[-8.8,9.2]];
 function protectedSet(R){
  var prot=new Set();
  try{
@@ -119,12 +119,11 @@ function legacyPurge(R){
   for(var i=0;i<children.length;i++){
    var o=children[i];
    if(prot.has(o))continue;
-   if(o.userData&&(o.userData.__newZone761||o.userData.__gateGuard||o.userData.__exitSign761||o.userData.__exitRing761||o.userData.__stallShadow85))continue;
+   if(o.userData&&(o.userData.__routeA||o.userData.__newZone761||o.userData.__gateGuard||o.userData.__exitSign761||o.userData.__exitRing761))continue; // v70.92 路線A群組保護;舊攤位影/攤位sprite不再保留
    var dead=false;
    if(o.isSprite){
-    if(zone==='prontera'&&(NPC_KEEP[o.renderOrder]||o.userData.__z85))dead=false; // v70.85 z排序後renderOrder=100+z，靠標籤保留
-    else if(zone==='prontera'&&(o.renderOrder===40||o.userData.__z85==='stall')&&STALL_KEEP.some(function(c){
-      return Math.abs(o.position.x-c[0])<0.6&&Math.abs(o.position.z-c[1])<0.6;}))dead=false;
+    if(zone==='prontera'&&(NPC_KEEP[o.renderOrder]||(o.userData.__z85&&o.userData.__z85!=='stall')))dead=false; // v70.92 攤位sprite不保留 // v70.85 z排序後renderOrder=100+z，靠標籤保留
+    // v70.92 中央攤位/建築疊圖sprite真刪除,改routea.js 3D攤位/小屋
     else dead=true;
    }else if(o.isMesh||o.isInstancedMesh||o.isPoints||o.isLine)dead=true;
    if(dead)kill.push(o);
@@ -310,31 +309,12 @@ function guardPortals(R){
    portals.push({to:wide.to,label:base.label,x:dx,z:wide.z,sprite:base.sprite,ring:base.ring,__wide761:1});
  });
 }
-/* v70.85 攤位/功能NPC 腳下軟影：sprite 貼整圖不浮空（落地感） */
-var stallShadowTex=null;
-function ensureStallShadows(R){
- var g=R.ZONE.group;if(!g)return;
- var has=false;g.traverse(function(o){if(o.userData&&o.userData.__stallShadow85)has=true;});
- if(has)return; // group持久、children換圖清除，靠存在檢查重建
- if(!stallShadowTex){
-  var c=document.createElement('canvas');c.width=128;c.height=64;var q=c.getContext('2d');
-  var grd=q.createRadialGradient(64,32,2,64,32,62);
-  grd.addColorStop(0,'rgba(40,32,20,0.42)');grd.addColorStop(0.6,'rgba(40,32,20,0.20)');grd.addColorStop(1,'rgba(40,32,20,0)');
-  q.fillStyle=grd;q.beginPath();q.ellipse(64,32,62,30,0,0,6.29);q.fill();
-  stallShadowTex=new THREE.CanvasTexture(c);
-  stallShadowTex.minFilter=THREE.LinearFilter;stallShadowTex.magFilter=THREE.LinearFilter;stallShadowTex.generateMipmaps=false;
- }
- [[-5.4,12,2.2],[5.4,12,2.6],[-7.6,-2.2,2.6],[7.6,-2.2,2.6],[-8.8,9.2,2.6],[0,16.5,2.4],
-  [7.4,4,1.5],[-7.4,4,1.5],[-6,-6,1.5]].forEach(function(k){
-  var sh=new THREE.Mesh(new THREE.PlaneGeometry(k[2],k[2]*0.55),
-   new THREE.MeshBasicMaterial({map:stallShadowTex,transparent:true,opacity:0.9,depthWrite:false}));
-  sh.rotation.x=-Math.PI/2;sh.renderOrder=4;sh.position.set(k[0],0.05,k[1]);
-  sh.userData.__stallShadow85=1;g.add(sh);});
-}
+/* v70.92 中央攤位軟影改 routea.js 圓形假陰影,舊 ensureStallShadows 刪除 */
 function guardBodies(R){
  if(!R||!R.ZONE||!R.ZONE.group)return;
  if(R.ZONE.id!=='prontera'&&R.ZONE.id!=='prt_fild08')return;
  try{ensurePlane(R);}catch(e){}
+ try{if(R.ZONE.id==='prontera'&&window.__ROUTEA__)window.__ROUTEA__.ensure(R);}catch(e){} // v70.92 中央路線A
  try{legacyPurge(R);}catch(e){}
  try{ensureNpcs(R);}catch(e){}
  try{ensureExit(R);}catch(e){}
@@ -356,24 +336,12 @@ function guardBodies(R){
   function rect(key,x0,x1,z0,z1){addC({rect:1,x0:x0,x1:x1,z0:z0,z1:z1,x:(x0+x1)/2,z:(z0+z1)/2,__z86c:1,key:key});}
   function circ(key,x,z,r){addC({x:x,z:z,r:r,__z86c:1,key:key});}
   if(R.ZONE.id==='prontera'){
-   addC({ellipse:1,x:0.2,z:1.0,rx:7.6,rz:5.6,__z86c:1,key:'fountain'});
-   // 功能攤位/建築 sprite 依視覺寬矩形（寬=高x寬高比，深度±0.75）
-   [[-5.4,12,0.72],[5.4,12,0.95],[-7.6,-2.2,0.93],[7.6,-2.2,1.04],[-8.8,9.2,1.05],[0,16.5,0.88]]
-    .forEach(function(k,i){rect('stall'+i,k[0]-k[2],k[0]+k[2],k[1]-0.75,k[1]+0.75);});
-   [[7.4,4],[-7.4,4],[-6,-6]].forEach(function(k,i){circ('npc'+i,k[0],k[1],0.55);});
-   // 整圖建築帶：北側房屋/城牆（留中央大道 |x|<3.6 通天津町傳送）
-   rect('paint-nw',-28.6,-3.6,-28.6,-16.5);
-   rect('paint-ne',3.6,28.6,-28.6,-16.5);
-   // 東西側房屋（留東西路 z -3.6..3.6 通傳送點）
-   rect('paint-w',-28.6,-19.5,-16.5,-3.6);
-   rect('paint-e',19.5,28.6,-16.5,-3.6);
-   rect('paint-sw-house',-28.6,-19.5,3.6,19.5);
-   rect('paint-se-house',19.5,28.6,3.6,28.6);
-   rect('paint-se2',16.5,28.6,19.5,31.4);
-   // 整圖攤位與大樹（廣場四角畫的攤棚/樹冠幹）
-   [[-12.4,-7.5],[10.8,-8.3],[-12.8,11.3],[12.6,11.7]].forEach(function(k,i){circ('paint-stall'+i,k[0],k[1],2.1);});
-   [[-17.5,-9.5],[16.8,-10.5],[-17,17.5],[15.5,16.5]].forEach(function(k,i){circ('paint-tree'+i,k[0],k[1],1.7);});
-   ensureStallShadows(R);
+   // v70.92 路線A footprint:與 routea.js 視覺同源(噴泉圓/房屋矩形/攤位/城門柱),
+   // 舊整圖 paint-*/stall*/fountain橢圓 footprint 全清,通道(十字大道/四向城門)保留
+   var raCs=(window.__ROUTEA__&&window.__ROUTEA__.colliders)?window.__ROUTEA__.colliders():[];
+   var raKeys={};raCs.forEach(function(c){raKeys[c.key]=1;});
+   for(var ri=cs.length-1;ri>=0;ri--)if(cs[ri].__z86c&&!raKeys[cs[ri].key])cs.splice(ri,1);
+   raCs.forEach(function(c){addC(c);});
   } else if(R.ZONE.id==='prt_fild08'){
    // 舊樹/柵欄碰撞隨舊區刪除，只留本檔 footprint
    for(var ci=cs.length-1;ci>=0;ci--)if(!cs[ci].__z86c)cs.splice(ci,1);

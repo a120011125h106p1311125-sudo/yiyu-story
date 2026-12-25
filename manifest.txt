@@ -765,7 +765,7 @@ assets/embedded/fccafb5be2238757b0b582ae0a18e7b02955b9e9.webp	5114	-	a4a1b078c54
 assets/embedded/feff8b7e795cab6c8fb6d79a9cf0498111da1d22.webp	5964	-	84f88341b7a2
 assets/embedded/ff1e916de887f354f8492f6d7590d74fc079276a.webp	6166	-	f6212a6b7325
 css/game.css	87111	1387	86eb9eede688
-index.html	25183	409	22b21e5f6c6e
+index.html	25225	409	17b047226b1b
 js/_bundle_src.js	236858	5276	1952515cc72e
 js/achieve.js	19780	380	f320340f7746
 js/app.js	1178227	26314	b5a7eb8c8a1a
@@ -786,7 +786,7 @@ js/collect.js	16575	314	83772b2e703b
 js/daily.js	15081	316	d48774f0ce11
 js/deathpen.js	7983	183	511d83380141
 js/endgame.js	21646	467	557bd6443825
-js/fix754.js	60140	1132	3caf42a9da9c
+js/fix754.js	60140	1132	ee598b1402d3
 js/guide.js	6851	132	5633c31fc0ad
 js/guild.js	8068	165	88d384be6f54
 js/guildtrade.js	35348	680	32cf5c1463a8
@@ -799,7 +799,7 @@ js/movefx.js	3343	99	ebcc3692eaca
 js/perf.js	2723	71	e9fbe0dd755e
 js/pet.js	6918	186	519af4039432
 js/petplus.js	10399	201	c3e079e65064
-js/preload.js	4769	101	6d7b1269a890
+js/preload.js	4769	101	5a3223999025
 js/quests.js	27233	577	2a0e32bf6329
 js/setbonus.js	8439	202	9ae85aa55901
 js/shop.js	10357	225	c45dfc4cac87
@@ -813,10 +813,12 @@ js/townplus.js	64053	1390	aae2bd8196c2
 js/townplus.js.gz	18226	-	9a23eef328a0
 js/tutorial.js	9420	191	8e65ea8b2656
 js/uipolish.js	7166	164	d01335c6e6d0
-js/visfix.js	41297	756	23b85a83156c
-js/wildart.js	34353	874	f125513bb55f
+js/visfix.js	41297	756	4040dfeb1c1e
+js/wildart.js	34524	874	e58c25dce67d
 js/wildart.js.gz	9157	-	cc24143f3eab
-js/worldboss.js	11336	250	c5a2076d7021
+js/worldboss.js	11399	250	8e88efdce1c7
 js/worldplus.js	197865	4697	2a36a1f07c08
-js/worldplus.min.js	279297	1	02199a754458
+js/worldplus.min.js	229169	1	cf2e3d206e53
 sw.js	4022	123	dfa40ebb3d80
+js/geffen.js	11918	282	0442b267679b
+js/mapart.js	3808	90	701ca2607e29

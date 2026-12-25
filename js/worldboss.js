@@ -89,7 +89,7 @@
     if (window.__LOBBY_ON__) return false;
     var Z = window.__RO3__ && window.__RO3__.ZONE;
     var id = Z && (Z.map || Z.id);
-    return !!id && id !== 'prontera';
+    return !!id && id !== 'prontera' && id !== 'geffen'; // v70.77 吉芬城安全城不刷世界王
   }
   function mapName() {
     var Z = window.__RO3__ && window.__RO3__.ZONE;

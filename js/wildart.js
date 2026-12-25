@@ -730,7 +730,7 @@
     clearAll();
     var id = R.ZONE.id;
     // 地圖地形：直接查表（WORLDMAPS 不一定對外暴露）
-    if (id === 'prt_fild08' || id === 'prontera') return; // v70.61 南門/中央整區重做:野外拼貼不再生成
+    if (id === 'prt_fild08' || id === 'prontera' || id === 'geffen') return; // v70.61 南門/中央整區重做:野外拼貼不再生成;v70.77 吉芬城不進野外拼貼
     var KIND = { gef_fild07: 'forest', moc_fild07: 'sand' };
     var kind = KIND[id] || 'grass';
 
@@ -857,7 +857,7 @@
     var id = R.ZONE.id;
     if (id === zid) return;
     // 城鎮與副本地圖不處理（各自有自己的美術層）
-    if (id === 'prontera' || id === 'c_tower4' || !id) { zid = id; clearAll(); dropGrade(); return; }
+    if (id === 'prontera' || id === 'geffen' || id === 'c_tower4' || !id) { zid = id; clearAll(); dropGrade(); return; }
     if (!R.ZONE.built) return;
     zid = id;
     clearAll();

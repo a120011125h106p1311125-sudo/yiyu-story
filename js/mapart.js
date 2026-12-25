@@ -26,7 +26,8 @@
     kunlun: 'assets/map/kunlun.webp?v=716',
     juno: 'assets/map/juno.webp?v=718',
     starfall: 'assets/map/starfall.webp?v=720',
-    worldroot: 'assets/map/worldroot.webp?v=722'
+    worldroot: 'assets/map/worldroot.webp?v=722',
+    geffen: 'assets/map/geffen.webp?v=777'
   };
   var cache = {};
 

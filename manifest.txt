@@ -765,7 +765,7 @@ assets/embedded/fccafb5be2238757b0b582ae0a18e7b02955b9e9.webp	5114	-	a4a1b078c54
 assets/embedded/feff8b7e795cab6c8fb6d79a9cf0498111da1d22.webp	5964	-	84f88341b7a2
 assets/embedded/ff1e916de887f354f8492f6d7590d74fc079276a.webp	6166	-	f6212a6b7325
 css/game.css	87007	1386	26424d96cf06
-index.html	24604	407	86853fc9d341
+index.html	24768	407	44e08be36748
 js/_bundle_src.js	236858	5276	1952515cc72e
 js/achieve.js	19780	380	f320340f7746
 js/app.js	1178227	26314	b5a7eb8c8a1a
@@ -801,6 +801,7 @@ js/shop.js	10357	225	c45dfc4cac87
 js/three.min.js	613740	8	72c8a8302444
 js/three.min.js.gz	153954	-	31ed61e453c1
 js/title.js	12048	251	897fe5f2043e
+js/tutorial.js	5918	125	732193c86234
 js/townart.js	72734	1739	652d20059cd9
 js/townart.js.gz	19030	-	2028311befe8
 js/townplus.js	64053	1390	aae2bd8196c2

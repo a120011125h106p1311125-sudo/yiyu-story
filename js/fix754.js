@@ -430,11 +430,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.67') badge.textContent = 'v70.67';
+      if (badge.textContent !== 'v70.68') badge.textContent = 'v70.68';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.67') loginEm.textContent = 'v70.67';
+    if (loginEm && loginEm.textContent !== 'v70.68') loginEm.textContent = 'v70.68';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -1128,5 +1128,5 @@
   setInterval(function () { try { lobbyTick760(); } catch (e) {} }, 300);
   try { lobbyTick760(); } catch (e) {}
 
-  window.__FIX754__ = { version: '70.67', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini758: drawMini758, stateTick758: stateTick758, stateTick757: stateTick758, preRender758: preRender758, worldReady758: worldReady758, worldReadyDetail760: worldReadyDetail760, clearWarpOverlay760: clearWarpOverlay760, loadMaskTick758: loadMaskTick758, shrinkPlates758: shrinkPlates758, hintTick758: hintTick758, bubbleTick758: bubbleTick758, mobWant758: mobWant758, installRenderHook758: installRenderHook758, gateVerify759: gateVerify759, syncMiniName759: syncMiniName759, plusTagTick759: plusTagTick759, lobbyTick760: lobbyTick760, slotJob760: slotJob760, renderHookOn: function () { return renderHookOn; } };
+  window.__FIX754__ = { version: '70.68', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini758: drawMini758, stateTick758: stateTick758, stateTick757: stateTick758, preRender758: preRender758, worldReady758: worldReady758, worldReadyDetail760: worldReadyDetail760, clearWarpOverlay760: clearWarpOverlay760, loadMaskTick758: loadMaskTick758, shrinkPlates758: shrinkPlates758, hintTick758: hintTick758, bubbleTick758: bubbleTick758, mobWant758: mobWant758, installRenderHook758: installRenderHook758, gateVerify759: gateVerify759, syncMiniName759: syncMiniName759, plusTagTick759: plusTagTick759, lobbyTick760: lobbyTick760, slotJob760: slotJob760, renderHookOn: function () { return renderHookOn; } };
 })();

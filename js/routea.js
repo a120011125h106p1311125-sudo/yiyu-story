@@ -8,7 +8,7 @@
    樹冠改細：AI 細葉貼圖 leaf.webp＋多層小球冠。 */
 (function () {
 'use strict'; if (window.__ROUTEA__) return;
-var V = '?v=792', BASE = 'assets/map/routea/';
+var V = '?v=793', BASE = 'assets/map/routea/';
 var texCache = {}, ready = false, builtFor = null;
 function tex(name, rx, ry) {
   if (texCache[name]) return texCache[name];
@@ -28,11 +28,14 @@ function mats() {
   if (M) return M;
   M = {
     tile: lam(tex('tile.webp'), 0xbfb09a), brick: lam(tex('brick.webp'), 0xa88a70), grass: lam(tex('grass.webp'), 0xa9bd92),
-    wall: lam(tex('wall.webp'), 0xe9ddc9), roof: lam(tex('roof.webp', 2, 1), 0xd8c8bc), wood: lam(tex('wood.webp'), 0xcbb59a),
+    wall: lam(tex('wall.webp'), 0xe9ddc9), wallSide: lam(tex('wall.webp'), 0xb8a88e),
+    wallBack: lam(tex('wall.webp'), 0xcabfa8), roof: lam(tex('roof.webp', 2, 1), 0xd8c8bc),
+    wood: lam(tex('wood.webp'), 0xcbb59a), woodDark: lam(tex('wood.webp'), 0x8a6f52),
+    found: lam(tex('stone.webp', 2, 1), 0x9c948a),
     awning: lam(tex('awning.webp')), stone: lam(tex('stone.webp', 3, 1)),
     water: new THREE.MeshLambertMaterial({ map: tex('water.webp', 2, 2), transparent: true, opacity: 0.92 }),
     trunk: lam(tex('wood.webp'), 0x9a7a5c),
-    leaf: lam(tex('leaf.webp', 2, 2)), leaf2: lam(tex('leaf.webp', 2, 2), 0xd8e8c8),
+    leaf: lam(tex('leaf.webp', 2, 2), 0xa8b89a), leaf2: lam(tex('leaf.webp', 2, 2), 0xbfc9ae), leaf3: lam(tex('leaf.webp', 2, 2), 0x93a487),
     lamp: new THREE.MeshBasicMaterial({ color: 0xffe6a8 }),
     blob: new THREE.MeshBasicMaterial({ color: 0x2e3a2a, transparent: true, opacity: 0.26, depthWrite: false })
   };
@@ -118,17 +121,60 @@ function gableRoof(w, h, d, m) {
 }
 function house(g, x, z, ry, w, d, wh, rh) {
   var m = mats(), hg = new THREE.Group();
-  var walls = new THREE.Mesh(new THREE.BoxGeometry(w, wh, d), m.wall); walls.position.y = wh / 2; hg.add(walls);
-  var roof = gableRoof(w + 0.7, rh, d + 0.7, m.roof); roof.position.y = wh; hg.add(roof);
-  var door = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.8, 0.12), m.wood);
-  door.position.set(0, 0.9, d / 2 + 0.05); hg.add(door);
+  // v70.93 側牆深度:Box六面不同明度(側牆暗/正面亮/背面中),不再像平面貼圖
+  var walls = new THREE.Mesh(new THREE.BoxGeometry(w, wh, d),
+    [m.wallSide, m.wallSide, m.woodDark, m.found, m.wall, m.wallBack]);
+  walls.position.y = wh / 2; hg.add(walls);
+  // 石基座(寬出牆面)+牆基接地影帶
+  var found = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, 0.42, d + 0.36), m.found);
+  found.position.y = 0.21; hg.add(found);
+  var skirt = new THREE.Mesh(new THREE.BoxGeometry(w + 0.55, 0.1, d + 0.55),
+    new THREE.MeshBasicMaterial({ color: 0x3a3428, transparent: true, opacity: 0.34, depthWrite: false }));
+  skirt.position.y = 0.06; skirt.renderOrder = 4; hg.add(skirt);
+  // 屋簷厚度:簷口木樑框(四邊)+屋頂
+  var eave = new THREE.Mesh(new THREE.BoxGeometry(w + 0.85, 0.22, d + 0.85), m.woodDark);
+  eave.position.y = wh + 0.05; hg.add(eave);
+  var roof = gableRoof(w + 0.7, rh, d + 0.7, m.roof); roof.position.y = wh + 0.16; hg.add(roof);
+  // 山牆三角面改牆面貼圖(舊版屋頂貼圖=平面感來源)
+  [-1, 1].forEach(function (sgn) {
+    var gv = new Float32Array([-w/2,0,0, w/2,0,0, 0,rh*0.92,0]);
+    var gg = new THREE.BufferGeometry();
+    gg.setAttribute('position', new THREE.BufferAttribute(gv, 3));
+    gg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0,0,1,0,.5,1]), 2));
+    gg.computeVertexNormals();
+    var gm = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: m.wall.map, color: sgn > 0 ? 0xe9ddc9 : 0xcabfa8, side: THREE.DoubleSide }));
+    gm.position.set(0, wh + 0.16, sgn * (d / 2 + 0.02)); hg.add(gm);
+  });
+  // 煙囪(體積感)
+  var chim = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.15, 0.55), m.found);
+  chim.position.set(w * 0.27, wh + rh * 0.72, 0); hg.add(chim);
+  var chimCap = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.75), m.woodDark);
+  chimCap.position.set(w * 0.27, wh + rh * 0.72 + 0.62, 0); hg.add(chimCap);
+  // 四角木柱
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function (c) {
+    var post = new THREE.Mesh(new THREE.BoxGeometry(0.24, wh, 0.24), m.woodDark);
+    post.position.set(c[0] * (w / 2 - 0.02), wh / 2, c[1] * (d / 2 - 0.02)); hg.add(post);
+  });
+  var door = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.8, 0.14), m.wood);
+  door.position.set(0, 0.9, d / 2 + 0.06); hg.add(door);
+  var step = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.6), m.found);
+  step.position.set(0, 0.09, d / 2 + 0.42); hg.add(step);
   [-w / 4, w / 4].forEach(function (wx) {
-    var win = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.9, 0.1), m.lamp);
-    win.position.set(wx, wh * 0.58, d / 2 + 0.04); hg.add(win);
+    var win = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.9, 0.12), m.lamp);
+    win.position.set(wx, wh * 0.58, d / 2 + 0.05); hg.add(win);
+    var frame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.07), m.woodDark);
+    frame.position.set(wx, wh * 0.58, d / 2 + 0.02); hg.add(frame);
+  });
+  // 側牆窗(左右側面各一,證明側牆存在)
+  [-1, 1].forEach(function (sgn) {
+    var sw = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.8), m.lamp);
+    sw.position.set(sgn * (w / 2 + 0.04), wh * 0.58, 0); hg.add(sw);
+    var sf = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.0, 0.95), m.woodDark);
+    sf.position.set(sgn * (w / 2 + 0.01), wh * 0.58, 0); hg.add(sf);
   });
   hg.position.set(x, 0, z); hg.rotation.y = ry; g.add(hg);
   var rot = Math.abs(Math.sin(ry)) > 0.5;
-  blob(g, x, z, (rot ? d : w) * 0.62, (rot ? w : d) * 0.62, 0.3);
+  blob(g, x + 0.35, z + 0.35, (rot ? d : w) * 0.68, (rot ? w : d) * 0.68, 0.34);
 }
 function stall(g, x, z, ry) {
   var m = mats(), sg = new THREE.Group();
@@ -142,15 +188,27 @@ function stall(g, x, z, ry) {
   blob(g, x, z - 0.35, 2.1, 1.5, 0.3);
 }
 function tree(g, x, z, s) {
-  var m = mats();
-  cyl(g, 0.16 * s, 0.26 * s, 1.9 * s, m.trunk, x, 0.95 * s, z, 9);
-  // 細化樹冠：多層小球＋細葉貼圖（樣張樹冠較簡修正）
-  [[0,3.1,0,1.05],[-0.75,2.6,0.25,0.78],[0.75,2.65,-0.2,0.8],[-0.35,3.5,-0.3,0.72],
-   [0.4,3.45,0.35,0.7],[0,2.35,0.55,0.66],[-0.55,2.3,-0.5,0.62]].forEach(function (p, i) {
-    var o = new THREE.Mesh(new THREE.SphereGeometry(p[3] * s, 12, 10), i % 2 ? m.leaf2 : m.leaf);
-    o.position.set(x + p[0] * s, p[1] * s, z + p[2] * s); o.scale.y = 0.9; g.add(o);
+  var m = mats(), seed = hash(x, z);
+  // v70.93 樹幹加粗+分叉(舊版細桿+圓球=棒棒糖)
+  cyl(g, 0.24 * s, 0.42 * s, 2.1 * s, m.trunk, x, 1.05 * s, z, 10);
+  cyl(g, 0.34 * s, 0.52 * s, 0.5 * s, m.trunk, x, 0.25 * s, z, 10); // 根部膨大
+  [[-0.55, 2.35, 0.15, 0.62], [0.6, 2.45, -0.1, -0.58], [0.05, 2.6, 0.5, 0.3]].forEach(function (b) {
+    var br = cyl(g, 0.09 * s, 0.17 * s, 1.35 * s, m.trunk, x + b[0] * s * 0.55, b[1] * s, z + b[2] * s, 8);
+    br.rotation.z = b[3]; br.rotation.x = b[2] * 0.5;
   });
-  blob(g, x, z, 1.45 * s, 1.45 * s, 0.3);
+  // 樹冠:不規則多球錯落(大小/扁率/旋轉逐樹種子變化)+降飽和材質
+  var blobs = [[0,3.35,0,1.12],[-0.95,2.85,0.3,0.82],[0.9,2.95,-0.35,0.88],[-0.45,3.85,-0.4,0.74],
+   [0.55,3.8,0.45,0.7],[0.15,2.6,0.75,0.68],[-0.7,2.55,-0.65,0.64],[1.05,3.4,0.35,0.58],[-1.1,3.3,-0.15,0.6]];
+  blobs.forEach(function (p, i) {
+    var jx = (hash(x + i * 3.1, z) - 0.5) * 0.36, jz = (hash(x, z + i * 2.7) - 0.5) * 0.36;
+    var o = new THREE.Mesh(new THREE.SphereGeometry(p[3] * s, 11, 9),
+      [m.leaf, m.leaf2, m.leaf3][i % 3]);
+    o.position.set(x + (p[0] + jx) * s, p[1] * s, z + (p[2] + jz) * s);
+    o.scale.set(1 + (hash(i, x) - 0.5) * 0.45, 0.72 + hash(i, z) * 0.3, 1 + (hash(z, i) - 0.5) * 0.45);
+    o.rotation.set(hash(i,x)*0.7, hash(i,z)*3.1, hash(x,i)*0.7);
+    g.add(o);
+  });
+  blob(g, x + 0.3, z + 0.3, 1.7 * s, 1.55 * s, 0.34);
 }
 function lamp(g, x, z) {
   var m = mats();
@@ -222,13 +280,31 @@ function build(R) {
   box(g, 2.2, 1.5, 0.14, m.wood, BOARD[0], 1.55, BOARD[1]);
   var bRoof = gableRoof(2.7, 0.6, 0.9, m.roof); bRoof.position.set(BOARD[0], 2.3, BOARD[1]); g.add(bRoof);
   blob(g, BOARD[0], BOARD[1], 1.5, 0.9, 0.3);
-  // 副本入口：石柱拱門＋水紋光幕
-  [-1.5, 1.5].forEach(function (px) { box(g, 0.7, 3.4, 0.7, m.stone, PORTAL[0] + px, 1.7, PORTAL[1]); });
-  box(g, 3.9, 0.6, 0.9, m.stone, PORTAL[0], 3.55, PORTAL[1]);
-  var veil = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.1),
-    new THREE.MeshBasicMaterial({ map: tex('water.webp', 1, 2), transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
-  veil.position.set(PORTAL[0], 1.6, PORTAL[1]); g.add(veil);
-  blob(g, PORTAL[0], PORTAL[1], 2.2, 1.2, 0.28);
+  // 副本入口 v70.93:3D石拱(雙層柱+柱基柱頭+拱頂厚度+台階)+雙層光幕體積感
+  [-1.5, 1.5].forEach(function (px) {
+    box(g, 1.05, 0.5, 1.05, m.found, PORTAL[0] + px, 0.25, PORTAL[1]);          // 柱基
+    box(g, 0.78, 3.1, 0.78, m.stone, PORTAL[0] + px, 2.0, PORTAL[1]);          // 主柱
+    box(g, 0.5, 3.1, 0.5, m.found, PORTAL[0] + px * 1.32, 2.0, PORTAL[1] - 0.55); // 後排副柱(深度)
+    box(g, 1.0, 0.42, 1.0, m.found, PORTAL[0] + px, 3.72, PORTAL[1]);          // 柱頭
+    var orb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), m.lamp);
+    orb.position.set(PORTAL[0] + px, 4.2, PORTAL[1]); g.add(orb);
+  });
+  box(g, 4.3, 0.62, 1.15, m.stone, PORTAL[0], 4.05, PORTAL[1]);                // 拱樑(有厚度)
+  box(g, 4.7, 0.28, 1.45, m.woodDark, PORTAL[0], 4.48, PORTAL[1]);             // 簷板
+  var pRoof = gableRoof(5.0, 0.85, 1.9, m.roof); pRoof.position.set(PORTAL[0], 4.62, PORTAL[1]); g.add(pRoof);
+  box(g, 3.6, 0.22, 1.7, m.found, PORTAL[0], 0.11, PORTAL[1] + 0.75);          // 台階
+  box(g, 3.0, 0.22, 1.2, m.found, PORTAL[0], 0.3, PORTAL[1] + 0.45);
+  [-0.32, 0, 0.32].forEach(function (vz, vi) {
+    var veil = new THREE.Mesh(new THREE.PlaneGeometry(2.25 - vi * 0.18, 3.35),
+      new THREE.MeshBasicMaterial({ map: tex('water.webp', 1, 2), transparent: true,
+        opacity: vi === 1 ? 0.5 : 0.26, side: THREE.DoubleSide, depthWrite: false,
+        color: vi === 1 ? 0xbfe4ff : 0x7fb8e8 }));
+    veil.position.set(PORTAL[0], 1.95, PORTAL[1] + vz); veil.userData.__raVeil = vi; g.add(veil);
+  });
+  var glow = new THREE.Mesh(new THREE.CircleGeometry(1.7, 24),
+    new THREE.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.22, depthWrite: false }));
+  glow.rotation.x = -Math.PI / 2; glow.position.set(PORTAL[0], 0.09, PORTAL[1] + 0.5); glow.renderOrder = 4; g.add(glow);
+  blob(g, PORTAL[0] + 0.3, PORTAL[1] + 0.3, 2.6, 1.5, 0.3);
   /* 四向城門 */
   arch(g, 0, 29.5, 0); arch(g, 0, -28, 0);
   arch(g, -28.6, 0, Math.PI / 2); arch(g, 28.6, 0, Math.PI / 2);
@@ -270,26 +346,58 @@ var t0 = Date.now();
   R.ZONE.group.traverse(function (o) {
     if (o.userData && o.userData.__raWater) o.rotation.y = t * 0.12;
     if (o.userData && o.userData.__raSpray) o.rotation.y = -t * 0.5;
+      if (o.userData && o.userData.__raVeil !== undefined) o.material.opacity = (o.userData.__raVeil === 1 ? 0.5 : 0.26) + Math.sin(t * 2.2 + o.userData.__raVeil) * 0.09;
   });
 })();
 /* 居民漫步不進屋:townplus 錨點/巡邏路線與新屋體重疊者推出門前 */
 function folkGuard() {
   var R = window.__RO3__, tp = window.__TOWNPLUS__;
   if (!R || !R.ZONE || R.ZONE.id !== 'prontera' || !tp || !tp.folkRaw) return;
-  var rects = [[SHOP[0] - 1.8, SHOP[0] + 1.8, SHOP[1] - 2.1, SHOP[1] + 2.1],
-               [INN[0] - 1.9, INN[0] + 1.9, INN[1] - 2.3, INN[1] + 2.3]];
+  // v70.93 居民/衛兵不站攤位屋頂/傳送門/箱子/噴泉/建築:全 collider 推出
+  var cs = colliders().filter(function (c) { return c.key.indexOf('ra-npc') !== 0 && c.key.indexOf('ra-gate') !== 0; });
   tp.folkRaw().forEach(function (f) {
-    rects.forEach(function (r) {
-      if (f.x > r[0] && f.x < r[1] && f.z > r[2] && f.z < r[3]) {
-        f.x = r[1] + 0.9; f.tx = r[1] + 2.2; f.tz = f.z;
+    // v70.93 衛兵舊巡邏路線穿商店/傳送門(bundle內舊路線):改西/東大道往返
+    if (f.route && !f.__raRoute) {
+      f.__raRoute = 1;
+      f.route = f.x < 0 ? [[-8.6, 3.5], [-8.6, 15.5]] : [[11.5, 14.5], [11.5, 3.0]];
+      f.ri = 0; f.x = f.route[0][0]; f.z = f.route[0][1]; f.tx = f.route[1][0]; f.tz = f.route[1][1]; // 站位直接移到大道起點,不穿商店
+    }
+    // 漫步目標落在物件上就取消(不走上攤位/箱子/傳送門)
+    if (!f.route) cs.forEach(function (c) {
+      var inside = c.rect
+        ? (f.tx > c.x0 - 0.55 && f.tx < c.x1 + 0.55 && f.tz > c.z0 - 0.55 && f.tz < c.z1 + 0.55)
+        : (Math.hypot(f.tx - c.x, f.tz - c.z) < (c.r || 0.5) + 0.5);
+      if (inside) { f.tx = f.x; f.tz = f.z; f.wait = Math.max(f.wait || 0, 0.6); }
+    });
+    for (var iter = 0; iter < 3; iter++) cs.forEach(function (c) {
+      if (c.rect) {
+        var pad = 1.15, padN = 3.8; // sprite高2.05:北側貼建築身體疊屋頂像站屋頂,北推出2.4
+        if (f.x > c.x0 - pad && f.x < c.x1 + pad && f.z > c.z0 - padN && f.z < c.z1 + pad) {
+          var dl = f.x - (c.x0 - pad), dr = (c.x1 + pad) - f.x, dn = f.z - (c.z0 - padN), ds = (c.z1 + pad) - f.z;
+          var mn = Math.min(dl, dr, dn, ds);
+          if (mn === dl) f.x = c.x0 - pad; else if (mn === dr) f.x = c.x1 + pad;
+          else if (mn === dn) f.z = c.z0 - padN; else f.z = c.z1 + pad;
+          f.tx = f.x; f.tz = f.z; f.wait = Math.max(f.wait || 0, 0.4);
+        }
+      } else {
+        var dx = f.x - c.x, dz = f.z - c.z, rr = (c.r || 0.5) + 0.95, d2 = dx * dx + dz * dz;
+        if (d2 < rr * rr) {
+          var d = Math.sqrt(d2) || 0.01;
+          if (d < 0.05) { dx = 0; dz = 1; d = 1; }
+          f.x = c.x + dx / d * rr; f.z = c.z + dz / d * rr;
+          f.tx = f.x; f.tz = f.z; f.wait = Math.max(f.wait || 0, 0.4);
+        }
       }
     });
+    // 噴泉環外(中心0,1半徑4.6)
+    var fx = f.x, fz = f.z - 1, fd = Math.hypot(fx, fz);
+    if (fd < 4.65) { var k = fd < 0.05 ? 0 : 4.65 / fd; f.x = fd < 0.05 ? 0 : fx * k; f.z = 1 + (fd < 0.05 ? 4.65 : fz * k); f.tx = f.x; f.tz = f.z; }
   });
 }
 setInterval(function () { try { ensure(window.__RO3__); folkGuard(); } catch (e) {} }, 700);
 try { ensure(window.__RO3__); } catch (e) {}
 window.__ROUTEA__ = {
-  version: '70.92', ensure: ensure, colliders: colliders,
+  version: '70.93', ensure: ensure, colliders: colliders,
   ready: function () { checkReady(); return ready; },
   drawCalls: function () {
     var R = window.__RO3__, n = 0;

@@ -13,8 +13,8 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=792';
-var FULL={prt_fild08:'assets/map/south_full.webp'}; // v70.92 中央改路線A(routea.js),舊整圖停建真刪除
+var V='?v=793';
+var FULL={prt_fild08:'assets/map/south_full.webp'}; // v70.93 中央改路線A(routea.js),舊整圖停建真刪除
 var GEO={prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
 var PLANE_W=150;
@@ -87,7 +87,7 @@ function ensurePlane(R){
 }
 function planeReady(R){
  if(!R||!R.ZONE||!R.ZONE.group)return false;
- if(R.ZONE.id==='prontera')return !!(window.__ROUTEA__&&window.__ROUTEA__.ready()); // v70.92 中央路線A貼圖就緒
+ if(R.ZONE.id==='prontera')return !!(window.__ROUTEA__&&window.__ROUTEA__.ready()); // v70.93 中央路線A貼圖就緒
  var file=FULL[R.ZONE.id];if(!file)return true;
  var img=loadImg(file);
  if(!img.complete||!(img.naturalWidth>1))return false;
@@ -119,11 +119,11 @@ function legacyPurge(R){
   for(var i=0;i<children.length;i++){
    var o=children[i];
    if(prot.has(o))continue;
-   if(o.userData&&(o.userData.__routeA||o.userData.__newZone761||o.userData.__gateGuard||o.userData.__exitSign761||o.userData.__exitRing761))continue; // v70.92 路線A群組保護;舊攤位影/攤位sprite不再保留
+   if(o.userData&&(o.userData.__routeA||o.userData.__newZone761||o.userData.__gateGuard||o.userData.__exitSign761||o.userData.__exitRing761))continue; // v70.93 路線A群組保護;舊攤位影/攤位sprite不再保留
    var dead=false;
    if(o.isSprite){
-    if(zone==='prontera'&&(NPC_KEEP[o.renderOrder]||(o.userData.__z85&&o.userData.__z85!=='stall')))dead=false; // v70.92 攤位sprite不保留 // v70.85 z排序後renderOrder=100+z，靠標籤保留
-    // v70.92 中央攤位/建築疊圖sprite真刪除,改routea.js 3D攤位/小屋
+    if(zone==='prontera'&&(NPC_KEEP[o.renderOrder]||(o.userData.__z85&&o.userData.__z85!=='stall')))dead=false; // v70.93 攤位sprite不保留 // v70.85 z排序後renderOrder=100+z，靠標籤保留
+    // v70.93 中央攤位/建築疊圖sprite真刪除,改routea.js 3D攤位/小屋
     else dead=true;
    }else if(o.isMesh||o.isInstancedMesh||o.isPoints||o.isLine)dead=true;
    if(dead)kill.push(o);
@@ -309,12 +309,12 @@ function guardPortals(R){
    portals.push({to:wide.to,label:base.label,x:dx,z:wide.z,sprite:base.sprite,ring:base.ring,__wide761:1});
  });
 }
-/* v70.92 中央攤位軟影改 routea.js 圓形假陰影,舊 ensureStallShadows 刪除 */
+/* v70.93 中央攤位軟影改 routea.js 圓形假陰影,舊 ensureStallShadows 刪除 */
 function guardBodies(R){
  if(!R||!R.ZONE||!R.ZONE.group)return;
  if(R.ZONE.id!=='prontera'&&R.ZONE.id!=='prt_fild08')return;
  try{ensurePlane(R);}catch(e){}
- try{if(R.ZONE.id==='prontera'&&window.__ROUTEA__)window.__ROUTEA__.ensure(R);}catch(e){} // v70.92 中央路線A
+ try{if(R.ZONE.id==='prontera'&&window.__ROUTEA__)window.__ROUTEA__.ensure(R);}catch(e){} // v70.93 中央路線A
  try{legacyPurge(R);}catch(e){}
  try{ensureNpcs(R);}catch(e){}
  try{ensureExit(R);}catch(e){}
@@ -336,7 +336,7 @@ function guardBodies(R){
   function rect(key,x0,x1,z0,z1){addC({rect:1,x0:x0,x1:x1,z0:z0,z1:z1,x:(x0+x1)/2,z:(z0+z1)/2,__z86c:1,key:key});}
   function circ(key,x,z,r){addC({x:x,z:z,r:r,__z86c:1,key:key});}
   if(R.ZONE.id==='prontera'){
-   // v70.92 路線A footprint:與 routea.js 視覺同源(噴泉圓/房屋矩形/攤位/城門柱),
+   // v70.93 路線A footprint:與 routea.js 視覺同源(噴泉圓/房屋矩形/攤位/城門柱),
    // 舊整圖 paint-*/stall*/fountain橢圓 footprint 全清,通道(十字大道/四向城門)保留
    var raCs=(window.__ROUTEA__&&window.__ROUTEA__.colliders)?window.__ROUTEA__.colliders():[];
    var raKeys={};raCs.forEach(function(c){raKeys[c.key]=1;});

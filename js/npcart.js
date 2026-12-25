@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=792';
+  var V = '?v=793';
   var cache = {};
 
   function tex(name) {
@@ -102,9 +102,8 @@
   /* v70.87 NPC 色調校準（顯示層 tint，母檔不動）：NPC sheet L 均值
      0.412 與城鎮整圖相符，僅亮異常微壓：valkyrie0.709/girl2 0.643/
      elder2 0.589/elaine0.504。 */
-  var NPC_TINT787 = { valkyrie:[0.86,0.88,0.92], girl2:[0.90,0.92,0.96],
-    elder2:[0.94,0.95,0.98], elaine:[0.95,0.96,0.99], 'resident-male':[0.97,0.98,1],
-    woman4:[0.96,0.97,1], kafra:[0.96,0.97,1], grocer:[0.95,0.97,0.97] };
+  var NPC_TINT787 = { valkyrie:[0.82,0.85,0.90], girl2:[0.90,0.92,0.96],
+    elder2:[0.94,0.95,0.98], elaine:[0.92,0.94,0.97] }; // v70.93 新NPC L0.34-0.51與地面同光影,僅巴基力0.644/艾蓮0.507微壓
   function npcTint787(o, name) {
     if (!o || !o.material || !o.material.color) return;
     var t = NPC_TINT787[name];
@@ -298,10 +297,10 @@
   // 內容高一律 = 玩家 2.05；格高 = 2.05 / 該圖實測內容佔比（alpha bbox 量測，
   // sheet 為每幀中位數），不再用 0.9 一刀切（舊法居民實際 1.75~2.00、少女最矮）。
   var NPC_H791 = 2.05;
-  var SHEET_R791 = { kapra: 0.891, blacksmith: 0.904, elaine: 0.902, grocer: 0.902,
-    elder: 0.879, boy: 0.832, 'resident-female': 0.875, 'resident-male': 0.875 };
+  var SHEET_R791 = { kapra: 0.891, blacksmith: 0.891, elaine: 0.891, grocer: 0.891,
+    elder: 0.891, boy: 0.891, 'resident-female': 0.891, 'resident-male': 0.891 }; // v70.93 新圖逐幀正規化內容高228/256
   var SINGLE_R791 = { woman: 0.951, man: 0.951, elder: 0.951, merchant: 0.951,
-    guard: 0.966, girl: 0.967, valkyrie: 0.980, guard2: 0.962, girl2: 0.912,
+    guard: 0.951, girl: 0.967, valkyrie: 0.859, guard2: 0.951, // v70.93 新單圖實測 girl2: 0.912,
     elder2: 0.929, elder3: 0.811, woman2: 0.957, woman3: 0.946, woman4: 0.955,
     man2: 0.803, man3: 0.883, man4: 0.936, merchant2: 0.868, merchant3: 0.840,
     merchant4: 0.955, boy: 0.951, elaine: 0.951 };

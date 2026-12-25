@@ -929,22 +929,31 @@
 
   // v58.2：避開中央水池與副本入口，避免居民「站在水面上」
   function folkSpotFree(x, z) {
-    if (Math.hypot(x, z) < 7.5) return false;                 // 中央噴水池（實際圓心在 0,0）
-    if (Math.abs(x) < 2.2 && z > 14.4 && z < 18.4) return false; // 副本入口
-    // v70.85 居民不走進攤位/建築（與玩家碰撞 footprint 同表）
-    var stalls = [[-5.4,12],[5.4,12],[-7.6,-2.2],[7.6,-2.2],[-8.8,9.2],[0,16.5]];
-    for (var i = 0; i < stalls.length; i++)
-      if (Math.hypot(x - stalls[i][0], z - stalls[i][1]) < 1.9) return false;
+    if (Math.hypot(x, z - 1) < 5.4) return false;              // v70.93 噴泉(圓心0,1)+邊距,不站池邊
+    if (Math.abs(x) < 2.9 && z > 14.2 && z < 19.0) return false; // 副本入口石拱+台階
+    // v70.93 路線A全物件 footprint+邊距:攤位/旅館/商店/委託板/箱子/燈/樹
+    var rects = [[3.4,7.4,10.1,13.0],[5.6,9.6,-4.0,-0.4],[-12.0,-8.0,-5.1,0.7],
+                 [-13.6,-8.8,6.5,11.9],[-7.0,-3.8,10.9,13.1]];
+    for (var i = 0; i < rects.length; i++) {
+      var r = rects[i];
+      if (x > r[0] && x < r[1] && z > r[2] && z < r[3]) return false;
+    }
+    var circs = [[-11.6,12.4],[11.8,9.6],[-11.8,-6.4],[11.6,15.4],[-6.4,18.6],[6.4,18.6],
+                 [-4.4,6.4],[4.4,6.4],[-4.4,-4.6],[4.4,-4.6],[7.4,4],[-7.4,4],[-6,-6],
+                 [-8.8,10.35],[5.4,13.15],[7.6,-1.05]];
+    for (var j = 0; j < circs.length; j++)
+      if (Math.hypot(x - circs[j][0], z - circs[j][1]) < 1.35) return false;
+    if (Math.abs(x) > 15.5 || z < -12 || z > 22) return false; // 不走進外圍房屋列
     return true;
   }
 
   function pickFolkTarget(f) {
     if (f.route) { f.ri = (f.ri + 1) % f.route.length; f.tx = f.route[f.ri][0]; f.tz = f.route[f.ri][1]; f.wait = 0.2; return; }
     for (let i = 0; i < 12; i++) {
-      const tx = rand(-13.5, 13.5), tz = rand(2.5, 19.5);
+      const tx = rand(-14.5, 14.5), tz = rand(-10.5, 21);
       if (folkSpotFree(tx, tz)) { f.tx = tx; f.tz = tz; f.wait = rand(0.6, 2.4); return; }
     }
-    f.tx = rand(-13.5, 13.5); f.tz = rand(2.5, 19.5);
+    f.tx = 0; f.tz = 9; // v70.93 找不到空位回廣場南,不隨機落物件上
     f.wait = rand(0.6, 2.4);
   }
 
@@ -955,18 +964,19 @@
       const base = FOLK_STYLE[i % FOLK_STYLE.length];
       const st = Object.assign({}, base, { npc: ROLES[i], face: (i % 4 === 1) ? -1 : 1 });
       // 均勻鋪滿街道兩側，避免全部擠在同一角
-      const ANCHORS = [[-9.6, 7.2], [-10.4, 11.6], [-8.2, 15.2], [-5.6, 9.4], [-5.2, 13.8], [-12.2, 9.0],
-                       [4.6, 8.4], [5.4, 12.6], [8.8, 7.4], [9.6, 11.4], [11.8, 14.6], [-3.4, 16.2]];
+      const ANCHORS = [[-7.2, 6.8], [-10.6, 14.8], [-8.2, 16.4], [-3.2, 8.2], [-3.4, 14.6], [-13.8, 5.2],
+                       [3.4, 8.6], [9.8, 13.8], [10.6, 6.2], [12.6, 11.2], [13.4, 17.2], [-3.6, 19.6]]; // v70.93 避開商店/攤位/箱子
       const A = ANCHORS[i % ANCHORS.length];
       let x = A[0] + rand(-0.9, 0.9), z = A[1] + rand(-0.9, 0.9), guard2 = 0;
       const farFromFolk = () => folk.every((f) => Math.hypot(f.x - x, f.z - z) > 2.1);
-      while ((!folkSpotFree(x, z) || !farFromFolk()) && guard2++ < 40) { x = rand(-12, 12); z = rand(3, 16); }
+      while ((!folkSpotFree(x, z) || !farFromFolk()) && guard2++ < 60) { x = rand(-14, 14); z = rand(-10, 20); }
       addFolk(x, z, st, rand(0.9, 1.5));
     }
     // 2 位衛兵沿固定路線巡邏
     const guard = { c1: '#9aa7b6', c2: '#3d4a59', h: '#2f3947', s: '#f0c9a4', v: 0, npc: 'guard' };
-    addFolk(-10, 5.8, guard, 1.7, [[-10, 5.8], [-10, 15], [10, 15], [10, 5.8], [-10, 5.8]]);
-    addFolk(10, 13, Object.assign({}, guard, { face: -1 }), 1.6, [[10, 13], [10, 5.8], [-10, 5.8], [-10, 13], [10, 13]]);
+    // v70.93 衛兵路線避開商店/旅館/攤位/傳送門:西大道與東大道各自往返
+    addFolk(-8.6, 3.5, guard, 1.7, [[-8.6, 3.5], [-8.6, 15.5], [-8.6, 3.5]]);
+    addFolk(11.5, 14.5, Object.assign({}, guard, { face: -1 }), 1.6, [[11.5, 14.5], [11.5, 3.0], [11.5, 14.5]]);
   }
 
   function tickFolk(dt, now) {

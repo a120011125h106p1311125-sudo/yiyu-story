@@ -765,7 +765,7 @@ assets/embedded/fccafb5be2238757b0b582ae0a18e7b02955b9e9.webp	5114	-	a4a1b078c54
 assets/embedded/feff8b7e795cab6c8fb6d79a9cf0498111da1d22.webp	5964	-	84f88341b7a2
 assets/embedded/ff1e916de887f354f8492f6d7590d74fc079276a.webp	6166	-	f6212a6b7325
 css/game.css	87111	1387	86eb9eede688
-index.html	24964	407	43945a67c090
+index.html	25006	408	904d4c4f8499
 js/_bundle_src.js	236858	5276	1952515cc72e
 js/achieve.js	19780	380	f320340f7746
 js/app.js	1178227	26314	b5a7eb8c8a1a
@@ -812,3 +812,7 @@ js/wildart.js.gz	9157	-	cc24143f3eab
 js/worldplus.js	197865	4697	2a36a1f07c08
 js/worldplus.min.js	279297	1	02199a754458
 sw.js	4022	123	dfa40ebb3d80
+js/visfix.js	41297	756	405b2bc0d742
+js/fix754.js	60140	1132	e043e895de86
+js/preload.js	4769	101	5b249de9b93f
+js/daily.js	14516	316	4d2f6fb4241a

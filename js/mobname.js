@@ -1,0 +1,124 @@
+/* =========================================================================
+   MOBNAME · v70.54 怪物名牌
+   - 每隻存活怪物頭上顯示「名稱 Lv.等級」，小王橘字、MVP 紅字
+   - DOM 名牌跟 m.pos 投影（__RO3__.toScreen 數字版），與血條同基準
+   - 只顯示近距離（曼哈頓距離 < 30）或目標/仇恨/MVP，遠處隱藏省效能
+   - 世界地圖開啟 / 大廳 / 死亡時隱藏；怪物移除時清掉名牌 DOM
+   ========================================================================= */
+(function () {
+  'use strict';
+  if (window.__MOBNAME__) return;
+
+  var css = document.createElement('style');
+  css.id = 'mobNameCss';
+  css.textContent =
+    '.mob-name{position:fixed;left:0;top:0;z-index:60;pointer-events:none;' +
+    'font:700 10.5px/1.25 "Microsoft YaHei","Noto Sans TC",sans-serif;' + // v70.53 名牌略縮，不遮本體
+    'color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.7);' +
+    'white-space:nowrap;transform:translate(-50%,-100%);display:none}' +
+    '.mob-name i{font-style:normal;color:#ffe9a8;font-size:10px;margin-left:3px}' +
+    '.mob-name.boss{color:#ffb35c;font-size:12px}' +
+    '.mob-name.mvp{color:#ff7a8a;font-size:13px}';
+  document.head.appendChild(css);
+
+  function labelOf(m) {
+    var d = m.def || {};
+    var name = d.full || d.cn || d.name || m.type || '';
+    // MVP 的 full 已含 [MVP] 前綴，不重複
+    var lv = d.lv || m.lv;
+    return { name: name, lv: lv, rank: d.rank || (m.mvpId ? 'mvp' : '') };
+  }
+
+  function ensureTag(m) {
+    if (m.__nameTag && m.__nameTag.parentNode) return m.__nameTag;
+    var el = document.createElement('div');
+    el.className = 'mob-name';
+    document.body.appendChild(el);
+    m.__nameTag = el;
+    m.__nameKey = '';
+    return el;
+  }
+
+  function tick() {
+    requestAnimationFrame(tick);
+    var R = window.__RO3__;
+    if (!R || !R.G || !R.G.monsters || !R.toScreen) return;
+    var wmap = document.getElementById('wmap');
+    var hideAll = window.__LOBBY_ON__ || (wmap && wmap.classList.contains('on'));
+    var player = R.player;
+    var alive = new Set();
+    R.G.monsters.forEach(function (m) {
+      if (!m || !m.pos) return;
+      alive.add(m);
+      var el = ensureTag(m);
+      var info = labelOf(m);
+      var key = info.name + '|' + info.lv + '|' + info.rank;
+      if (m.__nameKey !== key) {
+        m.__nameKey = key;
+        el.className = 'mob-name' + (info.rank === 'mvp' ? ' mvp' : info.rank === 'boss' ? ' boss' : '');
+        el.innerHTML = '';
+        el.appendChild(document.createTextNode(info.name));
+        if (info.lv) {
+          var i = document.createElement('i');
+          i.textContent = 'Lv.' + info.lv;
+          el.appendChild(i);
+        }
+      }
+      var near = true;
+      if (player && player.pos) {
+        var mdl = Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z);
+        near = mdl < 30 || m.aggro || (player.target === m) || info.rank === 'mvp' || info.rank === 'boss';
+      }
+      // v70.53 名牌綁本體：圖可用+可見+不透明+尺寸正常+在場景內才露名牌，
+      // 本體異常時藏名牌並觸發 visfix 救援，畫面不再只剩名牌
+      var bodyOk = false;
+      if (m.sprite && m.sprite.material && m.sprite.parent && m.sprite.visible !== false &&
+          m.sprite.material.opacity > 0.05 && Math.abs(m.sprite.scale.y) >= 0.5) {
+        var bi = m.sprite.material.map && m.sprite.material.map.image;
+        bodyOk = !!(bi && ((bi.naturalWidth > 1) || (bi.width > 1 && !bi.src)));
+      }
+      if (!bodyOk && !m.dead && window.__VISFIX__ && window.__VISFIX__.fixMonsters) {
+        var nowMs = Date.now();
+        if (!tick._rescueT || nowMs - tick._rescueT > 300) {
+          tick._rescueT = nowMs;
+          try { window.__VISFIX__.fixMonsters(); } catch (e) {}
+        }
+      }
+      if (hideAll || m.dead || !near || !bodyOk || (m.sprite && m.sprite.visible === false && !m.aggro)) {
+        if (el.style.display !== 'none') el.style.display = 'none';
+        return;
+      }
+      var bh = (m.sprite && Math.abs(m.sprite.scale.y)) || m.size || 2;
+      // v70.55 名牌綁本體實際內容頂上方，不壓臉也不浮空；波利幀內容
+      // 佔格高64%（實測bbox）且錨點已貼地，名牌用0.64基準，其餘0.86。
+      // 用 sprite 實際位置投影，本體漂移時名牌跟本體不跟舊座標
+      var bx = m.sprite ? m.sprite.position.x : m.pos.x;
+      var by = m.sprite ? m.sprite.position.y : m.pos.y;
+      var bz = m.sprite ? m.sprite.position.z : m.pos.z;
+      var topFrac = (m.mobKey === 'poring' || m.type === 'poring') ? 0.64 : 0.86;
+      var s = R.toScreen(bx, by + bh * topFrac + 0.30, bz);
+      if (!isFinite(s.x) || !isFinite(s.y) || s.visible === false ||
+          s.x < -60 || s.x > window.innerWidth + 60 || s.y < 10 || s.y > window.innerHeight + 40) {
+        if (el.style.display !== 'none') el.style.display = 'none';
+        return;
+      }
+      if (el.style.display !== 'block') el.style.display = 'block';
+      // v70.53 卡頓修復：投影位移<0.6px不寫transform，減少layout/合成
+      if (Math.abs((m.__tagX||0)-s.x)>0.6 || Math.abs((m.__tagY||0)-s.y)>0.6) {
+        m.__tagX=s.x; m.__tagY=s.y;
+        el.style.transform = 'translate(' + s.x + 'px,' + s.y + 'px) translate(-50%,-100%)';
+      }
+    });
+    // 清掉已移除怪物的名牌（換圖/重生換實體時不殘留）
+    tick._prev = tick._prev || new Set();
+    tick._prev.forEach(function (m) {
+      if (!alive.has(m) && m.__nameTag && m.__nameTag.parentNode) {
+        m.__nameTag.parentNode.removeChild(m.__nameTag);
+        m.__nameTag = null;
+      }
+    });
+    tick._prev = alive;
+  }
+  requestAnimationFrame(tick);
+  window.__MOBNAME__ = { version: '70.55' };
+})();

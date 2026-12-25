@@ -1,0 +1,552 @@
+/* =========================================================================
+   VISFIX · v70.4 怪物/寵物顯示全面修復
+   實機證據（v70.2）：
+   1) 南門曼德拉草隱形（只剩名牌+血條）、沙漠仍有隱形怪。
+   2) 寵物波利名牌與身體不同步。3) 燭火幽靈影子/血條與身體偏移。
+   4) 傳送沙漠後地形仍是南門草原（換圖未重建）。
+   根因：
+   - __MOBS__.tick 每幀切換時把 sprite.material.map 換回 texOf() 的
+     canvas 貼圖；圖片 paint 失敗/延遲時停在 1x1 透明佔位，
+     v70.1 守衛換的直接貼圖下一幀就被覆寫回去，修不掉。
+   - pet.js 名牌用 toScreen(x,y,z) 三個數字呼叫，但 app.js 的
+     toScreen 只接受 Vector3，投影結果錯誤 → 名牌位置不同步。
+   - 怪物血條/影子由 m.pos 定位、身體由 sprite.position 定位，
+     兩者一旦漂移就分離。
+   修法（包裝模組，不改 app.js、數值不動）：
+   - rAF 每幀強制怪物 sprite 使用 __MOBS_ART__ 生圖幀的直接
+     THREE.Texture（依狀態/幀率切幀，繞過 texOf canvas 管線），
+     並預載解碼目前地圖怪物的全部幀。
+   - 每幀同步 sprite/flash/shadow 位置與血條 DOM 到 m.pos。
+   - 每幀用正確 Vector3 重算寵物名牌位置；寵物離太遠瞬移回身邊。
+   - 包裝 buildZone/warpTo：換圖後清除殘留的南門地面物件，
+     warp 後若 ZONE.id 未變成目標地圖，強制 buildZone 重建。
+   ========================================================================= */
+(function () {
+  'use strict';
+  if (window.__VISFIX__) return;
+  var V = '?v=755';
+  var cache = {};
+  var RATE = { idle: 0.20, walk: 0.12, attack: 0.11, hurt: 0.10, death: 0.35 };
+
+  // v70.7 走路消失修復：貼圖未載入/未解碼就換上去會渲染成透明，
+  // walk 每 0.12s 切幀最明顯。改為 ready 才換幀，未 ready 保持上一張好幀。
+  function directTex(src) {
+    if (cache[src]) {
+      var c = cache[src];
+      // v70.53 圖已從快取載完但 onload 被錯過時補標 ready，否則貼圖永遠不 ready、本體空白
+      if (!c.__ready && c.image && c.image.complete && c.image.naturalWidth > 1) {
+        c.__ready = true; c.__failed = false; c.needsUpdate = true;
+      }
+      // v70.51 重試耗盡/載入失敗後，用到時重啟（舊版失敗貼圖永久空白本體）
+      if (!c.__ready && c.__failed && c.image && c.image.complete && !(c.image.naturalWidth > 1)
+          && Date.now() - (c.__lastTry || 0) > 4000) {
+        c.__failed = false; c.__tries = 0; c.__lastTry = Date.now();
+        c.image.src = src + (src.indexOf('?') < 0 ? V : '') + '&rt=' + Date.now() % 100000;
+      }
+      return c;
+    }
+    var img = new Image();
+    img.decoding = 'async';
+    var tex = new THREE.Texture(img);
+    tex.anisotropy = 4;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.__ready = false;
+    tex.__failed = false;
+    var markReady = function () {
+      if (img.naturalWidth > 1) { tex.__ready = true; tex.needsUpdate = true; }
+    };
+    // v70.11：不等 decode（部分瀏覽器 decode promise 遲遲不 resolve，
+    // 貼圖永遠不 ready → MVP/修道院怪只剩程序繪製殘影）。load 即 ready。
+    img.onload = markReady;
+    img.onerror = function () { tex.__failed = true; tex.__lastTry = Date.now(); var n=(tex.__tries=(tex.__tries||0)+1); if(n<5)setTimeout(function(){ img.src=src+(src.indexOf('?')<0?V:'')+'&rt='+n; },900*n); }; // v70.50 原地重試同一texture，不刪快取
+    img.src = src + (src.indexOf('?') < 0 ? V : '');
+    if (img.complete && img.naturalWidth > 1) markReady();
+    cache[src] = tex;
+    return tex;
+  }
+  // v70.12 MOBS tick 每幀把 map 寫回 texOf canvas，rAF 順序輸它時
+  // 生圖幀被覆寫（canvas paint 裁切/半透明）。鎖定：只接受直接圖片貼圖。
+  // v70.53 本體貼圖可用性：生圖幀（mob/embedded）須已載好；canvas 須已 paint（寬>1）。
+  // 舊 lock 只認 assets/mob/，embedded 怪移動切 walk 時 app 寫回 1x1 透明 canvas
+  // 貼圖（texOf 未 paint/載入失敗無重試）不被拒，本體消失只剩名牌。
+  function texUsable(t) {
+    if (!t || !t.image) return false;
+    var im = t.image;
+    if (im.src) return im.naturalWidth > 1;
+    return im.width > 1 && im.height > 1;
+  }
+  function isArtTex(t) {
+    var src = t && t.image && t.image.src || '';
+    return src.indexOf('assets/mob/') >= 0 || src.indexOf('assets/embedded/') >= 0;
+  }
+  function lockMap(mat) {
+    if (!mat || mat.__visLock) return;
+    var cur = mat.map;
+    try {
+      Object.defineProperty(mat, 'map', {
+        configurable: true, enumerable: true,
+        get: function () { return cur; },
+        set: function (v) {
+          if (v === cur) return;
+          // 已有可用本體：只接受另一張可用生圖幀，拒絕 canvas/空圖/未載完圖覆寫
+          if (texUsable(cur) && isArtTex(cur)) {
+            if (!(isArtTex(v) && texUsable(v))) return;
+          } else if (texUsable(cur)) {
+            // 目前是可用 canvas 本體：只接受可用生圖幀升級，拒絕空圖佔位
+            if (!texUsable(v)) return;
+          } else if (!texUsable(v) && texUsable(cur)) return;
+          cur = v;
+        }
+      });
+      mat.__visLock = true;
+    } catch (e) {}
+  }
+  function texReady(tex) {
+    if (tex && tex.image && tex.image.naturalWidth > 1) {
+      if (!tex.__ready) { tex.__ready = true; tex.needsUpdate = true; }
+      return true;
+    }
+    return false;
+  }
+
+  function stateOf(m) {
+    if (m.dead) return 'death';
+    if (m.hurtT > 0) return 'hurt';
+    if (m.state === 'attack' || m.windup > 0 || m.atkCd > 0.28) return 'attack';
+    if (m.state === 'chase' || m.state === 'wander' || m.state === 'return') return 'walk';
+    if (m.__visMoving) return 'walk'; // v70.53 wander 在 app 是 idle 狀態位移，依實際移動切 walk 幀
+    return 'idle';
+  }
+
+  // MVP 實體：生成時借用 poring/devil，mobKey 不是本人；
+  // 優先用 mvpId/bossId 對應的 mvp_* 精靈登記，避免被換成波利幀
+  function artKeyOf(m) {
+    var art = window.__MOBS_ART__ || {};
+    var mvpKey = m.mvpId ? 'mvp_' + m.mvpId : (m.bossId ? 'mvp_' + m.bossId : null);
+    if (mvpKey && (art[mvpKey] || KNOWN[mvpKey])) {
+      if (m.mobKey !== mvpKey) { m.mobKey = mvpKey; m.mobBoss = false; m.mobFrame = -1; }
+      return mvpKey;
+    }
+    return m.mobKey || m.type;
+  }
+
+  var KNOWN = {poring:1,worm:1,mush:1,imp:1,wolf:1,scorp:1,clock:1,keeper:1,skel:1,crab:1,samurai:1,egg:1,ghostgirl:1,bear:1,toy:1,xporing:1,mermaid:1,swordfish:1,seaporing:1,wildcat:1,toucan:1,fireimp:1,bloodknight:1,ghoul:1,banshee:1,kate:1,diwen:1,mvp_stormy:1,mvp_bishop:1,mvp_chronos:1,dewbug:1,mossling:1,bamboo_tanuki:1,mistfox:1,snowbell_rabbit:1,salt_slime:1,candle_wraith:1,acolyte_soul:1,sulfur_lizard:1,lab_cub:1,swamp_vine:1,sand_hyena:1,abyss_whelp:1,ice_golemite:1,kunlun_tanuki:1,stream_crab:1,azure_swordsman:1,moss_turtle:1,pine_moth:1,mist_jelly:1,pine_golem:1,stream_guardian:1,windbell_miko:1,cloud_serpent:1,pine_spirit:1,kunlun_hunter:1,cliff_statue:1,kunlun_swordmaster:1,storm_eagle:1,juno_float_sprite:1,ruins_mech_beast:1,sky_jelly:1,whitestone_priest:1,ruins_gatekeeper:1,rift_imp:1,stardust_slime:1,windfeather_guard:1,ruins_starlamp:1,ancient_statue:1,sky_hunter:1,riftwing_beast:1,ruins_colossus:1,sky_knight_captain:1,starcore_guardian:1,starcrystal_beetle:1,plateau_wind_eagle:1,meteor_slime:1,starsand_fox:1,stargazer_soul:1,rift_lizard:1,stardust_knight:1,starfall_guardian:1,plateau_giant_goat:1,comet_imp:1,starcore_golem:1,stardust_colossus:1,meteor_hunter:1,plateau_dragon_rider:1,mvp_starfall_dragon:1,root_sprite:1,root_beetle:1,emerald_tree_spirit:1,abyss_vine:1,worldtree_guardian:1,chaos_slime:1,root_knight:1,emerald_colossus:1,chaos_dragon_rider:1,mvp_chaos_rift_lord:1};
+  function frameSrc(m) {
+    var key = artKeyOf(m);
+    var art = window.__MOBS_ART__ && window.__MOBS_ART__[key];
+    if (!art && KNOWN[key]) {
+      // v70.12 登記表被覆寫時直接組幀路徑，不依賴 __MOBS_ART__
+      var st0 = stateOf(m);
+      var n0 = (st0 === 'hurt' || st0 === 'death') ? 2 : 4;
+      var i0 = Math.floor((m.mobT || 0) / (RATE[st0] || 0.16));
+      if (st0 === 'death') i0 = Math.min(i0, n0 - 1);
+      i0 = ((i0 % n0) + n0) % n0;
+      return 'assets/mob/' + key + '/' + st0 + i0 + '.webp';
+    }
+    if (!art) return null;
+    var st = stateOf(m);
+    var arr = (art[st] && art[st].length) ? art[st] : art.idle;
+    if (!arr || !arr.length) return null;
+    var idx = Math.floor((m.mobT || 0) / (RATE[st] || 0.16));
+    if (st === 'death') idx = Math.min(idx, arr.length - 1);
+    idx = ((idx % arr.length) + arr.length) % arr.length;
+    return arr[idx];
+  }
+
+  function preloadMonster(m) {
+    var art = window.__MOBS_ART__ && window.__MOBS_ART__[artKeyOf(m)];
+    if (!art) return;
+    // v70.53 預載 idle+walk 全幀（移動後本體消失主因之一是 walk 幀未到）；
+    // attack/hurt/death 用到再載並保持上一張好幀，避免一次 16 幀搶頻寬
+    (art.idle || []).concat(art.walk || []).forEach(function (src) { directTex(src); });
+  }
+
+  var preloadedKeys = {};
+  function fixMonsters() {
+    var R = window.__RO3__;
+    if (!R || !R.G || !R.G.monsters || typeof THREE === 'undefined') return 0;
+    var fixed = 0;
+    R.G.monsters.forEach(function (m) {
+      if (!m || !m.sprite) return;
+      // v70.54 怪物比玩家高根因：v70.53 size×1.38（內容實測佔格高~80%，
+      // 非65%）+封頂4.6，波利2.35→3.24成巨大粉泡。改不改 m.size（射程/
+      // 血條/名牌基準不動），只在下方 sprite scale 封頂：一般怪格高≤2.55
+      // （內容≤~2.04≈玩家2.05）、MVP≤3.6，依怪種原 size 合理縮放。
+      var key = artKeyOf(m);
+      if (key && !preloadedKeys[key]) { preloadedKeys[key] = 1; preloadMonster(m); }
+      var sp = m.sprite;
+      var cy755 = key === 'poring' ? -0.13 : 0; // v70.55 波利幀內容底距圖底13%(實測bbox)，錨點下移貼地不浮空
+      // v70.53 實際位移偵測（wander=idle 位移），供 stateOf 切 walk
+      if (m.pos) {
+        var mvx = m.pos.x - (m.__visPX === undefined ? m.pos.x : m.__visPX);
+        var mvz = m.pos.z - (m.__visPZ === undefined ? m.pos.z : m.__visPZ);
+        m.__visMoving = Math.hypot(mvx, mvz) > 0.004;
+        m.__visPX = m.pos.x; m.__visPZ = m.pos.z;
+      }
+      // v70.42 傳送後怪物只剩名牌：sprite 被換圖清掉父節點時補回場景
+      if (R.ZONE && R.ZONE.group && sp.parent !== R.ZONE.group && !m.dead) {
+        try { R.ZONE.group.add(sp); if (m.flash) R.ZONE.group.add(m.flash); if (m.shadow) R.ZONE.group.add(m.shadow); } catch (e) {}
+      }
+      // 身體：強制生圖幀直接貼圖（每幀，防 __MOBS__.tick 覆寫回 texOf）
+      var src = frameSrc(m);
+      if (sp.material) lockMap(sp.material); // v70.53 無生圖登記也要鎖，防 1x1 canvas 覆寫
+      if (sp.material && !m.dead) {
+        // v70.12 無生圖登記的怪也要關深度，否則地形/物件吃掉下半身
+        sp.material.depthTest = false; sp.material.depthWrite = false;
+        sp.material.opacity = 1; sp.material.transparent = true;
+        if (sp.material.alphaTest) sp.material.alphaTest = 0;
+        if (sp.material.color) sp.material.color.setHex(0xffffff);
+        sp.material.blending = THREE.NormalBlending;
+        if (sp.center) sp.center.set(0.5, cy755);
+      }
+      if (src && sp.material) {
+        var tex = directTex(src);
+        if (texReady(tex)) {
+          if (sp.material.map !== tex) { sp.material.map = tex; sp.material.needsUpdate = true; fixed++; }
+          m.__visLastTex = tex;
+        } else if (m.__visLastTex && texReady(m.__visLastTex)) {
+          // 新幀未解碼：保持上一張好幀，不消失
+          if (sp.material.map !== m.__visLastTex) { sp.material.map = m.__visLastTex; sp.material.needsUpdate = true; }
+        } else {
+          // 還沒有好幀：退回 idle0（通常最早載入）
+          var art0 = window.__MOBS_ART__ && window.__MOBS_ART__[key];
+          var idleSrc = art0 && art0.idle && art0.idle[0] ? art0.idle[0] : (KNOWN[key] ? 'assets/mob/' + key + '/idle0.webp' : null);
+          var idleTex = idleSrc ? directTex(idleSrc) : null;
+          if (idleTex && texReady(idleTex)) {
+            if (sp.material.map !== idleTex) { sp.material.map = idleTex; sp.material.needsUpdate = true; }
+            m.__visLastTex = idleTex;
+          } else if (m.texNormal && texUsable(m.texNormal) && sp.material.map !== m.texNormal) {
+            // v70.51 生圖幀未到：顯示原 canvas 本體（舊版掛未載完 idle 空圖
+            // 蓋掉 canvas，hasArtTex 又誤判 true = 只剩名牌無本體）
+            var curMap = sp.material.map;
+            var curSrc = curMap && curMap.image && curMap.image.src || '';
+            if (!curMap || curSrc.indexOf('assets/mob/') >= 0) {
+              sp.material.map = m.texNormal; sp.material.needsUpdate = true;
+            }
+          }
+        }
+        var hasArtTex = isArtTex(sp.material.map) && texUsable(sp.material.map); // v70.53 embedded 也算生圖本體
+        if(!hasArtTex && !m.dead){ sp.material.opacity=1; sp.visible=true; } // v70.50 生圖幀未到先顯示原canvas本體，永不只剩名牌
+        else if(m.bar && m.bar.style.display==='none' && !m.dead){ m.bar.style.display=''; }
+        if (hasArtTex && sp.material.opacity < 1 && !m.dead) sp.material.opacity = 1;
+        if (sp.material.transparent !== true) sp.material.transparent = true;
+        // v70.9 只剩眼睛/衣襬：深度遮擋與材質染色會吃掉身體。
+        // 怪物 sprite 關深度測試（renderOrder 已在地面之上）、
+        // 顏色還原白色、alphaTest 歸零、錨點與尺寸每幀守住。
+        sp.material.depthTest = false;
+        sp.material.depthWrite = false;
+        if (sp.material.alphaTest) sp.material.alphaTest = 0;
+        if (sp.material.color) sp.material.color.setHex(0xffffff); // v70.11 全還原白，防變暗
+        if (sp.center && (sp.center.x !== 0.5 || sp.center.y !== cy755)) sp.center.set(0.5, cy755);
+        var want = Math.min(Math.max((m.size || 2) * 1.12, 0.9), (m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? 3.6 : 2.55); // v70.54 不高於玩家（見上）
+        if (Math.abs(Math.abs(sp.scale.y) - want) > want * 0.12) {
+          var sgn = sp.scale.x < 0 ? -1 : 1;
+          sp.scale.set(sgn * want, want, 1);
+        }
+        sp.material.blending = THREE.NormalBlending;
+        if (!m.dead && hasArtTex) sp.material.opacity = 1;
+      }
+      // 動畫管線可能改 visible/scale/frustum：每幀守住
+      if (!sp.visible) { sp.visible = true; fixed++; }
+      sp.frustumCulled = false;
+      if (sp.renderOrder < 18) sp.renderOrder = 20;
+      if (m.flash && m.flash.material) {
+        if (!(m.hitFlash > 0) && m.flash.material.opacity > 0.02) m.flash.material.opacity = 0;
+        var art = window.__MOBS_ART__ && window.__MOBS_ART__[key];
+        var hsrc = (art && art.hurt && art.hurt[0]) || (KNOWN[key] ? 'assets/mob/' + key + '/hurt0.webp' : null);
+        if (m.flash.center) m.flash.center.set(0.5, cy755);
+        m.flash.scale.copy(sp.scale);
+        m.flash.material.depthTest = false;
+        if (hsrc) {
+          var htex = directTex(hsrc);
+          if (texReady(htex) && m.flash.material.map !== htex) { m.flash.material.map = htex; m.flash.material.needsUpdate = true; }
+        }
+      }
+      // v70.53 本體守衛：map 不可用時還原上一張好幀/可用 canvas，永不只剩名牌
+      if (!m.dead && sp.material && !texUsable(sp.material.map)) {
+        var rescue = (m.__visLastTex && texUsable(m.__visLastTex)) ? m.__visLastTex
+          : (texUsable(m.texNormal) ? m.texNormal : null);
+        if (rescue && sp.material.map !== rescue) { sp.material.map = rescue; sp.material.needsUpdate = true; }
+        if (rescue) { sp.visible = true; sp.material.opacity = 1; }
+      }
+      if (!m.dead && sp.material && texUsable(sp.material.map)) m.__visLastTex = sp.material.map;
+      // 位置同步：身體/閃光/影子/血條全部跟 m.pos
+      if (m.pos) {
+        var hop = Math.max(0, sp.position.y - m.pos.y);
+        if (hop > 1.2) hop = 0;
+        sp.position.set(m.pos.x, m.pos.y + hop, m.pos.z);
+        if (m.flash) m.flash.position.copy(sp.position);
+        if (m.shadow) m.shadow.position.set(m.pos.x, m.pos.y + 0.06, m.pos.z); // v70.51 整圖平面+0.02之上，影子不埋
+        if (R.toScreen && m.bar && m.bar.style.display !== 'none') {
+          // v70.14 __RO3__.toScreen 是 (x,y,z) 數字版，傳 Vector3 得 NaN
+          // 被 CSS 忽略，舊修正從未生效；app 原投影 y=0.05 忽略地形高
+          // + z 偏移，血條落腳下偏離分離。改數字呼叫、貼腳下中心。
+          var s = R.toScreen(m.pos.x, m.pos.y + 0.02, m.pos.z + (m.size || 2) * 0.03);
+          if (isFinite(s.x) && isFinite(s.y))
+            m.bar.style.transform = 'translate(' + s.x + 'px,' + (s.y + 2) + 'px) translate(-50%,0)';
+        }
+      }
+      if (sp.scale && (Math.abs(sp.scale.x) < 0.1 || Math.abs(sp.scale.y) < 0.1)) {
+        var sz = m.size || 2;
+        var sign = sp.scale.x < 0 ? -1 : 1;
+        sp.scale.set(sign * sz, sz, 1);
+        fixed++;
+      }
+    });
+    return fixed;
+  }
+
+  function fixPet() {
+    if (typeof THREE === 'undefined') return 0;
+    var R = window.__RO3__;
+    var pet = window.__PET__ && window.__PET__.sprite && window.__PET__.sprite();
+    if (!pet || !R) return 0;
+    var fixed = 0;
+    // v70.53 寵物本體守衛：換圖 teardown 後補回場景、位置 NaN 時拉回玩家身邊
+    if (R.ZONE && R.ZONE.group && pet.parent !== R.ZONE.group) { try { R.ZONE.group.add(pet); fixed++; } catch (e) {} }
+    if (!isFinite(pet.position.x) || !isFinite(pet.position.y) || !isFinite(pet.position.z)) {
+      if (R.player && R.player.pos) pet.position.set(R.player.pos.x + 1.15, R.player.pos.y, R.player.pos.z + 0.55);
+      fixed++;
+    }
+    if (window.__PET__.on && !pet.visible && !window.__LOBBY_ON__ && !window.__GPAUSE__) {
+      pet.visible = true; fixed++;
+    }
+    if (pet.material) {
+      pet.material.opacity = 1;
+      pet.material.depthTest = false;
+      pet.material.depthWrite = false;
+      if (pet.material.color) pet.material.color.setHex(0xffffff);
+      pet.material.blending = THREE.NormalBlending;
+      if (pet.center) pet.center.set(0.5, -0.13); // v70.55 波利內容底距圖底13%，貼地不浮空
+      // v70.12 pet tick 每幀寫回 1.05；攔截只放大 <=1.2 的原始值，
+      // 已放大值不重複乘（舊版雙重放大/扁平閃爍）。
+      // v70.13 寵物與野生波利同尺寸 2.35（原 1.85 明顯較小），
+      // 且攔截 pet tick 的 squash 壓扁（扁平圓盤），固定正方形比例。
+      if (!pet.userData.__scaleFix && pet.scale && pet.scale.set) {
+        var origSet = pet.scale.set.bind(pet.scale);
+        pet.scale.set = function (x, y, z) {
+          return origSet(1.9, 1.9, 1); // v70.54 寵物格高1.9（內容~1.22）小於玩家，不再3.0粉泡壓臉
+        };
+        pet.userData.__scaleFix = true;
+      }
+      if (Math.abs(pet.scale.y - 1.9) > 0.02 || Math.abs(Math.abs(pet.scale.x) - 1.9) > 0.02) {
+        pet.scale.set(1.9, 1.9, 1);
+      }
+      lockMap(pet.material);
+      // v70.53 記住原始 canvas 本體，poring 圖未到/失敗時不掛空圖
+      if (!pet.userData.__origMap && texUsable(pet.material.map)) pet.userData.__origMap = pet.material.map;
+      // v70.55 寵物波利 idle 四幀輪播（粉泡本體持續可見、會呼吸浮動）
+      var petFrame = Math.floor(Date.now() / 300) % 4;
+      var petTex = directTex('assets/mob/poring/idle' + petFrame + '.webp');
+      if (!texReady(petTex)) petTex = directTex('assets/mob/poring/idle0.webp');
+      if (!texReady(petTex) && !texUsable(pet.material.map) && pet.userData.__origMap) {
+        pet.material.map = pet.userData.__origMap; pet.material.needsUpdate = true; fixed++;
+      }
+      if (texReady(petTex) && pet.material.map !== petTex) {
+        pet.material.map = petTex;
+        pet.material.needsUpdate = true;
+        fixed++;
+      }
+    }
+    pet.renderOrder = 24;
+    // 離玩家太遠（換圖殘留位置）瞬移回身邊
+    if (R.player && R.player.pos && window.__PET__.on) {
+      var dx = R.player.pos.x + 1.15 - pet.position.x;
+      var dz = R.player.pos.z + 0.55 - pet.position.z;
+      if (Math.hypot(dx, dz) > 7) {
+        pet.position.x = R.player.pos.x + 1.15;
+        pet.position.z = R.player.pos.z + 0.55;
+        fixed++;
+      }
+    }
+    // 名牌：用正確 Vector3 投影（pet.js 傳三個數字是錯的）
+    var tag = document.getElementById('petTag');
+    if (tag && R.toScreen) {
+      // v70.54 寵物只剩黑名牌防堵：本體圖不可用/不可見時名牌一併藏，本體守衛補圖後再露
+      var petBodyOk = pet.visible && pet.material && texUsable(pet.material.map) && Math.abs(pet.scale.y) > 0.5;
+      if (!window.__PET__.on || window.__LOBBY_ON__ || window.__GPAUSE__ || !petBodyOk) {
+        tag.style.display = 'none';
+      } else {
+        var s = R.toScreen(pet.position.x, pet.position.y + 1.48, pet.position.z); // v70.55 寵物內容高1.22貼地，名牌在頭頂上方0.26不壓臉
+        if (s.visible && s.x > -30 && s.x < window.innerWidth + 30 && s.y > 30) {
+          tag.style.display = 'block';
+          tag.style.left = s.x + 'px';
+          tag.style.top = s.y + 'px';
+          tag.style.transform = 'translate(-50%,-100%)';
+        } else {
+          tag.style.display = 'none';
+        }
+      }
+    }
+    return fixed;
+  }
+
+
+  // v70.43 傳送後怪物只剩名牌：幀未預載、佔位透明。建圖後立刻預載該圖怪幀。
+  function preloadZone(id) {
+    try {
+      var R = window.__RO3__;
+      var keys = {};
+      var M = R && R.WORLD_MAPS && R.WORLD_MAPS[id];
+      if (M && M.spawns) M.spawns.forEach(function (sp) { if (sp && sp[0]) keys[sp[0]] = 1; });
+      if (R && R.G && R.G.monsters) R.G.monsters.forEach(function (m) { var k = artKeyOf(m); if (k) keys[k] = 1; });
+      // v70.53 卡頓修復：預載分批排程（每批4張/120ms），不再換圖瞬間
+      // 一次塞入全部怪物×8幀搶頻寬+解碼卡頓；idle0優先排最前
+      var queue = [];
+      Object.keys(keys).forEach(function (k) {
+        if (!KNOWN[k]) return;
+        queue.push('assets/mob/' + k + '/idle0.webp');
+      });
+      Object.keys(keys).forEach(function (k) {
+        if (!KNOWN[k]) return;
+        ['idle1','idle2','idle3','walk0','walk1','walk2','walk3','attack0','attack1','hurt0']
+          .forEach(function (f) { queue.push('assets/mob/' + k + '/' + f + '.webp'); });
+      });
+      (function pump() {
+        for (var i = 0; i < 4 && queue.length; i++) directTex(queue.shift());
+        if (queue.length) setTimeout(pump, 120);
+      })();
+    } catch (e) {}
+  }
+  /* ---- 換圖守衛：清殘留南門物件 + warp 未生效強制重建 ---- */
+  function cleanStale(id) {
+    var R = window.__RO3__;
+    if (!R || !R.ZONE || !R.ZONE.group || id === 'prt_fild08') return 0;
+    var removed = 0;
+    var kill = [];
+    R.ZONE.group.traverse(function (o) {
+      if (o.name === 'meadowGround') kill.push(o);
+    });
+    kill.forEach(function (o) {
+      if (o.parent) o.parent.remove(o);
+      removed++;
+    });
+    return removed;
+  }
+
+  function patchZone() {
+    var R = window.__RO3__;
+    if (!R || typeof R.buildZone !== 'function' || R.__visfixZone) return false;
+    var origBuild = R.buildZone;
+    R.buildZone = function (id, opts) {
+      var r;
+      try {
+        r = origBuild.call(this, id, opts);
+      } catch (e) {
+        // 建圖中途出錯會留下舊地形：清殘留後重試一次
+        try { cleanStale(id); r = origBuild.call(this, id, opts); } catch (e2) { throw e2; }
+      }
+      try { cleanStale(id); } catch (e) {}
+      preloadedKeys = {};
+      preloadZone(id);
+      return r;
+    };
+    if (typeof R.warpTo === 'function') {
+      var origWarp = R.warpTo;
+      R.warpTo = function (id, spawn) {
+        var before = R.ZONE && R.ZONE.id;
+        var r = origWarp.call(this, id, spawn);
+        if (id && id !== before) {
+          setTimeout(function () {
+            // 900ms 後還沒換到目標地圖（TRANSIT 卡住等）→ 強制重建
+            if (R.ZONE && R.ZONE.id !== id) {
+              try { R.buildZone(id, { spawn: spawn }); } catch (e) {}
+            }
+          }, 900);
+        }
+        return r;
+      };
+    }
+    R.__visfixZone = true;
+    return true;
+  }
+  if (!patchZone()) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      if (patchZone() || ++tries > 40) clearInterval(iv);
+    }, 250);
+  }
+
+  function fixPlayerBars() {
+    var R = window.__RO3__;
+    if (!R || !R.player || !R.toScreen || typeof THREE === 'undefined') return;
+    var bars = document.querySelectorAll('.ubar:not(.mon)');
+    if (!bars.length) return;
+    var p = R.player.pos;
+    // v70.14 數字版 toScreen；app 原 z+0.55 使血條低於腳下約17px分離，
+    // 改 z+0.12 貼腳下中心（x 與身體投影同中心，不偏左）。
+    var s = R.toScreen(p.x, p.y + 0.02, p.z + 0.12);
+    if (!isFinite(s.x) || !isFinite(s.y)) return;
+    if (bars[0]) bars[0].style.transform = 'translate(' + s.x + 'px,' + (s.y + 2) + 'px) translate(-50%,0)';
+    if (bars[1]) bars[1].style.transform = 'translate(' + s.x + 'px,' + (s.y + 10) + 'px) translate(-50%,0)';
+  }
+  // v70.51 怪物血條：app 每幀用 y=0.05（忽略地形高）覆寫 transform，
+  // 90ms 修正必被蓋掉 = 血條與身體分離。改每幀只定位該顯示的血條
+  // （受傷/仇恨/鎖定），貼腳下中心、寬度同步 hp。
+  function fixMonsterBars() {
+    var R = window.__RO3__;
+    if (!R || !R.G || !R.G.monsters || !R.toScreen) return;
+    var player = R.player;
+    R.G.monsters.forEach(function (m) {
+      if (!m || !m.bar || !m.pos) return;
+      var show = !m.dead && (m.hp < m.maxHp || m.aggro || (player && player.target === m));
+      if (!show) { if (m.bar.style.display !== 'none') m.bar.style.display = 'none'; return; }
+      var s = R.toScreen(m.pos.x, m.pos.y + 0.02, m.pos.z + (m.size || 2) * 0.03);
+      if (!isFinite(s.x) || !isFinite(s.y) || s.visible === false) {
+        if (m.bar.style.display !== 'none') m.bar.style.display = 'none'; return;
+      }
+      m.bar.style.display = 'block';
+      m.bar.style.transform = 'translate(' + s.x + 'px,' + (s.y + 2) + 'px) translate(-50%,0)';
+      if (m.bar.firstChild && m.maxHp > 0)
+        m.bar.firstChild.style.width = Math.max(0, Math.min(1, m.hp / m.maxHp)) * 100 + '%';
+    });
+  }
+  // v70.14 visfix rAF 註冊早於 app frame，每幀先跑、被 app 原投影覆寫。
+  // 用 MutationObserver：app 寫入血條 transform 後微任務（paint 前）修正。
+  // v70.53 卡頓修復：移除 body subtree style MutationObserver——名牌/血條
+  // 每幀寫 transform 會觸發大量 mutation 回呼；改由下方 rAF loop 每幀
+  // 直接定位血條（成本固定、不隨 DOM 寫入放大）
+  var __lastFix = 0, __lastPet = 0;
+  function loop() {
+    requestAnimationFrame(loop);
+    // v70.53 卡頓修復：血條每幀（app每幀覆寫）、本體守衛50ms（切幀率
+    // 最快0.10s，50ms足夠）、寵物100ms；舊版三者全每幀+observer疊加
+    try { fixMonsterBars(); } catch (e) {}
+    try { fixPlayerBars(); } catch (e) {}
+    var now = Date.now();
+    if (now - __lastPet >= 100) { __lastPet = now; try { fixPet(); } catch (e) {} }
+    if (now - __lastFix < 50) return;
+    __lastFix = now;
+    try { fixMonsters(); } catch (e) {}
+  }
+  requestAnimationFrame(loop);
+  setTimeout(function(){ preloadZone('prt_fild08'); }, 1500);
+  // v70.55 核對用版號：右上20px半透明底黃字，一眼可辨不擋場景上方（index 快取舊版時也由新 JS 補上/改正）
+  function ensureVersionBadge() {
+    var el = document.getElementById('verBig');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'verBig';
+      document.body.appendChild(el);
+    }
+    el.style.cssText = 'position:fixed;top:8px;right:8px;z-index:2147483000;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 10px;font:900 20px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
+    if (el.textContent !== 'v70.55') el.textContent = 'v70.55';
+    el.style.display = 'block';
+    // v70.53 debug浮層擋版號修復：遊戲已進世界就清掉 bootDiag/bootWatch 殘留
+    if (window.__RO3__) {
+      var bd = document.getElementById('bootDiag'); if (bd) bd.remove();
+      var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
+    }
+    var v = document.getElementById('ver');
+    if (v && v.textContent.indexOf('v70.55') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.55');
+  }
+  try { ensureVersionBadge(); } catch (e) {}
+  setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);
+
+  window.__VISFIX__ = {
+    version: '70.55', fixMonsters: fixMonsters, fixPet: fixPet, artKeyOf: artKeyOf,
+    fixMonsterBars: fixMonsterBars, frameSrc: frameSrc, texUsable: texUsable, ensureVersionBadge: ensureVersionBadge, stateOf: stateOf, texReady: texReady, directTex: directTex, cleanStale: cleanStale, preloadZone: preloadZone
+  };
+})();

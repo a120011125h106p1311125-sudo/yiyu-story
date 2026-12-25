@@ -10,7 +10,7 @@
    舊寵物無 evo 欄視為一階），攻擊倍率由 petplus atkOf 讀 evo。
    狀態存 yiyuStory3_v1（不動三槽）；獎勵走既有 API
    （player.gold / __SAVE__.gainExp / __ROITEM__ 背包）。
-   入口：☰ 選單「外傳・寵物進化」＋ Alt+M；面板 pointer-events:auto。
+   入口：☰ 選單「外傳章・寵物進化」＋ Alt+M（v70.76 按鈕名與面板「外傳章・齒輪碎片」一致）；面板 pointer-events:auto。
    ========================================================================= */
 (function () {
   'use strict';
@@ -305,7 +305,7 @@
     if (menu && !entryBtn) {
       entryBtn = document.createElement('button');
       entryBtn.id = 'story3Entry';
-      entryBtn.innerHTML = '<i>📖</i>外傳・寵物進化';
+      entryBtn.innerHTML = '<i>📖</i>外傳章・寵物進化';
       entryBtn.addEventListener('click', function (e) {
         e.stopPropagation(); menu.classList.remove('on'); open();
       });

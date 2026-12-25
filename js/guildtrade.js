@@ -1,5 +1,5 @@
 /* =========================================================================
-   GUILDTRADE · 公會擴充＋拍賣＋交易（v70.75，獨立模組）
+   GUILDTRADE · 公會擴充＋拍賣＋交易（v70.75 新增、v70.76 修 NPC 拍賣品 undefined，獨立模組）
    盤點（已有不重做）：
    - guild.js 已有本地公會（名稱/更名、等級依委託數、成員你＋波利、
      經驗加成套 gainExp、roGuild_v1）。缺：徽章選色、NPC 成員、
@@ -135,7 +135,8 @@
   function items() { return window.__ROITEM__; }
   function itemName(id) {
     var I = items();
-    return (I && I.ITEMS[id] && I.ITEMS[id].name) || id;
+    var nm = (id && I && I.ITEMS && I.ITEMS[id]) ? I.ITEMS[id].name : '';
+    return nm || (id ? String(id) : '未知物品'); /* v70.76 防禦：永不顯示 undefined */
   }
   function refPrice(id) {
     try { if (window.__SHOP__ && window.__SHOP__.price) return window.__SHOP__.price(id); } catch (e) {}
@@ -326,7 +327,7 @@
   function npcListings() {
     var seed = seedOf(dayKey() + 'auction'), out = [], used = {};
     for (var i = 0; i < 3; i++) {
-      var idx = (seed >> (i * 5)) % NPC_STOCK.length;
+      var idx = ((seed >>> (i * 5)) % NPC_STOCK.length + NPC_STOCK.length) % NPC_STOCK.length; /* v70.76: >> 有號位移會負索引取到 undefined，改 >>> */
       while (used[idx]) idx = (idx + 1) % NPC_STOCK.length;
       used[idx] = 1;
       var id = NPC_STOCK[idx];
@@ -355,11 +356,11 @@
     var seed = seedOf(dayKey() + 'orders'), out = [], used = {};
     var who = ['商隊隊長', '卡普拉職員', '鐵匠學徒'];
     for (var i = 0; i < 3; i++) {
-      var idx = (seed >> (i * 4)) % ORDER_POOL.length;
+      var idx = ((seed >>> (i * 4)) % ORDER_POOL.length + ORDER_POOL.length) % ORDER_POOL.length; /* v70.76 同上 */
       while (used[idx]) idx = (idx + 1) % ORDER_POOL.length;
       used[idx] = 1;
       var id = ORDER_POOL[idx];
-      var qty = 3 + ((seed >> (i * 3)) % 5);
+      var qty = 3 + ((seed >>> (i * 3)) % 5); /* v70.76 同上，避免負數量 */
       out.push({ key: 'o' + i, who: who[i], item: id, qty: qty, unit: orderPrice(refPrice(id)) });
     }
     return out;
@@ -431,7 +432,7 @@
       '#gtPanel .gt-sw.on{border-color:#ffe9b0}';
     document.head.appendChild(s);
   }
-  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   function emblemCss(id) {
     var e = EMBLEMS.find(function (x) { return x.id === id; });
     return e ? e.css : EMBLEMS[0].css;

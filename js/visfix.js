@@ -24,10 +24,10 @@
 (function () {
   'use strict';
   if (window.__VISFIX__) return;
-  var V = '?v=757';
+  var V = '?v=758';
   var cache = {};
   var RATE = { idle: 0.20, walk: 0.12, attack: 0.11, hurt: 0.10, death: 0.35 };
-  // v70.57 內容 bbox 實測（idle0 alpha，256格）：cx=內容中心佔格、
+  // 前版 內容 bbox 實測（idle0 alpha，256格）：cx=內容中心佔格、
   // top=內容頂距圖底佔格。名牌(mobname)/血條共用同一基準。
   var MOB_TOP = {
     poring: { cx: 0.539, top: 0.758 }, mush: { cx: 0.539, top: 0.828 },
@@ -189,7 +189,7 @@
       var key = artKeyOf(m);
       if (key && !preloadedKeys[key]) { preloadedKeys[key] = 1; preloadMonster(m); }
       var sp = m.sprite;
-      // v70.57 錨點符號更正：THREE Sprite center.y 負值是把圖抬高
+      // 前版 錨點符號更正：THREE Sprite center.y 負值是把圖抬高
       // (app flyOf 用 center -fy 浮空)，舊 -0.13 使內容底浮在地面上
       // (0.137+0.13)*格高；內容底距圖底13.7%(實測bbox)須 center=+0.13
       // 才貼地。名牌公式 (topFrac-anchor) 隨 anchor 自動跟上。
@@ -256,7 +256,7 @@
         if (sp.material.alphaTest) sp.material.alphaTest = 0;
         if (sp.material.color) sp.material.color.setHex(0xffffff); // v70.11 全還原白，防變暗
         if (sp.center && (sp.center.x !== 0.5 || sp.center.y !== cy755)) sp.center.set(0.5, cy755);
-        var want = Math.min(Math.max((m.size || 2) * 1.12, 0.9), (m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? 3.6 : 2.55); // v70.54 不高於玩家（見上）
+        var want = (m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.35), 1.95); // v70.58 怪內容高≤約1.55<玩家2.05；app每幀重設scale=m.size，fix754 render鉤子為最終寫入者，本處同步同公式
         if (Math.abs(Math.abs(sp.scale.y) - want) > want * 0.12) {
           var sgn = sp.scale.x < 0 ? -1 : 1;
           sp.scale.set(sgn * want, want, 1);
@@ -296,7 +296,7 @@
         if (m.flash) m.flash.position.copy(sp.position);
         if (m.shadow) m.shadow.position.set(m.pos.x, m.pos.y + 0.06, m.pos.z); // v70.51 整圖平面+0.02之上，影子不埋
         if (R.toScreen && m.bar && m.bar.style.display !== 'none') {
-          // v70.57 怪血條移頭頂（名牌下方、內容頂上方4px），
+          // 前版 怪血條移頭頂（名牌下方、內容頂上方4px），
           // 舊版貼腳下被怪群/玩家遮。公式同 mobname 名牌。
           var s = R.toScreen(sp.position.x, sp.position.y, sp.position.z);
           var sx2 = R.toScreen(sp.position.x + 1, sp.position.y, sp.position.z);
@@ -372,7 +372,7 @@
       pet.material.depthWrite = false;
       if (pet.material.color) pet.material.color.setHex(0xffffff);
       pet.material.blending = THREE.NormalBlending;
-      if (pet.center) pet.center.set(0.5, 0.13); // v70.57 同上符號更正：+0.13 內容底貼地
+      if (pet.center) pet.center.set(0.5, 0.13); // 前版 同上符號更正：+0.13 內容底貼地
       // v70.12 pet tick 每幀寫回 1.05；攔截只放大 <=1.2 的原始值，
       // 已放大值不重複乘（舊版雙重放大/扁平閃爍）。
       // v70.13 寵物與野生波利同尺寸 2.35（原 1.85 明顯較小），
@@ -519,7 +519,7 @@
     if (!R || !R.player || !R.toScreen || typeof THREE === 'undefined') return;
     var bars = document.querySelectorAll('.ubar:not(.mon)');
     if (!bars.length) return;
-    // v70.57 玩家血條移頭頂上方（螢幕空間，同名牌公式）：舊版貼腳下
+    // 前版 玩家血條移頭頂上方（螢幕空間，同名牌公式）：舊版貼腳下
     // (z+0.12、y+2/+10)，野怪圍到腳邊時血條正壓在怪身上；改 SP 底=
     // 內容頂上方6px、HP 底再上方10px，置中玩家本體，不壓怪也不壓臉。
     var sp = R.player.sprite;
@@ -532,7 +532,7 @@
     if (!isFinite(s.x) || !isFinite(s.y) || !(pxPerUnit > 0)) return;
     var scaleY = sp ? Math.abs(sp.scale.y) : 2.3;
     var anchorY = (sp && sp.center) ? sp.center.y : 0;
-    var headTopY = s.y - (0.90 - anchorY) * scaleY * pxPerUnit; // v70.57 貼頭頂不過高、x=s.x 置中本體不偏左
+    var headTopY = s.y - (0.90 - anchorY) * scaleY * pxPerUnit; // 前版 貼頭頂不過高、x=s.x 置中本體不偏左
     var hpT = 'translate(' + s.x + 'px,' + (headTopY - 14) + 'px) translate(-50%,-100%)';
     var spT = 'translate(' + s.x + 'px,' + (headTopY - 5) + 'px) translate(-50%,-100%)';
     if (bars[0] && bars[0].style.transform !== hpT) bars[0].style.transform = hpT;
@@ -568,7 +568,7 @@
     var player = R.player;
     R.G.monsters.forEach(function (m) {
       if (!m || !m.bar || !m.pos) return;
-      var show = !m.dead && (m.hp < m.maxHp || m.aggro || (player && player.target === m));
+      var show = !m.dead && (!player || !player.pos || Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z) < 34 || m.aggro || (player && player.target === m)); // v70.58 血條普遍顯示（舊版只受傷/仇恨/鎖定才顯示=多數怪無血條）
       if (!show) { if (m.bar.style.display !== 'none') m.bar.style.display = 'none'; return; }
       var sp2 = m.sprite;
       var bx0 = sp2 ? sp2.position.x : m.pos.x;
@@ -585,7 +585,7 @@
       var bh3 = sp2 ? Math.abs(sp2.scale.y) : (m.size || 2);
       var bw3 = sp2 ? Math.abs(sp2.scale.x) : bh3;
       var barX3 = s.x + (geo3.cx - 0.5) * bw3 * ppu3;
-      var barY3 = s.y - (geo3.top - anchor3) * bh3 * ppu3 - 4;
+      var barY3 = s.y - (geo3.top - anchor3) * bh3 * ppu3 - 6; // v70.58 血條底=內容頂上方6px，名牌底在上方24px
       m.bar.style.display = 'block';
       m.bar.style.transform = 'translate(' + barX3 + 'px,' + barY3 + 'px) translate(-50%,-100%)';
       if (m.bar.firstChild && m.maxHp > 0)
@@ -613,7 +613,7 @@
   }
   requestAnimationFrame(loop);
   setTimeout(function(){ preloadZone('prt_fild08'); }, 1500);
-  // v70.57 核對用版號：左上 top14 left14（右欄小地圖/地點字/Lv/
+  // 前版 核對用版號：左上 top14 left14（右欄小地圖/地點字/Lv/
   // MVP 已排滿，舊 top244 right14 壓 MVP 雷達）；z-index 86 低於
   // 系統選單87，選單開啟/大廳時隱藏，不壓「匯入存檔」按鈕。
   function ensureVersionBadge() {
@@ -623,7 +623,7 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.57') el.textContent = 'v70.57';
+    if (el.textContent !== 'v70.58') el.textContent = 'v70.58';
     var menu = document.getElementById('sysMenu');
     el.style.display = (window.__LOBBY_ON__ || (menu && menu.classList.contains('on'))) ? 'none' : 'block';
     if (window.__RO3__) {
@@ -631,13 +631,13 @@
       var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
     }
     var v = document.getElementById('ver');
-    if (v && v.textContent.indexOf('v70.57') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.57');
+    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.58') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.58'); } // v70.58 版號只留左上徽章，左下 #ver 重複小字永久隱藏
   }
   try { ensureVersionBadge(); } catch (e) {}
   setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);
 
   window.__VISFIX__ = {
-    version: '70.57', fixMonsters: fixMonsters, fixPet: fixPet, artKeyOf: artKeyOf,
+    version: '70.58', fixMonsters: fixMonsters, fixPet: fixPet, artKeyOf: artKeyOf,
     fixMonsterBars: fixMonsterBars, frameSrc: frameSrc, texUsable: texUsable, ensureVersionBadge: ensureVersionBadge, stateOf: stateOf, texReady: texReady, directTex: directTex, cleanStale: cleanStale, preloadZone: preloadZone
   };
 })();

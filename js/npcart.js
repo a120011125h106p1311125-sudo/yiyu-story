@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=757';
+  var V = '?v=758';
   var cache = {};
 
   function tex(name) {
@@ -291,9 +291,11 @@
   // 攤位/建築 sprite（townplus renderOrder 40，原高 3.82 過大壓人）
   var STALLS = [
     // v70.54 功能互動物與人物同比例封頂（舊3.3-3.8壓人且與整圖建築疊圖）
-    { x: -5.4, z: 12.0, h: 2.2, art: 'notice-board' }, { x: 5.4, z: 12.0, h: 2.4, art: 'market-stall-a' },
-    { x: -7.6, z: -2.2, h: 2.6, art: 'house-wall-roof-a' }, { x: 7.6, z: -2.2, h: 2.4, art: 'market-stall-b' },
-    { x: -8.8, z: 9.2, h: 2.6, art: 'shop-building' }, { x: 0, z: 16.5, h: 2.6, art: 'dungeon-portal' }
+    // v70.58 攤位/建築 sprite 封頂2.05（舊2.2-2.6巨圖蓋玩家動線，
+    // 玩家浮貼攤位前）；fix754 shrinkPlates758 每幀守同一上限
+    { x: -5.4, z: 12.0, h: 1.9, art: 'notice-board' }, { x: 5.4, z: 12.0, h: 2.05, art: 'market-stall-a' },
+    { x: -7.6, z: -2.2, h: 2.05, art: 'house-wall-roof-a' }, { x: 7.6, z: -2.2, h: 2.05, art: 'market-stall-b' },
+    { x: -8.8, z: 9.2, h: 2.05, art: 'shop-building' }, { x: 0, z: 16.5, h: 2.05, art: 'dungeon-portal' }
   ];
   var FOLK_ROLES = ['woman','man','merchant','elder','man','woman','merchant','girl','elder','woman','man','girl','guard','guard'];
   function assignFolkByRole() {
@@ -690,5 +692,5 @@
     // 舊版每 160ms 全場 traverse + visfix 每幀，雲端 CPU 被餓死貼圖不上傳
     try { animTick(); } catch (e) {}
   })();
-  window.__NPCART__ = { version: '70.57', swapAll: swapAll, applySheet: applySheet };
+  window.__NPCART__ = { version: '70.58', swapAll: swapAll, applySheet: applySheet };
 })();

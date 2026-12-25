@@ -158,7 +158,7 @@
     const squash = 1 + Math.sin(bob * 2) * 0.035;
     pet.scale.set(1.05 * squash, 1.05 / squash, 1);
 
-    // v70.57 名牌螢幕空間定位（與 visfix positionPetTag 同公式）：
+    // 前版 名牌螢幕空間定位（與 visfix positionPetTag 同公式）：
     // 名牌底=位置投影y-(內容頂佔格0.76-錨點+0.13)*格高1.9*px/單位-6px，
     // 水平置中內容中心（bbox cx=0.539，舊版對 sprite 中心偏左）。
     // 錨點符號：center.y 負值抬高 sprite，+0.13 才使內容底貼地。

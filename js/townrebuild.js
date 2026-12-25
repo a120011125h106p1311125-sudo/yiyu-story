@@ -1,5 +1,5 @@
-/* TOWNREBUILD v70.57 普隆德拉中央+南門「只留整圖」修復
-   v70.57 退回修復（楊城市：綠圖為什麼不直接整個刪掉）：
+/* TOWNREBUILD 前版 普隆德拉中央+南門「只留整圖」修復
+   前版 退回修復（楊城市：綠圖為什麼不直接整個刪掉）：
    - 綠色多邊形根因：本檔 420x420 草綠 underlay 平面（renderOrder1、
      y-0.04、64段）與整圖平面（96寬、24段、y+0.02）地形弦高差互相
      穿插，underlay 三角面從整圖下戳出=大片綠多邊形；整圖未載完時
@@ -36,7 +36,7 @@
       或 >=50（黃圈）；points/line（粒子）。
       本體（玩家/怪/寵/掉落，依物件身分）與 NPC 白名單
       （19/21/36/38/39）一律不移除。
-   3) 整圖邊緣延伸平面蓋滿視野（見 v70.57 說明），texture 未載完
+   3) 整圖邊緣延伸平面蓋滿視野（見 前版 說明），texture 未載完
       用土色 fallback，永不淡藍空白、永不綠多邊形；載入重試上限
       內自動重試，載好原地換上。
    4) 傳送觸發加寬：南門→中央 (0,-21) 與中央→南門 (0,32) 左右
@@ -45,14 +45,19 @@
    5) 中央野怪常駐清除、兩區同 zoom=1 與人物比例維持 v70.54。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=757', fullCache={};
+var V='?v=758', fullCache={};
 var FULL_FOR={prontera:'assets/map/prontera_center_full.webp',prt_fild08:'assets/map/south_full.webp'};
-// 整圖幾何：cx,cz,邊長。南門圖城門在圖面上方約32%處：cz-0.32*96≈-21=門洞傳送點
-var FULL_GEO={prontera:[0,0,76],prt_fild08:[0,9.7,96]};
+// v70.58 整圖幾何對位（實測圖面特徵）：舊南門 [0,9.7,96] 把門洞底
+// (圖高約30.5%) 放在 z=9.7-48+0.305*96≈-8.5，進城觸發卻在 z<-19.8，
+// 玩家穿過整片城門建築圖才傳送=浮貼門牆；且 96 寬使城門/塔樓相對
+// 玩家(2.05) 巨圖蓋半視野。改南門邊長60、門洞底對 z=-20.5
+// (cz=-20.5+60*(0.5-0.305)=-8.8)，觸發矩形不動；中央邊長60 使
+// 噴泉外圈半徑≈0.105*60=6.3 對齊碰撞圈6.4，建築同步縮小。
+var FULL_GEO={prontera:[0,0,60],prt_fild08:[0,-8.8,60]};
 // 整圖未載完/失敗時的地面色（永不用綠色多邊形破圖，見檔頭取捨）
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
 // 整圖邊緣延伸平面邊長（蓋滿 bound52+視野，邊緣像素拉伸）
-var SKIRT_W=190; // v70.57 單一平面邊長（bound52+視野，模糊延伸不拉伸建築）
+var SKIRT_W=150; // v70.58 單一平面邊長（bound52+視野半徑，150已蓋滿；縮小使canvas貼圖密度提高、建築不再模糊巨圖）
 function fullFileFor(R){ return (R&&R.ZONE&&FULL_FOR[R.ZONE.id])||null; }
 function fullTex(file){
  if(fullCache[file]){ var c=fullCache[file];
@@ -94,7 +99,7 @@ function planeMesh(R,cx,cz,w,yOff,mat,order){
  m.frustumCulled=false;
  return m;
 }
-// v70.57 單一整圖平面：舊版整圖(96/76寬,y+0.02)+邊緣延伸(260寬,y-0.01)
+// 前版 單一整圖平面：舊版整圖(96/76寬,y+0.02)+邊緣延伸(260寬,y-0.01)
 // 兩平面高差在掠射角形成接縫線，延伸平面 clamp 拉伸邊緣像素使北拱門
 // 建築圖成片條紋蓋視野。改一張 190 寬平面、canvas 貼圖：中央畫整圖
 // 原圖（佔 w/190），外圍畫整圖邊緣像素拉伸（同色調延伸、無建築鬼影），
@@ -105,7 +110,7 @@ function planeTex(R,file,w){
  if(!ft.__ready)return null;
  if(planeTexCache[file])return planeTexCache[file];
  try{
-  var S=1024,c=document.createElement('canvas');c.width=S;c.height=S;
+  var S=2048,c=document.createElement('canvas');c.width=S;c.height=S; // v70.58 1024 canvas把1536整圖壓到約517px再放大=模糊根因，改2048
   var g=c.getContext('2d');
   g.fillStyle=R.ZONE.id==='prontera'?'#9a958a':'#8fae62';g.fillRect(0,0,S,S);
   var iw=S*w/SKIRT_W,ix=(S-iw)/2,im=ft.image,iw0=im.naturalWidth||im.width,ih0=im.naturalHeight||im.height;
@@ -122,7 +127,7 @@ function planeTex(R,file,w){
   g.fillStyle='rgba(70,80,60,0.10)';g.fillRect(0,0,S,S);
   g.drawImage(im,ix,ix,iw,iw);
   var t=new THREE.CanvasTexture(c);
-  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=4;t.generateMipmaps=false;
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=8;t.generateMipmaps=false;
   t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;
   if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
   planeTexCache[file]=t;return t;
@@ -199,7 +204,7 @@ function removeScenery(R){
    if(o.userData&&(o.userData.__fullFile||o.userData.__fullSkirt||o.userData.__fullPlane757||o.userData.__gateGuard))continue;
    var dead=false;
    if(o.isSprite){
-    // v70.57 中央副本入口兩側空白木箭牌：townart 家具 sign 在
+    // 前版 中央副本入口兩側空白木箭牌：townart 家具 sign 在
     // (±3.0,15.4) 用 renderOrder36（與居民同）躲過白名單移除；
     // 以座標+尺寸（1.1x1.9，居民高2.05）精準移除，不誤殺居民。
     if(zoneId==='prontera'&&Math.abs(Math.abs(o.position.x)-3.0)<0.6&&
@@ -210,7 +215,7 @@ function removeScenery(R){
     // 疊在整圖上（北拱門建築圖蓋視野來源之一）；37=城門守衛保留
     else if(o.renderOrder!==37)dead=true;
    }else if(o.isMesh||o.isInstancedMesh){
-    // v70.57 非保護 mesh 全移除：南門深青綠多邊形=meadow stream
+    // 前版 非保護 mesh 全移除：南門深青綠多邊形=meadow stream
     // ribbon(0x2f6373)/wash/path decal 疊整圖，舊版只刪 RO<24 或
     // >=50，24-49 的 decal/光圈殘留。NPC/玩家/怪/寵/掉落已在
     // protectedSet，整圖平面 userData 已 continue。
@@ -225,6 +230,80 @@ function removeScenery(R){
  walk(R.ZONE.group.children);
  kill.forEach(function(o){ detachDispose(o); removed++; });
  return removed;
+}
+
+// v70.58 城門守衛貼圖預載+保底本體：舊版每次重建才 new Image，
+// 圖未到/失敗期間 sprite 全透明=實機不見守衛；且換圖 teardown
+// dispose 材質後重建又要等圖。改模組載入即預載共用貼圖，
+// 未就緒先掛 canvas 保底守衛圖（有本體），就緒自動換真圖。
+var guardTex=null,guardFallback=null;
+function guardFallbackTex(){
+ if(guardFallback)return guardFallback;
+ try{
+  var c=document.createElement('canvas');c.width=256;c.height=368;
+  var g=c.getContext('2d');
+  g.fillStyle='rgba(20,30,20,0.25)';g.beginPath();g.ellipse(128,348,62,14,0,0,6.29);g.fill();
+  g.fillStyle='#7a4a2b';g.fillRect(88,238,28,104);g.fillRect(140,238,28,104); // 腿
+  g.fillStyle='#3d5a8a';g.fillRect(72,128,112,122); // 甲冑
+  g.fillStyle='#c8d4e4';g.fillRect(72,128,112,26);g.fillRect(118,128,20,122);
+  g.fillStyle='#f2c9a0';g.beginPath();g.arc(128,92,40,0,6.29);g.fill(); // 臉
+  g.fillStyle='#8a97a8';g.beginPath();g.arc(128,78,46,3.14,6.29);g.fill();g.fillRect(82,72,92,16); // 盔
+  g.fillStyle='#c33';g.fillRect(120,18,16,34); // 盔纓
+  g.fillStyle='#5a6b7d';g.fillRect(178,120,14,190); // 長槍
+  g.fillStyle='#dfe8f2';g.beginPath();g.moveTo(178,120);g.lineTo(192,120);g.lineTo(185,84);g.closePath();g.fill();
+  g.fillStyle='#a83232';g.fillRect(38,150,44,110); // 盾
+  g.fillStyle='#e8c85a';g.fillRect(54,168,12,74);g.fillRect(42,196,36,12);
+  guardFallback=new THREE.CanvasTexture(c);
+  guardFallback.minFilter=THREE.LinearFilter;guardFallback.magFilter=THREE.LinearFilter;
+  guardFallback.generateMipmaps=false;
+  if(THREE.SRGBColorSpace)guardFallback.colorSpace=THREE.SRGBColorSpace;
+ }catch(e){}
+ return guardFallback;
+}
+function guardTexture(){
+ if(guardTex){
+  if(!guardTex.__ready&&guardTex.image&&guardTex.image.complete&&guardTex.image.naturalWidth>1){
+   guardTex.__ready=true;guardTex.needsUpdate=true;}
+  if(!guardTex.__ready&&guardTex.image&&guardTex.image.complete&&!(guardTex.image.naturalWidth>1)
+     &&Date.now()-(guardTex.__lastTry||0)>4000){
+   guardTex.__lastTry=Date.now();
+   guardTex.image.src='assets/char/npc/guard2.webp'+V+'&rt='+(Date.now()%100000);}
+  return guardTex;
+ }
+ var img=new Image();img.decoding='async';
+ var t=new THREE.Texture(img);
+ t.anisotropy=4;t.generateMipmaps=false;
+ t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;
+ if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
+ t.__ready=false;t.__lastTry=Date.now();
+ img.onload=function(){if(img.naturalWidth>1){t.__ready=true;t.needsUpdate=true;
+   var R=window.__RO3__;
+   if(R&&R.ZONE&&R.ZONE.group)R.ZONE.group.traverse(function(o){
+    if(o.userData&&o.userData.__gateGuard&&o.isSprite&&o.material){o.material.map=t;o.material.needsUpdate=true;}});}};
+ img.onerror=function(){t.__lastTry=Date.now();};
+ guardTex=t;
+ img.src='assets/char/npc/guard2.webp'+V;
+ if(img.complete&&img.naturalWidth>1){t.__ready=true;t.needsUpdate=true;}
+ return t;
+}
+function planeReady(R){
+ // v70.58 載入遮罩就緒判定：整圖貼圖已載且平面已掛上該貼圖
+ if(!R||!R.ZONE||!R.ZONE.group)return false;
+ var file=fullFileFor(R);if(!file)return true;
+ var ft=fullTex(file);if(!ft.__ready)return false;
+ var ok=false;
+ R.ZONE.group.traverse(function(o){
+  if(o.userData&&o.userData.__fullPlane757===file&&o.material&&o.material.map)ok=true;});
+ return ok;
+}
+function guardState(R){
+ var n=0,vis=0,texOk=0;
+ if(R&&R.ZONE&&R.ZONE.group)R.ZONE.group.traverse(function(o){
+  if(o.userData&&o.userData.__gateGuard&&o.isSprite){n++;
+   if(o.visible&&o.parent===R.ZONE.group)vis++;
+   var im=o.material&&o.material.map&&o.material.map.image;
+   if(im&&((im.naturalWidth>1)||(im.width>1&&!im.src)))texOk++;}});
+ return {count:n,visible:vis,texOk:texOk};
 }
 // NPC 本體強制可見（守衛/白名單誤藏防堵）+ townplus 空缺補建
 function ensureNpcs(R){
@@ -253,35 +332,50 @@ function ensureNpcs(R){
   }catch(e){}
  }
  if(R.ZONE.id==='prt_fild08'){
-  // v70.57 城門守衛：舊版用 group.userData flag 只建一次，換圖
+  // 前版 城門守衛：舊版用 group.userData flag 只建一次，換圖
   // teardown 清掉子物件後 flag 仍在，回南門守衛消失（自檢未見）；
   // 且 center.y=0 未補 guard2.webp 底邊空隙(14/736≈0.019)浮空、
   // x=±3.6 疊門洞邊。改每次守衛檢查實際存在、缺了重建、位置
   // 每幀守正：門洞(0,-21)兩側 x=±4.4、z=-18.6 貼地不疊門，
   // renderOrder37 專屬（不與功能NPC 21 混、removeScenery 保留）。
   var guards=[];
-  R.ZONE.group.traverse(function(o){ if(o.userData&&o.userData.__gateGuard)guards.push(o); });
-  [-4.4,4.4].forEach(function(gx,gi){
+  R.ZONE.group.traverse(function(o){ if(o.userData&&o.userData.__gateGuard&&o.isSprite)guards.push(o); });
+  var gtex=guardTexture();
+  [-4.2,4.2].forEach(function(gx,gi){
    var sp=guards[gi];
    if(!sp){
     try{
-     var img=new Image(); img.decoding='async';
-     var tex=new THREE.Texture(img);
-     tex.anisotropy=4; tex.generateMipmaps=false;
-     tex.minFilter=THREE.LinearFilter; tex.magFilter=THREE.LinearFilter;
-     if(THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;
-     img.onload=function(){ tex.needsUpdate=true; };
-     img.src='assets/char/npc/guard2.webp'+V;
      sp=new THREE.Sprite(new THREE.SpriteMaterial({
-      map:tex,transparent:true,depthWrite:false,depthTest:false,opacity:1}));
+      map:gtex.__ready?gtex:guardFallbackTex(),transparent:true,depthWrite:false,depthTest:false,opacity:1}));
      sp.userData.__gateGuard=1;
+     sp.frustumCulled=false;
      R.ZONE.group.add(sp);
     }catch(e){ return; }
    }
-   sp.center.set(0.5,0.02); sp.renderOrder=37; sp.visible=true;
+   // v70.58 守衛站門洞底(z=-20.5)南側石板 apron：x=±4.2(門洞開口
+   // 約±2.4外)、z=-18.4 貼地；每幀守衛檢查都守正位置/可見/貼圖，
+   // 換圖回南門、進中央再回來都重建（teardown 已清子物件）。
+   sp.center.set(0.5,0.02); sp.renderOrder=37; sp.visible=true; sp.frustumCulled=false;
    sp.scale.set(2.05*0.696,2.05,1);
-   sp.position.set(gx,R.terrainY?R.terrainY(gx,-18.6):0,-18.6);
-   if(sp.material){sp.material.opacity=1;sp.material.depthTest=false;}
+   sp.position.set(gx,R.terrainY?R.terrainY(gx,-18.4):0,-18.4);
+   if(sp.material){
+    sp.material.opacity=1;sp.material.depthTest=false;sp.material.depthWrite=false;
+    var wantMap=gtex.__ready?gtex:guardFallbackTex();
+    if(wantMap&&sp.material.map!==wantMap){sp.material.map=wantMap;sp.material.needsUpdate=true;}
+   }
+   // 腳下影子（userData.__gateGuard 使 removeScenery 不誤刪 mesh）
+   var sh=null;
+   R.ZONE.group.traverse(function(o){if(o.userData&&o.userData.__gateGuardShadow===gi)sh=o;});
+   if(!sh){
+    try{
+     sh=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.82),
+      new THREE.MeshBasicMaterial({color:0x14240f,transparent:true,opacity:0.34,depthWrite:false}));
+     sh.rotation.x=-Math.PI/2;sh.renderOrder=4;
+     sh.userData.__gateGuard=1;sh.userData.__gateGuardShadow=gi;
+     R.ZONE.group.add(sh);
+    }catch(e){}
+   }
+   if(sh){sh.visible=true;sh.position.set(gx,(R.terrainY?R.terrainY(gx,-18.4):0)+0.06,-18.4);}
   });
   for(var gi2=2;gi2<guards.length;gi2++)detachDispose(guards[gi2]);
  }
@@ -366,5 +460,6 @@ if(!patch()){ var iv=setInterval(function(){ if(patch())clearInterval(iv); },250
 setInterval(function(){ var R=window.__RO3__; if(!R||!R.ZONE)return;
  if(R.ZONE.id==='prontera'||R.ZONE.id==='prt_fild08')try{guardBodies(R);}catch(e){} },600);
 ['assets/map/prontera_center_full.webp','assets/map/south_full.webp'].forEach(function(f){try{fullTex(f);}catch(e){}});
-window.__TOWNREBUILD__={version:'70.57',guardBodies:guardBodies,fullTex:fullTex,removeScenery:removeScenery,hideOld:removeScenery,hideScenery:removeScenery,ensureNpcs:ensureNpcs,guardPortals:guardPortals};
+try{guardTexture();}catch(e){} // v70.58 守衛圖開頁即預載，進南門不等待
+window.__TOWNREBUILD__={version:'70.58',guardBodies:guardBodies,fullTex:fullTex,removeScenery:removeScenery,hideOld:removeScenery,hideScenery:removeScenery,ensureNpcs:ensureNpcs,guardPortals:guardPortals,planeReady:planeReady,guardState:guardState,guardTexture:guardTexture,FULL_GEO:FULL_GEO};
 })();

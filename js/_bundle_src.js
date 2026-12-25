@@ -1192,7 +1192,7 @@
     const squash = 1 + Math.sin(bob * 2) * 0.035;
     pet.scale.set(1.05 * squash, 1.05 / squash, 1);
 
-    // v70.57 螢幕空間名牌（同 pet.js/visfix）：底=內容頂上方6px、置中內容中心
+    // 前版 螢幕空間名牌（同 pet.js/visfix）：底=內容頂上方6px、置中內容中心
     const s = R.toScreen(pp.x, pp.y, pp.z);
     const sx = R.toScreen(pp.x + 1, pp.y, pp.z);
     const pxPerUnit = Math.abs(sx.x - s.x);

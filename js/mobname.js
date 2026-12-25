@@ -22,7 +22,7 @@
   document.head.appendChild(css);
 
   // 內容 bbox 實測（alpha>40，256格）：cx=內容中心佔格、top=內容頂距圖底佔格
-  // v70.57 實測 idle0 alpha bbox（毒蘑菇 top 0.828 非舊估 0.87，
+  // 前版 實測 idle0 alpha bbox（毒蘑菇 top 0.828 非舊估 0.87，
   // 舊值名牌浮高/落傘蓋判斷失準；與 visfix MOB_TOP 同表）
   var MOB_GEO = {
     poring: { cx: 0.539, top: 0.758 }, mush: { cx: 0.539, top: 0.828 },
@@ -52,6 +52,35 @@
     return el;
   }
 
+  // v70.58 名牌群聚去重疊：舊版每隻獨立定位，怪群圍玩家時名牌
+  // 全疊同一列互相遮蓋。改收集後迭代：矩形重疊(寬以 offsetWidth、
+  // 高16px)時把較高者上移一列(17px)，最多上移3列；只上移不下移，
+  // 保證名牌底永遠在本體內容頂上方、不落入身體。
+  function deoverlap(list) {
+    // 貪婪排位：依原 y 排序逐張放，候選位置先同欄上移(0~3列)、
+    // 再左右欄上移，取第一個不與已放名牌重疊者；只上移/橫移。
+    var sorted = list.slice().sort(function (a, b) { return (a.baseY - b.baseY) || (a.x - b.x); });
+    var placed = [];
+    sorted.forEach(function (t) {
+      var baseX = t.x;
+      var cols = [0, 1, -1, 2, -2];
+      var done = false;
+      for (var ci = 0; ci < cols.length && !done; ci++) {
+        for (var row = 0; row <= 3 && !done; row++) {
+          var cx = baseX + cols[ci] * (t.w + 10);
+          var cy = t.baseY - row * 17;
+          var hit = placed.some(function (o) {
+            return Math.abs(cx - o.x) < (t.w + o.w) / 2 + 4 && Math.abs(cy - o.y) < 17;
+          });
+          if (!hit) { t.x = cx; t.y = cy; done = true; }
+        }
+      }
+      if (!done) { t.y = t.baseY - 51; }
+      placed.push(t);
+    });
+    return list;
+  }
+
   function tick() {
     requestAnimationFrame(tick);
     var R = window.__RO3__;
@@ -60,6 +89,7 @@
     var hideAll = window.__LOBBY_ON__ || (wmap && wmap.classList.contains('on'));
     var player = R.player;
     var alive = new Set();
+    var placed = []; // v70.58 群聚名牌去重疊收集區
     R.G.monsters.forEach(function (m) {
       if (!m || !m.pos) return;
       alive.add(m);
@@ -103,7 +133,7 @@
       }
       var bh = (m.sprite && Math.abs(m.sprite.scale.y)) || m.size || 2;
       var bw = (m.sprite && Math.abs(m.sprite.scale.x)) || bh;
-      // v70.57 名牌螢幕空間定位（同寵物公式）：舊版世界Y+bh*frac+0.30
+      // 前版 名牌螢幕空間定位（同寵物公式）：舊版世界Y+bh*frac+0.30
       // 經鏡頭俯角38度投影只上移約0.79倍，波利名牌底落在內容頂下方
       // 約0.7單位=身體內；且對 sprite 中心置中，內容中心偏右0.039格
       // (poring/mush 實測 bbox cx=0.539) 看起來偏左。改：名牌底=
@@ -123,16 +153,20 @@
         return;
       }
       var tagX = s.x + (geo.cx - 0.5) * bw * pxPerUnit;
-      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 16; // v70.57 名牌底=內容頂上方16px，下方留血條位（血條底=頂上方4px）
+      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 24; // v70.58 名牌底=內容頂上方24px，下方留血條位（血條底=頂上方6px、高5px）且不落入本體
       if (tagX < -60 || tagX > window.innerWidth + 60 || tagY < 10 || tagY > window.innerHeight + 40) {
         if (el.style.display !== 'none') el.style.display = 'none';
         return;
       }
       if (el.style.display !== 'block') el.style.display = 'block';
-      // v70.53 卡頓修復：投影位移<0.6px不寫transform，減少layout/合成
-      if (Math.abs((m.__tagX||0)-tagX)>0.6 || Math.abs((m.__tagY||0)-tagY)>0.6) {
-        m.__tagX=tagX; m.__tagY=tagY;
-        el.style.transform = 'translate(' + tagX + 'px,' + tagY + 'px) translate(-50%,-100%)';
+      placed.push({ m: m, el: el, x: tagX, y: tagY,
+        w: Math.max(46, (el.offsetWidth || 70)), baseY: tagY });
+    });
+    deoverlap(placed);
+    placed.forEach(function (t) {
+      if (Math.abs((t.m.__tagX || 0) - t.x) > 0.6 || Math.abs((t.m.__tagY || 0) - t.y) > 0.6) {
+        t.m.__tagX = t.x; t.m.__tagY = t.y;
+        t.el.style.transform = 'translate(' + t.x + 'px,' + t.y + 'px) translate(-50%,-100%)';
       }
     });
     // 清掉已移除怪物的名牌（換圖/重生換實體時不殘留）
@@ -146,5 +180,5 @@
     tick._prev = alive;
   }
   requestAnimationFrame(tick);
-  window.__MOBNAME__ = { version: '70.57' };
+  window.__MOBNAME__ = { version: '70.58', deoverlap: deoverlap };
 })();

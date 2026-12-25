@@ -84,7 +84,7 @@
     lastCheck = now;
     // 點地移動中清鎖定（點到怪 sprite 被鎖定時，moveTarget 存在代表玩家想走）
     if (p.moveTarget && p.target) p.target = null;
-    // v70.57 分離改 rAF 每幀 separateTick（見下），moveTick 只管脫困
+    // 前版 分離改 rAF 每幀 separateTick（見下），moveTick 只管脫困
     // 卡住偵測：有移動意圖（按鍵或點地）但 0.45s 幾乎沒位移 → 沿意圖方向
     // 推出一小步脫困（穿怪不穿牆：中央避開噴泉圈、邊界 clamp）
     var intent = null;
@@ -119,8 +119,8 @@
   }
 
 
-  /* ---------- v70.57 全分離（rAF 每幀） ----------
-     v70.57 無效根因：分離在 100ms interval（lastCheck 節流實際
+  /* ---------- 前版 全分離（rAF 每幀） ----------
+     前版 無效根因：分離在 100ms interval（lastCheck 節流實際
      約 200ms 一次）+單步上限 0.35+半徑僅 size*0.24（波利中心距
      1.13， sprite 內容寬約1.7 仍重疊一半），怪追擊速度 2.2~2.4/s
      在兩次分離間重新收斂到玩家同點，實機看起來沒分開。
@@ -140,23 +140,23 @@
         Math.abs(m.pos.x - p.pos.x) < 30 && Math.abs(m.pos.z - p.pos.z) < 30;
     });
     if (!mons.length) return 0;
-    var rad = function (m) { return Math.max(0.78, Math.min(0.98, (m.size || 2) * 0.36)); };
+    var rad = function (m) { return Math.max(0.95, Math.min(1.18, (m.size || 2) * 0.44)); }; // v70.58 半徑對齊縮小後sprite內容寬+螢幕縱向重疊，兩怪中心距約2.1
     var petSp = window.__PET__ && window.__PET__.on &&
       window.__PET__.sprite && window.__PET__.sprite();
-    var anchors = [[p.pos.x, p.pos.z, 0.72]];
-    if (petSp && petSp.visible) anchors.push([petSp.position.x, petSp.position.z, 0.62]);
+    var anchors = [[p.pos.x, p.pos.z, 0.78]];
+    if (petSp && petSp.visible) anchors.push([petSp.position.x, petSp.position.z, 0.70]);
     if (R.ZONE.id === 'prt_fild08') {
-      anchors.push([-4.4, -18.6, 0.62]); anchors.push([4.4, -18.6, 0.62]);
+      anchors.push([-4.2, -18.4, 0.70]); anchors.push([4.2, -18.4, 0.70]); // v70.58 守衛新站位
     }
     var moved = 0;
-    for (var pass = 0; pass < 2; pass++) {
+    for (var pass = 0; pass < 3; pass++) { // v70.58 三趟收斂群聚
       mons.forEach(function (m, i) {
         anchors.forEach(function (c) {
           var dx = m.pos.x - c[0], dz = m.pos.z - c[1];
           var d = Math.hypot(dx, dz), minD = rad(m) + c[2];
           if (d >= minD) return;
           if (d < 0.001) { var a = i * 2.39996; dx = Math.cos(a); dz = Math.sin(a); d = 1; }
-          var step = Math.min(minD - d, 0.18);
+          var step = Math.min(minD - d, 0.22);
           m.pos.x += (dx / d) * step; m.pos.z += (dz / d) * step; moved++;
         });
         for (var j = i + 1; j < mons.length; j++) {
@@ -168,7 +168,7 @@
             var a2 = (i * 7 + j) * 2.39996;
             dx2 = Math.cos(a2); dz2 = Math.sin(a2); d2 = 1;
           }
-          var push = Math.min((minD2 - d2) / 2, 0.18);
+          var push = Math.min((minD2 - d2) / 2, 0.22);
           var ux = dx2 / d2, uz = dz2 / d2;
           m.pos.x -= ux * push; m.pos.z -= uz * push;
           n.pos.x += ux * push; n.pos.z += uz * push; moved++;
@@ -190,7 +190,7 @@
     return moved;
   }
 
-  /* ---------- v70.57 進城/出城矩形觸發 ----------
+  /* ---------- 前版 進城/出城矩形觸發 ----------
      舊版傳送點半徑2.0+加寬±2.6，走門洞偏一點/點地路徑繞開就漏，
      毛毛實看進拱門仍南門。改矩形區：南門 |x|<5.5 且 z<-19.8
      （門洞前）→中央；中央 |x|<5.5 且 z>30.8→南門。warp 後
@@ -216,16 +216,22 @@
     }, 1200);
   }
 
-  /* ---------- v70.57 小地圖：整圖底圖取代實心綠圓 ----------
+  /* ---------- 前版 小地圖：整圖底圖取代實心綠圓 ----------
      app updateMinimap 只填 miniColor 純色圓+小點。rAF 在 app
      幀後重畫：南門/中央用整圖（依平面幾何對位），其他圖用
      漸層+格線；傳送點/怪/玩家點放大重畫。 */
   var miniImgs = {};
   function miniImg(file) {
-    if (!miniImgs[file]) { var im = new Image(); im.src = file + '?v=757'; miniImgs[file] = im; }
+    if (!miniImgs[file]) { var im = new Image(); im.src = file + '?v=758'; miniImgs[file] = im; }
     return miniImgs[file];
   }
-  function drawMini757() {
+  // v70.58 小地圖單一繪製路徑：舊版 app updateMinimap 每100ms填
+  // 實心色圓、fix754 rAF 再疊整圖（未 clearRect、整圖寬264<336
+  // 留底色環），兩寫入者競寫=整圖/實心圓反覆切換。改由 render
+  // 鉤子在 app updateUI 之後、paint 之前每幀 clearRect 全重畫，
+  // app 的實心圓永遠被同幀覆蓋，最終畫面只有本路徑。
+  // 標記可分：傳送=青色菱形白邊、怪=紅/粉小圓、玩家=白三角藍心。
+  function drawMini758() {
     var R = window.__RO3__;
     if (!R || !R.ZONE || !R.player || window.__LOBBY_ON__) return;
     var cv = document.querySelector('#mini canvas');
@@ -235,66 +241,86 @@
     var M = R.WORLD_MAPS && R.WORLD_MAPS[R.ZONE.id];
     var bound = (M && M.bound) || 52;
     var k = (C - pad) / (bound + 4);
+    g.clearRect(0, 0, S, S);
     g.save();
     g.beginPath(); g.arc(C, C, C - 8, 0, 6.2832); g.clip();
-    var geo = R.ZONE.id === 'prt_fild08' ? [0, 9.7, 96, 'assets/map/south_full.webp']
-      : R.ZONE.id === 'prontera' ? [0, 0, 76, 'assets/map/prontera_center_full.webp'] : null;
+    // 底：深色襯底（整圖未到時也不是實心綠/米色圓）
+    g.fillStyle = '#20301e'; g.fillRect(0, 0, S, S);
+    var geo = R.ZONE.id === 'prt_fild08' ? [0, -8.8, 60, 'assets/map/south_full.webp']
+      : R.ZONE.id === 'prontera' ? [0, 0, 60, 'assets/map/prontera_center_full.webp'] : null;
     var drew = false;
     if (geo) {
       var im = miniImg(geo[3]);
       if (im.complete && im.naturalWidth > 1) {
         var wpx = geo[2] * k;
+        // 整圖外圍以邊緣色延伸填滿圓（先畫放大模糊底、再畫正圖）
+        g.globalAlpha = 0.55;
+        g.drawImage(im, C - C * 1.15, C - C * 1.15, S * 1.15, S * 1.15);
+        g.globalAlpha = 1;
         g.drawImage(im, C + (geo[0] - geo[2] / 2) * k, C + (geo[1] - geo[2] / 2) * k, wpx, wpx);
         drew = true;
       }
     }
     if (!drew) {
       var grad = g.createRadialGradient(C, C, 10, C, C, C);
-      grad.addColorStop(0, 'rgba(255,255,255,0.20)');
-      grad.addColorStop(1, 'rgba(0,0,0,0.25)');
+      grad.addColorStop(0, 'rgba(255,255,255,0.16)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.30)');
       g.fillStyle = grad; g.fillRect(0, 0, S, S);
-      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.5;
+      g.strokeStyle = 'rgba(255,255,255,0.30)'; g.lineWidth = 1.5;
       for (var i = -3; i <= 3; i++) {
         g.beginPath(); g.moveTo(C + i * C / 3.5, 8); g.lineTo(C + i * C / 3.5, S - 8); g.stroke();
         g.beginPath(); g.moveTo(8, C + i * C / 3.5); g.lineTo(S - 8, C + i * C / 3.5); g.stroke();
       }
     }
+    // 傳送點：青色菱形（與怪圓點形狀不同）
     (R.ZONE.portals || []).forEach(function (pt) {
-      g.fillStyle = '#5cccff'; g.strokeStyle = '#fff'; g.lineWidth = 2;
-      g.beginPath(); g.arc(C + pt.x * k, C + pt.z * k, 7, 0, 6.2832); g.fill(); g.stroke();
+      var x = C + pt.x * k, y = C + pt.z * k, r = 9;
+      g.fillStyle = '#19c8ff'; g.strokeStyle = '#fff'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y);
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#06324a';
+      g.beginPath(); g.arc(x, y, 2.6, 0, 6.2832); g.fill();
     });
+    // 怪：紅(主動)/粉(被動)小圓黑邊
     ((R.G && R.G.monsters) || []).forEach(function (m) {
       if (!m || m.dead || !m.pos) return;
       g.fillStyle = (m.def && m.def.aggro > 0) ? '#ff2d2d' : '#ff8fa8';
-      g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 1.2;
+      g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 1.4;
       g.beginPath(); g.arc(C + m.pos.x * k, C + m.pos.z * k, 5, 0, 6.2832); g.fill(); g.stroke();
     });
+    // 玩家：白三角(朝向)+藍心
     var p = R.player;
-    g.fillStyle = '#fff'; g.strokeStyle = 'rgba(20,30,40,0.9)'; g.lineWidth = 2.5;
-    g.beginPath(); g.arc(C + p.pos.x * k, C + p.pos.z * k, 7, 0, 6.2832); g.fill(); g.stroke();
+    var a = p.dir === 'right' ? Math.PI / 2 : p.dir === 'left' ? -Math.PI / 2 : p.dir === 'up' ? Math.PI : 0;
+    g.save();
+    g.translate(C + p.pos.x * k, C + p.pos.z * k);
+    g.rotate(a);
+    g.fillStyle = '#fff'; g.strokeStyle = 'rgba(10,20,30,0.95)'; g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9);
+    g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#1d6fd1';
-    g.beginPath(); g.arc(C + p.pos.x * k, C + p.pos.z * k, 3.2, 0, 6.2832); g.fill();
+    g.beginPath(); g.arc(0, 0, 3.2, 0, 6.2832); g.fill();
+    g.restore();
     g.restore();
     g.strokeStyle = 'rgba(240,250,255,0.95)'; g.lineWidth = 4;
     g.beginPath(); g.arc(C, C, C - 8, 0, 6.2832); g.stroke();
   }
-  function rafLoop757() {
-    requestAnimationFrame(rafLoop757);
-    try { separateTick(); } catch (e) {}
+  function rafLoop758() {
+    requestAnimationFrame(rafLoop758);
+    if (!renderHookOn) { try { separateTick(); } catch (e) {} } // v70.58 分離改 render 鉤子（app 更新後、繪製前），rAF 只作鉤子未就緒保底
     try { gateTick(); } catch (e) {}
-    try { drawMini757(); } catch (e) {}
+    if (!renderHookOn) { try { drawMini758(); } catch (e) {} } // v70.58 鉤子就緒後小地圖只走 render 路徑
   }
-  requestAnimationFrame(rafLoop757);
+  requestAnimationFrame(rafLoop758);
 
-  /* ---------- v70.57 死亡覆蓋清除 + 低等被圍生存 + 版號不壓選單 ----------
+  /* ---------- 前版 死亡覆蓋清除 + 低等被圍生存 + 版號不壓選單 ----------
      deathpen hide() 只清 innerHTML，#deathOv 元素仍 display:flex
      全屏 z100000，返回大廳（z9000）時覆蓋殘留大廳。改輪詢：
      大廳中或玩家未死亡→覆蓋 display:none+清空；死亡中→flex。
      低等（Lv<10，與 deathpen 新手保護同門檻）受擊後給 0.5s
      無敵幀，避免怪群同幀集火秒殺、保留脫困窗口（不改怪數值）。
      系統選單開啟/大廳時隱藏版號徽章，不壓「匯入存檔」按鈕。 */
-  var lastHp757 = null;
-  function stateTick757() {
+  var lastHp758 = null;
+  function stateTick758() {
     var R = window.__RO3__;
     var p = R && R.player;
     var ov = document.getElementById('deathOv');
@@ -313,22 +339,22 @@
     }
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
-      if (lastHp757 !== null && p.hp < lastHp757 && lv < 10) {
+      if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
         p.invuln = Math.max(p.invuln || 0, 0.5);
       }
-      lastHp757 = p.hp;
-    } else lastHp757 = null;
+      lastHp758 = p.hp;
+    } else lastHp758 = null;
   }
 
   /* ---------- 2. 說明/MVP 面板預設收合不擋場景 ---------- */
   function panelTick() {
-    // v70.57 UI 佈局零重疊（桌面）：小地圖14-182 / 地點字186-202 /
+    // 前版 UI 佈局零重疊（桌面）：小地圖14-182 / 地點字186-202 /
     // Lv208-232(right62) + 音樂鈕208-248(right14,40寬) / MVP雷達
     // 254起 / 版號左上14-35。舊版地點字壓小地圖下緣、Lv196與
     // 音樂鈕196同列、MVP雷達206壓Lv與地點字、版號244壓雷達。
-    if (!document.getElementById('uiLayout757')) {
+    if (!document.getElementById('uiLayout758')) {
       var st = document.createElement('style');
-      st.id = 'uiLayout757';
+      st.id = 'uiLayout758';
       st.textContent =
         '#mini{top:14px;right:14px}' +
         '#mini .mini-name{bottom:-26px;background:rgba(10,20,36,.55);' +
@@ -381,9 +407,353 @@
   setInterval(function () {
     try { moveTick(); } catch (e) {}
     try { panelTick(); } catch (e) {}
-    try { stateTick757(); } catch (e) {}
+    try { stateTick758(); } catch (e) {}
   }, 100);
   setInterval(function () { try { folkTick(); } catch (e) {} }, 500);
 
-  window.__FIX754__ = { version: '70.57', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini757: drawMini757, stateTick757: stateTick757 };
+
+  /* ================= v70.58 實看未過修復（render 鉤子統一最終寫入） =================
+     根因總覽（mock 過、實機無效的共同原因）：app tick 的 rAF 在
+     世界 boot 時才註冊，包裝模組 rAF 在 script 載入時註冊，
+     幀序為包裝→app：包裝修正後 app updateMonster 重設怪
+     scale=m.size、updateUI 重設血條(腳下/只顯示受傷怪)、
+     updateMinimap 填實心圓，然後 renderer.render 繪出 app 版；
+     包裝的 3D 修正永遠慢一幀且被覆寫。修法：包裝
+     renderer.render，在 app 更新完成、真正繪製前同幀修正
+     分離/怪尺寸/影子/血條/名牌基準/小地圖，成為最終寫入者。 */
+  var renderHookOn = false;
+  var MOB_GEO758 = {
+    poring: { cx: 0.539, top: 0.758 }, mush: { cx: 0.539, top: 0.828 },
+    worm: { cx: 0.518, top: 0.891 }, imp: { cx: 0.516, top: 0.906 },
+    wolf: { cx: 0.455, top: 0.934 }, scorp: { cx: 0.537, top: 0.926 },
+    clock: { cx: 0.527, top: 0.934 }, keeper: { cx: 0.459, top: 0.957 },
+    skel: { cx: 0.527, top: 0.930 }, crab: { cx: 0.539, top: 0.715 },
+    egg: { cx: 0.559, top: 0.848 }, xporing: { cx: 0.613, top: 0.711 }
+  };
+  function mobWant758(m) {
+    var boss = m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss';
+    return boss ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2)
+                : Math.min(Math.max((m.size || 2) * 0.82, 1.35), 1.95);
+  }
+  function texOk758(t) {
+    if (!t || !t.image) return false;
+    var im = t.image;
+    return im.src ? im.naturalWidth > 1 : (im.width > 1 && im.height > 1);
+  }
+  var lastGuard758 = 0, lastPlate758 = 0;
+  function preRender758() {
+    var R = window.__RO3__;
+    if (!R || !R.player || !R.ZONE || window.__LOBBY_ON__ || window.__GPAUSE__) return;
+    var p = R.player;
+    // 1) 分離（app 移動後、繪製前；sprite 同步在 separateTick 內）
+    try { separateTick(); } catch (e) {}
+    // 2) 怪尺寸/影子/血條最終寫入
+    if (R.G && R.G.monsters) R.G.monsters.forEach(function (m) {
+      if (!m || !m.sprite || !m.pos) return;
+      if (!m.dead) {
+        var want = mobWant758(m);
+        var ratioY = Math.max(0.82, Math.min(1.18, Math.abs(m.sprite.scale.y) / (m.size || want)));
+        var sign = m.sprite.scale.x < 0 ? -1 : 1;
+        m.sprite.scale.set(sign * want, want * ratioY, 1);
+        if (m.flash) m.flash.scale.copy(m.sprite.scale);
+        m.sprite.position.x = m.pos.x; m.sprite.position.z = m.pos.z;
+        if (m.flash) { m.flash.position.x = m.pos.x; m.flash.position.z = m.pos.z; }
+        if (m.shadow) {
+          m.shadow.position.set(m.pos.x, m.pos.y + 0.055, m.pos.z);
+          m.shadow.scale.set(want * 0.78, want * 0.44, 1);
+          if (m.shadow.material) m.shadow.material.opacity = 0.62;
+          m.shadow.renderOrder = 4;
+        }
+      }
+      // 血條普遍顯示：近距存活怪一律顯示，名牌下方、內容頂上方6px
+      if (m.bar) {
+        var nearBar = !m.dead && Math.abs(m.pos.x - p.pos.x) + Math.abs(m.pos.z - p.pos.z) < 34;
+        if (!nearBar || !R.toScreen) { if (m.bar.style.display !== 'none') m.bar.style.display = 'none'; }
+        else {
+          var sp = m.sprite;
+          var s = R.toScreen(sp.position.x, sp.position.y, sp.position.z);
+          var sx = R.toScreen(sp.position.x + 1, sp.position.y, sp.position.z);
+          var ppu = Math.abs(sx.x - s.x);
+          var geo = MOB_GEO758[m.mobKey || m.type] || { cx: 0.52, top: 0.90 };
+          var anchor = (sp.center) ? sp.center.y : 0;
+          if (isFinite(s.x) && isFinite(s.y) && s.visible !== false && ppu > 0) {
+            var bx = s.x + (geo.cx - 0.5) * Math.abs(sp.scale.x) * ppu;
+            var by = s.y - (geo.top - anchor) * Math.abs(sp.scale.y) * ppu - 6;
+            m.bar.style.display = 'block';
+            m.bar.style.transform = 'translate(' + bx + 'px,' + by + 'px) translate(-50%,-100%)';
+            if (m.bar.firstChild && m.maxHp > 0)
+              m.bar.firstChild.style.width = Math.max(0, Math.min(1, m.hp / m.maxHp)) * 100 + '%';
+          } else if (m.bar.style.display !== 'none') m.bar.style.display = 'none';
+        }
+      }
+    });
+    // 3) 玩家影子/走路晃動加強（app bob 0.105 太弱、影子 1.5x0.8 淡）
+    if (p.sprite && !p.dead) {
+      var moving758 = Math.abs(p.vx || 0) + Math.abs(p.vz || 0) > 0.4;
+      if (moving758) {
+        var ph = (p.walkT2 || 0) * Math.PI;
+        p.sprite.position.y += (0.5 - 0.5 * Math.cos(ph)) * 0.055;
+        if (p.sprite.material) p.sprite.material.rotation += Math.sin(ph / 2) * 0.022;
+      }
+      if (p.shadow) {
+        p.shadow.position.set(p.pos.x, p.pos.y + 0.055, p.pos.z);
+        p.shadow.scale.set(1.72, 0.94, 1);
+        if (p.shadow.material) p.shadow.material.opacity = 0.66;
+        p.shadow.renderOrder = 4;
+      }
+    }
+    // 4) 玩家 HP/SP 血條置中頭頂（最終寫入，app 腳下版被覆蓋）
+    if (R.toScreen && p.sprite && !p.dead) {
+      var bars = document.querySelectorAll('.ubar:not(.mon)');
+      if (bars.length) {
+        var ps = R.toScreen(p.sprite.position.x, p.sprite.position.y, p.sprite.position.z);
+        var psx = R.toScreen(p.sprite.position.x + 1, p.sprite.position.y, p.sprite.position.z);
+        var pppu = Math.abs(psx.x - ps.x);
+        if (isFinite(ps.x) && isFinite(ps.y) && pppu > 0) {
+          var headY = ps.y - 0.92 * Math.abs(p.sprite.scale.y) * pppu;
+          if (bars[0]) bars[0].style.transform =
+            'translate(' + ps.x + 'px,' + (headY - 15) + 'px) translate(-50%,-100%)';
+          if (bars[1]) bars[1].style.transform =
+            'translate(' + ps.x + 'px,' + (headY - 6) + 'px) translate(-50%,-100%)';
+        }
+      }
+    }
+    // 5) 寵物名牌置中內容中心（最終寫入）
+    var petSp = window.__PET__ && window.__PET__.sprite && window.__PET__.sprite();
+    var petTag = document.getElementById('petTag');
+    if (petSp && petTag && R.toScreen) {
+      var petOk = window.__PET__.on && petSp.visible && petSp.material &&
+        texOk758(petSp.material.map) && Math.abs(petSp.scale.y) > 0.5;
+      if (!petOk) { if (petTag.style.display !== 'none') petTag.style.display = 'none'; }
+      else {
+        var ts = R.toScreen(petSp.position.x, petSp.position.y, petSp.position.z);
+        var tsx = R.toScreen(petSp.position.x + 1, petSp.position.y, petSp.position.z);
+        var tppu = Math.abs(tsx.x - ts.x);
+        var tAnchor = petSp.center ? petSp.center.y : 0;
+        var tagX = ts.x + (0.539 - 0.5) * Math.abs(petSp.scale.x) * tppu;
+        var tagY = ts.y - (0.76 - tAnchor) * Math.abs(petSp.scale.y) * tppu - 6;
+        if (ts.visible !== false && tppu > 0 && tagX > -30 && tagX < window.innerWidth + 30 && tagY > 30) {
+          petTag.style.display = 'block';
+          petTag.style.left = tagX + 'px';
+          petTag.style.top = tagY + 'px';
+          petTag.style.transform = 'translate(-50%,-100%)';
+        } else if (petTag.style.display !== 'none') petTag.style.display = 'none';
+      }
+    }
+    // 6) 小地圖單路徑（app 實心圓同幀被覆蓋）
+    try { drawMini758(); } catch (e) {}
+    // 7) 守衛/名牌板/攤位尺寸節流守正
+    var now758 = Date.now();
+    if (R.ZONE.id === 'prt_fild08' && now758 - lastGuard758 > 500) {
+      lastGuard758 = now758;
+      try { if (window.__TOWNREBUILD__) window.__TOWNREBUILD__.ensureNpcs(R); } catch (e) {}
+    }
+    if (R.ZONE.id === 'prontera' && now758 - lastPlate758 > 700) {
+      lastPlate758 = now758;
+      try { shrinkPlates758(R); } catch (e) {}
+    }
+    // 8) 互動提示/名牌/泡泡對位
+    try { hintTick758(R); } catch (e) {}
+    try { bubbleTick758(R); } catch (e) {}
+  }
+  // 中央 NPC 名牌板 3.0x0.8 巨牌蓋 NPC 與玩家下半身 -> 2.0x0.53，
+  // 位置貼本體頭頂上方；攤位 sprite 高封頂 2.05 不蓋玩家動線。
+  function shrinkPlates758(R) {
+    if (!R.ZONE || !R.ZONE.group) return 0;
+    var n = 0;
+    R.ZONE.group.traverse(function (o) {
+      if (!o.isSprite) return;
+      if (o.renderOrder === 38 && Math.abs(o.scale.y) < 1.5) {
+        o.scale.set(2.0, 0.53, 1);
+        o.position.y = (R.terrainY ? R.terrainY(o.position.x, o.position.z) : 0) + 2.28;
+        n++;
+      } else if (o.renderOrder === 40 && Math.abs(o.scale.y) > 2.05) {
+        var k = 2.05 / Math.abs(o.scale.y);
+        o.scale.set(o.scale.x * k, 2.05, 1);
+        n++;
+      }
+    });
+    return n;
+  }
+  // 委託板等互動提示對位：#plusHint 原為底部置中 pill、nearNpc
+  // 半徑11，玩家在副本入口(0,16.5)旁也跳「點擊委託板互動」且
+  // 位置在畫面下方看似錯位。改：提示錨定該 NPC 本體上方，
+  // 距離>6 不顯示（點擊互動半徑不動）。
+  var HINT_POS758 = {
+    '委託板': [-5.4, 12.0], '雜貨商人': [5.4, 12.0], '旅館': [-7.6, -2.2],
+    '每日商人': [7.6, -2.2], '副本入口': [0, 16.5], '委託人艾蓮': [-8.8, 9.2]
+  };
+  function hintTick758(R) {
+    var hint = document.getElementById('plusHint');
+    if (!hint || R.ZONE.id !== 'prontera') return;
+    if (!hint.classList.contains('on')) return;
+    var txt = hint.textContent || '';
+    var name = null;
+    Object.keys(HINT_POS758).forEach(function (k) { if (txt.indexOf(k) >= 0) name = k; });
+    if (!name || !R.toScreen) return;
+    var pos = HINT_POS758[name];
+    var d = Math.hypot(R.player.pos.x - pos[0], R.player.pos.z - pos[1]);
+    if (d > 6) { hint.style.display = 'none'; return; } // inline display 勝 townplus 每幀 class 重加
+    hint.style.display = '';
+    var s = R.toScreen(pos[0], (R.terrainY ? R.terrainY(pos[0], pos[1]) : 0) + 2.75, pos[1]);
+    if (!isFinite(s.x) || !isFinite(s.y)) return;
+    hint.style.left = s.x + 'px';
+    hint.style.top = s.y + 'px';
+    hint.style.bottom = 'auto';
+    hint.style.transform = 'translate(-50%,-100%)';
+  }
+  // 對話泡泡跟隨：atmos say() 定位一次後冷卻15s不再更新，
+  // 鏡頭移動泡泡凍結蓋玩家上半身。改記錄出現時推估世界錨點，
+  // 每幀重投影；錨點以玩家位置+螢幕偏移換算。
+  var bubAnchor758 = new WeakMap();
+  function bubbleTick758(R) {
+    if (!R.toScreen || R.ZONE.id !== 'prontera') return;
+    document.querySelectorAll('.atm-bub.on').forEach(function (el) {
+      var left = parseFloat(el.style.left), top = parseFloat(el.style.top);
+      if (!isFinite(left) || !isFinite(top)) return;
+      var rec = bubAnchor758.get(el);
+      var txt = el.textContent || '';
+      if (!rec || rec.txt !== txt) {
+        var s0 = R.toScreen(R.player.pos.x, R.player.pos.y, R.player.pos.z);
+        var sx0 = R.toScreen(R.player.pos.x + 1, R.player.pos.y, R.player.pos.z);
+        var ppu0 = Math.abs(sx0.x - s0.x) || 40;
+        rec = { txt: txt,
+          wx: R.player.pos.x + (left - s0.x) / ppu0,
+          wz: R.player.pos.z + (top - s0.y) / (ppu0 * 0.61) };
+        bubAnchor758.set(el, rec);
+        return;
+      }
+      var s = R.toScreen(rec.wx, 2.55, rec.wz);
+      if (isFinite(s.x) && isFinite(s.y)) {
+        el.style.left = s.x + 'px';
+        el.style.top = (s.y - 6) + 'px';
+      }
+    });
+  }
+  function installRenderHook758() {
+    var R = window.__RO3__;
+    if (!R || !R.renderer || typeof R.renderer.render !== 'function') return false;
+    if (R.renderer.__hook758) { renderHookOn = true; return true; }
+    var origRender = R.renderer.render.bind(R.renderer);
+    R.renderer.render = function (scene, camera) {
+      try { preRender758(); } catch (e) {}
+      return origRender(scene, camera);
+    };
+    R.renderer.__hook758 = true;
+    // toScreen 相容 Vector3 與 (x,y,z)：內部模組有傳 Vector3 者
+    // (mvpBadge 等)，原匯出版只收數字會投影出 NaN 定位失效。
+    if (typeof R.toScreen === 'function' && !R.__toScreen758) {
+      var origToScreen = R.toScreen;
+      R.toScreen = function (x, y, z) {
+        if (x && typeof x === 'object') return origToScreen(x.x, x.y, x.z);
+        return origToScreen(x, y, z);
+      };
+      R.__toScreen758 = true;
+    }
+    renderHookOn = true;
+    return true;
+  }
+  if (!installRenderHook758()) {
+    var hookIv758 = setInterval(function () {
+      if (installRenderHook758()) clearInterval(hookIv758);
+    }, 60);
+  }
+
+  /* ---------- v70.58 載入遮罩：整圖/本體就緒前不露淡藍空白 ----------
+     根因：#loading(#bfe3ff,z50) 在第一幀 render 後就關閉，
+     但南門整圖(939KB)與職業表尚未載完，且名牌(z60)在遮罩
+     之上，畫面=整片淡藍只剩名牌/血條數秒。改自有遮罩
+     z-index 200 蓋過名牌/血條，大廳關閉後顯示至整圖平面
+     掛上貼圖+玩家本體貼圖可用才淡出；最長15s保底放行。 */
+  var loadMask758 = null, loadMaskSince758 = 0;
+  function ensureLoadMask758() {
+    if (loadMask758 && loadMask758.parentNode) return loadMask758;
+    var el = document.createElement('div');
+    el.id = 'loadMask758';
+    el.style.cssText = 'position:fixed;inset:0;z-index:200;display:none;' +
+      'align-items:center;justify-content:center;flex-direction:column;gap:12px;' +
+      'background:radial-gradient(ellipse at 50% 30%,#22335c 0%,#101a30 55%,#05080f 100%);' +
+      'color:#e8d6a8;font:700 15px "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:2px';
+    el.innerHTML = '<div style="font-size:26px;letter-spacing:6px">奕語物語</div>' +
+      '<div id="loadMaskTxt758" style="font-size:13px;color:#b9c8e2">正在載入普隆德拉…</div>';
+    document.body.appendChild(el);
+    loadMask758 = el;
+    return el;
+  }
+  function worldReady758() {
+    var R = window.__RO3__;
+    if (!R || !R.ZONE || !R.ZONE.id || !R.player) return false;
+    if (R.ZONE.id === 'prontera' || R.ZONE.id === 'prt_fild08') {
+      if (!window.__TOWNREBUILD__ || !window.__TOWNREBUILD__.planeReady(R)) return false;
+    }
+    var sp = R.player.sprite;
+    if (!sp || !sp.material || !texOk758(sp.material.map)) return false;
+    return true;
+  }
+  function loadMaskTick758() {
+    var el = ensureLoadMask758();
+    var inLobby = !!window.__LOBBY_ON__ ||
+      (document.body && document.body.classList.contains('lobby-on'));
+    if (inLobby) {
+      if (el.style.display !== 'none') el.style.display = 'none';
+      loadMaskSince758 = 0;
+      return;
+    }
+    if (worldReady758()) {
+      if (el.style.display !== 'none') el.style.display = 'none';
+      loadMaskSince758 = 0;
+      return;
+    }
+    if (!loadMaskSince758) loadMaskSince758 = Date.now();
+    if (Date.now() - loadMaskSince758 > 15000) {
+      // 保底放行不困死玩家（整圖 fallback 平面仍在，不會空白）
+      if (el.style.display !== 'none') el.style.display = 'none';
+      return;
+    }
+    if (el.style.display !== 'flex') el.style.display = 'flex';
+  }
+  setInterval(function () { try { loadMaskTick758(); } catch (e) {} }, 90);
+  try { loadMaskTick758(); } catch (e) {}
+
+  /* ---------- v70.58 UI 佈局：版號單一/選單不蓋右欄/Slot 可讀 ---------- */
+  function uiCss758() {
+    if (document.getElementById('uiCss758')) return;
+    var st = document.createElement('style');
+    st.id = 'uiCss758';
+    st.textContent =
+      '#ver{display:none!important}' + // 版號只留左上徽章
+      // 系統選單注入9顆入口後高約600px、bottom160向上蓋滿右欄
+      // (小地圖/地點字/Lv/MVP)：限高捲動，頂部不侵入右欄區
+      '#sysMenu{max-height:max(150px,calc(100vh - 470px));overflow-y:auto;width:204px}' +
+      'body.sys-open758 #verBig{display:none!important}' +
+      '#lvchip{z-index:70;background:rgba(255,255,255,.92)}' +
+      '#bgmBtn{z-index:70}' +
+      '#mini{z-index:65}' +
+      '#mini .mini-name{z-index:66}' +
+      '.plusTag{font-size:11px!important;padding:2px 7px!important}' +
+      // 大廳 Slot 標籤：深色底襯+亮字，與 ◀▶ 鈕拉開間距不重疊
+      '.lb-slot-name{color:#fff8e2!important;background:rgba(30,18,8,.55);' +
+      'border-radius:8px;padding:2px 6px;margin-top:10px;text-shadow:0 1px 2px rgba(0,0,0,.8)}' +
+      '.lb-slot-sub{color:#ffeec2!important;background:rgba(30,18,8,.45);' +
+      'border-radius:8px;padding:1px 6px;margin-top:3px}' +
+      '.lb-slot.empty .lb-slot-name{color:#fff3d0!important}' +
+      '.lb-arrow{margin-top:10px!important;gap:10px!important}' +
+      '.lb-arrow button{width:36px!important;height:28px!important;font-size:13px!important}';
+    document.head.appendChild(st);
+  }
+  uiCss758();
+  // 系統選單開關即時隱藏版號（MutationObserver，不等100ms輪詢）
+  (function watchSysMenu758() {
+    var menu = document.getElementById('sysMenu');
+    if (!menu) { setTimeout(watchSysMenu758, 400); return; }
+    var sync = function () {
+      document.body.classList.toggle('sys-open758', menu.classList.contains('on'));
+    };
+    sync();
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(sync).observe(menu, { attributes: true, attributeFilter: ['class'] });
+    }
+  })();
+
+  window.__FIX754__ = { version: '70.58', freshSlot: freshSlot, moveTick: moveTick, separateTick: separateTick, gateTick: gateTick, drawMini758: drawMini758, stateTick758: stateTick758, stateTick757: stateTick758, preRender758: preRender758, worldReady758: worldReady758, loadMaskTick758: loadMaskTick758, shrinkPlates758: shrinkPlates758, hintTick758: hintTick758, bubbleTick758: bubbleTick758, mobWant758: mobWant758, installRenderHook758: installRenderHook758, renderHookOn: function () { return renderHookOn; } };
 })();

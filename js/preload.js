@@ -58,6 +58,11 @@
     load('assets/mob/'+k+'/idle0.webp?v=747', true);
     load('assets/mob/'+k+'/walk0.webp?v=747', false);
   });
+  // v70.58 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
+  // 進場後才載）；與 index preload 同 URL 吃同一快取
+  load('assets/map/south_full.webp?v=758', true);
+  load('assets/map/prontera_center_full.webp?v=758', true);
+  load('assets/char/npc/guard2.webp?v=758', true);
   // 1) 目前職業立刻高優先預載（進遊戲前通常已載完）
   load('assets/char/' + cur + '_sheet.webp' + suffix(cur), true);
   // 2) 其餘職業閒置逐張預載
@@ -72,5 +77,5 @@
   }
   setTimeout(idleNext, 20000); // v70.47 其他職業延遲20s，不搶南門怪物/地圖載入
 
-  window.__PRELOAD__ = { version: '70.57', currentJob: cur, done: done };
+  window.__PRELOAD__ = { version: '70.58', currentJob: cur, done: done };
 })();

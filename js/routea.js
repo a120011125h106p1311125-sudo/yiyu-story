@@ -8,13 +8,16 @@
    樹冠改細：AI 細葉貼圖 leaf.webp＋多層小球冠。 */
 (function () {
 'use strict'; if (window.__ROUTEA__) return;
-var V = '?v=794', BASE = 'assets/map/routea/';
-var texCache = {}, ready = false, builtFor = null;
+var V = '?v=795', BASE = 'assets/map/routea/';
+var texCache = {}, ready = false, builtFor = null, occluders = []; // v70.95 遮擋淡化物件
 function tex(name, rx, ry) {
   if (texCache[name]) return texCache[name];
   var t = new THREE.TextureLoader().load(BASE + name + V, function () { t.__ok = 1; checkReady(); });
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1);
-  t.anisotropy = 4; if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  // v70.95 地圖糊修:anisotropy 4->16(掠射角地面不再糊成一片)+mipmap線性過濾
+  t.anisotropy = 16; t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
   texCache[name] = t; return t;
 }
 function checkReady() {
@@ -73,15 +76,19 @@ function colliders() {
   circ('ra-fountain', 0, 1, 4.15); // 池緣外徑3.8+邊距,不可站池緣
   HOUSES.forEach(function (h, i) {
     var rot = Math.abs(Math.sin(h[2])) > 0.5, hw = (rot ? h[4] : h[3]) / 2, hd = (rot ? h[3] : h[4]) / 2;
-    rect('ra-house' + i, h[0] - hw - 0.5, h[0] + hw + 0.5, h[1] - hd - 0.5, h[1] + hd + 0.5); // v70.94 含屋簷/基座,不可站屋頂邊
+    // v70.95 北側視覺遮擋帶+2.4:站在屋後(北)時腳被屋體擋住、上半身疊在
+    // 屋頂坡面上=看起來站屋頂/穿房子只剩頭。footprint 向北擴到腳與
+    // 身體投影都離開屋頂範圍;屋後本是死巷,不擋十字大道/四向城門。
+    rect('ra-house' + i, h[0] - hw - 0.8, h[0] + hw + 0.8, h[1] - hd - 2.9, h[1] + hd + 0.5); // v70.95 側牆帶+0.3
   });
-  rect('ra-inn', INN[0] - 2.35, INN[0] + 2.35, INN[1] - 2.75, INN[1] + 2.75); // ry=90度:x半寬=d/2,z半深=w/2
-  rect('ra-shop', SHOP[0] - 2.25, SHOP[0] + 2.25, SHOP[1] - 2.55, SHOP[1] + 2.55);
-  STALLS.forEach(function (s, i) { rect('ra-stall' + i, s[0] - 1.8, s[0] + 1.8, s[1] - 1.45, s[1] + 0.85); }); // 含遮陽棚
-  rect('ra-board', BOARD[0] - 1.4, BOARD[0] + 1.4, BOARD[1] - 0.6, BOARD[1] + 0.6);
-  rect('ra-portal', PORTAL[0] - 2.6, PORTAL[0] + 2.6, PORTAL[1] - 1.05, PORTAL[1] + 1.65); // v70.94 傳送門整體footprint(柱+光幕+屋頂寬5.0+南台階至+1.6),不可穿門站屋頂/台階
-  LAMPS.forEach(function (l, i) { circ('ra-lamp' + i, l[0], l[1], 0.38); }); // 街燈實體
-  TREES.forEach(function (t, i) { circ('ra-tree' + i, t[0], t[1], 0.62); }); // 樹幹+根部實體
+  rect('ra-inn', INN[0] - 2.95, INN[0] + 2.95, INN[1] - 4.95, INN[1] + 2.75); // v70.95 北帶+2.2 // ry=90度:x半寬=d/2,z半深=w/2
+  rect('ra-shop', SHOP[0] - 2.85, SHOP[0] + 2.85, SHOP[1] - 4.75, SHOP[1] + 2.55); // v70.95 北帶+2.2
+  STALLS.forEach(function (s, i) { rect('ra-stall' + i, s[0] - 2.4, s[0] + 2.4, s[1] - 3.05, s[1] + 0.85); }); // 含遮陽棚+v70.95北帶1.6(不站攤位屋頂/掛攤後)
+  rect('ra-board', BOARD[0] - 1.4, BOARD[0] + 1.4, BOARD[1] - 2.0, BOARD[1] + 0.6); // v70.95 北帶1.4(不站委託板屋頂)
+  rect('ra-portal', PORTAL[0] - 3.2, PORTAL[0] + 3.2, PORTAL[1] - 3.05, PORTAL[1] + 1.65); // v70.95 傳送門整體+北帶2.0:出生/南門回中央/巡邏都不站傳送門屋頂,兩側x±3.2通道保留
+  LAMPS.forEach(function (l, i) { circ('ra-lamp' + i, l[0], l[1], 0.5); }); // 街燈實體 v70.95 r0.38->0.5
+  TREES.forEach(function (t, i) { // v70.95 樹冠投影矩形:舊r0.62只擋樹幹,人站樹冠北緣身體疊進樹冠=站樹冠;北擴2.0/南1.15/側1.15
+    rect('ra-tree' + i, t[0] - 1.35 * t[2], t[0] + 1.35 * t[2], t[1] - 2.0 * t[2], t[1] + 1.15 * t[2]); });
   CRATES.forEach(function (c, i) { rect('ra-crate' + i, c[0] - 0.7, c[0] + 1.35, c[1] - 0.7, c[1] + 0.85); }); // 木箱+旁邊木桶整體,不可穿/站
   [[7.4, 4], [-7.4, 4], [-6, -6], [-7.6, -2.2], [-8.8, 9.2]].forEach(function (k, i) { circ('ra-npc' + i, k[0], k[1], 0.55); }); // 卡普拉/鐵匠/巴基力/旅館/委託人實體
   [[-4.6, 8.6], [4.6, 8.6]].forEach(function (b, i) { rect('ra-bench' + i, b[0] - 1.05, b[0] + 1.05, b[1] - 0.45, b[1] + 0.45); }); // 長椅實體(舊版漏)
@@ -367,6 +374,29 @@ function build(R) {
   [[7.4, 4], [-7.4, 4], [-6, -6]].forEach(function (k) { blob(g, k[0], k[1], 0.62, 0.48, 0.32); });
   g.traverse(function (o) { o.userData.__routeA = 1; drawCalls++; });
   g.userData.__raDraw = drawCalls;
+  // v70.95 遮擋淡化登記:高物件(房屋/旅館/商店/攤位/委託板/傳送門/樹)
+  // 的上部 mesh 各自 clone 材質(共用材質淡化會全城一起淡),玩家站在
+  // 物件北側危險帶(腳投影落在屋頂坡面)時只淡該物件,玩家完整站在
+  // 地面可見,不再只剩頭疊在屋頂上像站屋頂(RO 式遮擋處理)。
+  occluders = [];
+  var tall = colliders().filter(function (c) {
+    return c.rect && /ra-(house|inn|shop|stall|board|portal|tree)/.test(c.key); });
+  g.updateMatrixWorld(true);
+  var wp = new THREE.Vector3();
+  g.traverse(function (o) {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    o.getWorldPosition(wp);
+    if (wp.y < 1.0) return;
+    for (var i = 0; i < tall.length; i++) {
+      var c = tall[i];
+      if (wp.x > c.x0 - 0.7 && wp.x < c.x1 + 0.7 && wp.z > c.z0 - 0.7 && wp.z < c.z1 + 0.7) {
+        o.material = Array.isArray(o.material)
+          ? o.material.map(function (m) { return m.clone(); }) : o.material.clone();
+        occluders.push({ mesh: o, rect: c });
+        break;
+      }
+    }
+  });
   return g;
 }
 
@@ -396,34 +426,95 @@ var t0 = Date.now();
 function folkGuard() {
   var R = window.__RO3__, tp = window.__TOWNPLUS__;
   if (!R || !R.ZONE || R.ZONE.id !== 'prontera' || !tp || !tp.folkRaw) return;
-  // v70.93 居民/衛兵不站攤位屋頂/傳送門/箱子/噴泉/建築:全 collider 推出
-  var cs = colliders().filter(function (c) { return c.key.indexOf('ra-gate') !== 0; }); // v70.94 居民也不穿功能NPC
-  tp.folkRaw().forEach(function (f) {
-    // v70.93 衛兵舊巡邏路線穿商店/傳送門(bundle內舊路線):改西/東大道往返
-    if (f.route && !f.__raRoute) {
-      f.__raRoute = 1;
-      f.route = f.x < 0 ? [[-8.6, 3.5], [-8.6, 15.5]] : [[11.5, 14.5], [11.5, 3.0]];
-      f.ri = 0; f.x = f.route[0][0]; f.z = f.route[0][1]; f.tx = f.route[1][0]; f.tz = f.route[1][1]; // 站位直接移到大道起點,不穿商店
+  var folk = tp.folkRaw();
+  var cs = colliders().filter(function (c) { return c.key.indexOf('ra-gate') !== 0; });
+  folk.forEach(function (f) {
+    // v70.95 衛兵路線改走淨空車道:舊西線x=-8.6貼商店pad邊(-8.4)內、
+    // 東線x=11.5穿木箱rect,每150ms被推出又走回=左右跳舞震盪根因。
+    // 新西線x=-7.55(商店/委託板/委託人圓皆淨空)、東線x=10.2(木箱淨空)。
+    if (f.route && f.__raRoute !== 95) {
+      f.__raRoute = 95;
+      f.route = f.x < 0 ? [[-7.55, 6.0], [-7.55, 15.5]] : [[10.2, 14.5], [10.2, 3.0]]; // 西線起點z6避開鐵匠NPC圓(-7.4,4),舊起點在圓內被推北卡死
+      f.ri = 0; f.x = f.route[0][0]; f.z = f.route[0][1];
+      f.tx = f.route[1][0]; f.tz = f.route[1][1]; f.wait = 0;
     }
-    // 漫步目標落在物件上就取消(不走上攤位/箱子/傳送門)
-    if (!f.route) cs.forEach(function (c) {
-      var inside = c.rect
-        ? (f.tx > c.x0 - 0.55 && f.tx < c.x1 + 0.55 && f.tz > c.z0 - 0.55 && f.tz < c.z1 + 0.55)
-        : (Math.hypot(f.tx - c.x, f.tz - c.z) < (c.r || 0.5) + 0.5);
-      if (inside) { f.tx = f.x; f.tz = f.z; f.wait = Math.max(f.wait || 0, 0.6); }
-    });
-    // v70.94 居民/衛兵改走統一碰撞核心(含相鄰rect出口fallback):
-    // 舊folk專用推出在北列房屋密集區會互相推入(模擬283/310),
-    // 且padN=3.8北推是depthTest=false時代的視覺補償,現已開
-    // depthTest正確遮擋,不再需要把人推離屋後3.8。
-    if (R.resolveColliders && R.pointBlocked && R.pointBlocked(f.x, f.z, 0.55)) {
-      R.resolveColliders(f, 0.55, null, f.x, f.z + 1);
-      f.tx = f.x; f.tz = f.z; f.wait = Math.max(f.wait || 0, 0.4);
+    // 漫步目標落在 footprint(含北側遮擋帶)上就取消,不走上屋頂/樹冠/傳送門
+    if (!f.route && R.pointBlocked && R.pointBlocked(f.tx, f.tz, 0.55)) {
+      f.tx = f.x; f.tz = f.z; f.wait = Math.max(f.wait || 0, 0.6);
     }
-    // 噴泉環外(中心0,1半徑4.6)
-    var fx = f.x, fz = f.z - 1, fd = Math.hypot(fx, fz);
-    if (fd < 4.65) { var k = fd < 0.05 ? 0 : 4.65 / fd; f.x = fd < 0.05 ? 0 : fx * k; f.z = 1 + (fd < 0.05 ? 4.65 : fz * k); f.tx = f.x; f.tz = f.z; }
   });
+  // v70.95 NPC 互撞避讓:兩兩最小間距1.05,重疊時各退一半;退讓落點
+  // 被 footprint 擋時改切線滑開(牆角兩人同點時直退全被擋=重疊卡死,
+  // 實測 minDist 0.003),迭代3趟。玩家也算障礙,只推 NPC。
+  function separate() {
+    for (var pass = 0; pass < 3; pass++)
+    for (var i = 0; i < folk.length; i++) for (var j = i + 1; j < folk.length; j++) {
+      var a = folk[i], b = folk[j];
+      var dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+      if (d >= 1.05) continue;
+      if (d < 0.01) { dx = (i % 2 ? 1 : -1); dz = 0.3; d = Math.hypot(dx, dz); }
+      var push = (1.05 - d) / 2, ux = dx / d, uz = dz / d;
+      var tries = [[-ux, -uz], [-uz, ux], [uz, -ux]];
+      for (var t = 0; t < tries.length; t++) {
+        var ax = a.x + tries[t][0] * push, az = a.z + tries[t][1] * push;
+        if (!R.pointBlocked || !R.pointBlocked(ax, az, 0.55)) { a.x = ax; a.z = az; break; }
+      }
+      var triesB = [[ux, uz], [uz, -ux], [-uz, ux]];
+      for (var t2 = 0; t2 < triesB.length; t2++) {
+        var bx = b.x + triesB[t2][0] * push, bz = b.z + triesB[t2][1] * push;
+        if (!R.pointBlocked || !R.pointBlocked(bx, bz, 0.55)) { b.x = bx; b.z = bz; break; }
+      }
+    }
+  }
+  separate();
+  if (R.player && R.player.pos) folk.forEach(function (f) {
+    var dx = f.x - R.player.pos.x, dz = f.z - R.player.pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.95 && d > 0.01) {
+      var nx = R.player.pos.x + dx / d * 0.95, nz = R.player.pos.z + dz / d * 0.95;
+      if (!R.pointBlocked || !R.pointBlocked(nx, nz, 0.55)) { f.x = nx; f.z = nz; }
+    }
+  });
+  folk.forEach(function (f) {
+    // v70.95 統一碰撞推出(每幀 rAF 呼叫,不再150ms):來向用上一幀位置,
+    // 推出側一致不翻面;被擋且目標在障礙另一側時取消目標+短暫等待,
+    // 不再頂牆走回造成左右震盪。舊版北帶/南帶瞬移滑邊已刪除
+    // (footprint 本身已含北側遮擋帶,瞬移正是跳舞來源之一)。
+    var hitC = (R.resolveColliders && R.pointBlocked) ? R.pointBlocked(f.x, f.z, 0.55) : null;
+    if (hitC) {
+      var px = (f.__px95 === undefined ? f.x : f.__px95);
+      var pz = (f.__pz95 === undefined ? f.z + 1 : f.__pz95);
+      var otx = f.tx, otz = f.tz;
+      R.resolveColliders(f, 0.55, null, px, pz);
+      if (!f.route) {
+        // v70.95 繞角 waypoint:目標在建築另一側時舊版取消目標重抽,
+        // 被擋在死巷(如商店西側)的居民永遠走不出去站著不動。
+        // 改走該 rect 最近牆角(繞行成本最低且落點不被擋),到角後
+        // townplus 自然重抽目標。圓形障礙維持取消+等待。
+        var wp = null;
+        if (hitC.rect) {
+          var corners = [[hitC.x0 - 1.1, hitC.z0 - 1.1], [hitC.x1 + 1.1, hitC.z0 - 1.1],
+                         [hitC.x0 - 1.1, hitC.z1 + 1.1], [hitC.x1 + 1.1, hitC.z1 + 1.1]];
+          var best = 1e9;
+          corners.forEach(function (cn) {
+            if (R.pointBlocked(cn[0], cn[1], 0.55)) return;
+            // 牆角本身也要走得到(直線不穿 footprint),否則繞角變成
+            // 朝對角牆角直走再撞牆的無限迴圈(長椅實測卡死)
+            if (R.lineBlocked && R.lineBlocked(f.x, f.z, cn[0], cn[1], 0.55)) return;
+            var cost = Math.hypot(cn[0] - f.x, cn[1] - f.z) +
+                       Math.hypot(cn[0] - otx, cn[1] - otz);
+            if (cost < best) { best = cost; wp = cn; }
+          });
+        }
+        if (wp && Math.hypot(wp[0] - f.x, wp[1] - f.z) > 0.4) {
+          f.tx = wp[0]; f.tz = wp[1]; f.wait = 0;
+        } else { f.tx = f.x; f.tz = f.z; f.wait = Math.max(f.wait || 0, 0.5); }
+      }
+    }
+    f.__px95 = f.x; f.__pz95 = f.z;
+    if (f.sp) { f.sp.position.x = f.x; f.sp.position.z = f.z; }
+  });
+  separate(); // 碰撞推出後再分離一次,避免推出落點重疊
+  folk.forEach(function (f) { if (f.sp) { f.sp.position.x = f.x; f.sp.position.z = f.z; } });
 }
 /* v70.94 寵物波利跟隨也走統一碰撞(中央/南門),不站傳送門/屋頂。
    跟隨目標=玩家+(1.15,0.55)可能落在屋內/傳送門內,d>7瞬移與召喚落點
@@ -446,18 +537,55 @@ function depthGuard() {
   if (pet) sps.push(pet);
   var tp = window.__TOWNPLUS__;
   if (tp && tp.folkRaw) tp.folkRaw().forEach(function (f) { if (f.sp) sps.push(f.sp); });
+  // v70.95 功能NPC/攤位老闆舊版不在 depthGuard 名單、又被 npcart/
+  // townrebuild 每秒寫回 depthTest=false,站在建築後整個人畫在屋頂上。
+  // 中央區所有本體 sprite(renderOrder<300,名牌/出口標示除外)一律
+  // depthTest=true 正確遮擋;樹冠疊屋頂、百葉窗等 3D 物件本身 opaque
+  // 寫深度,排序由深度緩衝決定不再浮空。
+  var now95 = Date.now();
+  if (on && R.ZONE.group && now95 - (depthGuard._t || 0) > 250) {
+    depthGuard._t = now95;
+    R.ZONE.group.traverse(function (o) {
+      if (o.isSprite && o.renderOrder < 300 && sps.indexOf(o) < 0) sps.push(o);
+    });
+  }
   sps.forEach(function (sp) {
     if (sp.material && sp.material.depthTest !== on) sp.material.depthTest = on;
   });
+  // v70.95 遮擋淡化:玩家在高物件北側 7 單位內且 x 在物件寬度內時,
+  // 該物件上部半透明(depthWrite關,玩家 sprite 後畫完整可見);
+  // 離開危險帶還原不透明。只對玩家,NPC 靠 footprint 北帶+depthTest。
+  if (on && R.player && now95 - (depthGuard._f || 0) > 120) {
+    depthGuard._f = now95;
+    var px = R.player.pos.x, pz = R.player.pos.z;
+    occluders.forEach(function (oc) {
+      var c = oc.rect;
+      var danger = px > c.x0 - 0.4 && px < c.x1 + 0.4 && pz < c.z1 && pz > c.z0 - 7.5;
+      var mats = Array.isArray(oc.mesh.material) ? oc.mesh.material : [oc.mesh.material];
+      mats.forEach(function (m) {
+        var want = danger ? 0.36 : 1;
+        if (m.opacity !== want) {
+          m.opacity = want; m.transparent = danger; m.depthWrite = !danger;
+          m.needsUpdate = true;
+        }
+      });
+    });
+  }
+  // v70.95 出生/南門回中央落點守衛:落點若在 footprint 內(含北帶)
+  // 立刻推到外緣,不站傳送門/東屋頂/樹冠/委託板上。
+  if (on && R.player && R.pointBlocked && R.resolveColliders &&
+      R.pointBlocked(R.player.pos.x, R.player.pos.z, 0.5)) {
+    R.resolveColliders(R.player.pos, 0.5, null, R.player.pos.x, R.player.pos.z + 1);
+  }
 }
 (function guardLoop() {
   requestAnimationFrame(guardLoop);
-  try { petGuard(); depthGuard(); } catch (e) {}
+  try { petGuard(); depthGuard(); folkGuard(); } catch (e) {}
 })();
 setInterval(function () { try { ensure(window.__RO3__); folkGuard(); } catch (e) {} }, 150);
 try { ensure(window.__RO3__); } catch (e) {}
 window.__ROUTEA__ = {
-  version: '70.94', ensure: ensure, colliders: colliders,
+  version: '70.95', ensure: ensure, colliders: colliders, folkGuard: folkGuard,
   ready: function () { checkReady(); return ready; },
   drawCalls: function () {
     var R = window.__RO3__, n = 0;

@@ -445,11 +445,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.94') badge.textContent = 'v70.94';
+      if (badge.textContent !== 'v70.95') badge.textContent = 'v70.95';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.94') loginEm.textContent = 'v70.94';
+    if (loginEm && loginEm.textContent !== 'v70.95') loginEm.textContent = 'v70.95';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -506,16 +506,9 @@
     if (!R || !R.ZONE || R.ZONE.id !== 'prontera' || !R.ZONE.group) return;
     R.ZONE.group.traverse(function (o) {
       if (!o.isSprite || (o.renderOrder !== 36 && o.userData.__z85 !== 'folk')) return; // v70.85 z排序標籤
-      // v70.86 噴泉橢圓 footprint (0.2,1.0,rx7.6,rz5.6)：居民推到池外
-      var ex = (o.position.x - 0.2) / 8.1, ez = (o.position.z - 1.0) / 6.1;
-      var q = ex * ex + ez * ez;
-      if (q < 1) {
-        var sc = q > 0.0001 ? 1 / Math.sqrt(q) : 0;
-        if (sc) {
-          o.position.x = 0.2 + (o.position.x - 0.2) * sc;
-          o.position.z = 1.0 + (o.position.z - 1.0) * sc;
-        } else { o.position.x = 8.3; o.position.z = 1.0; }
-      }
+      // v70.95 刪除舊噴泉橢圓(rx8.1) sprite 瞬移:與 routea 統一碰撞
+      // (噴泉圓r4.15)互相打架,居民 sprite 每500ms被跳推=左右跳舞來源。
+      // 居民位置只由 townplus+routea folkGuard 決定,此處只守y/錨點。
       o.position.y = R.terrainY ? R.terrainY(o.position.x, o.position.z) : o.position.y;
       if (o.center && (o.center.x !== 0.5 || o.center.y !== 0)) o.center.set(0.5, 0);
     });

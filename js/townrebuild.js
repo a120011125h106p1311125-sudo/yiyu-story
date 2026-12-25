@@ -13,7 +13,7 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=794';
+var V='?v=795';
 var FULL={prt_fild08:'assets/map/south_full.webp'}; // v70.93 中央改路線A(routea.js),舊整圖停建真刪除
 var GEO={prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
@@ -57,8 +57,8 @@ function planeTex(zone,file,w){
    gr.addColorStop(1,'rgba('+fadeCol+',0.55)');
    g.fillStyle=gr;g.fillRect(0,0,S,S);});
   var t=new THREE.CanvasTexture(c);
-  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=8;t.generateMipmaps=false;
-  t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=16;t.generateMipmaps=true;
+  t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter; // v70.95 南門整圖掠射角不糊
   if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
   planeTexCache[file]=t;return t;
  }catch(e){return null;}
@@ -156,7 +156,7 @@ function guardTexture(){
  if(guardTex)return guardTex;
  guardImg=new Image();guardImg.decoding='async';
  var t=new THREE.Texture(guardImg);
- t.anisotropy=4;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;
+ t.anisotropy=16;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter; // v70.95 守衛圖不糊
  if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
  guardImg.onload=function(){if(guardImg.naturalWidth>1){t.needsUpdate=true;
   var R=window.__RO3__;if(R&&R.ZONE&&R.ZONE.id==='prt_fild08')try{guardBodies(R);}catch(e){}}};
@@ -279,7 +279,7 @@ function ensureNpcs(R){
   R.ZONE.group.traverse(function(o){
    if(o.isSprite&&NPC_KEEP[o.renderOrder]){
     o.visible=true;
-    if(o.material){o.material.depthTest=false;
+    if(o.material){o.material.depthTest=true; // v70.95 中央本體正確遮擋(舊false=站屋頂)
      var im=o.material.map&&o.material.map.image;
      if(im&&((im.naturalWidth>1)||(im.width>1&&!im.src)))o.material.opacity=1;}
    }});

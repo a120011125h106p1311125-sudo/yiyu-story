@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=794';
+  var V = '?v=795';
   var cache = {};
 
   function tex(name) {
@@ -32,7 +32,9 @@
     var img = new Image();
     img.decoding = 'async';
     var t = new THREE.Texture(img);
-    t.anisotropy = 4;
+    // v70.95 NPC糊修:anisotropy16+mipmap線性(舊4+預設過濾,縮小顯示糊)
+    t.anisotropy = 16; t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
     t.__ready = false;
     var mark = function () {
@@ -53,7 +55,7 @@
   }
   function ready(name) { var t = tex(name); return t.__ready ? t : null; }
   // v70.42 NPC 32幀多幀精靈圖：8欄x4列，列=下/上/左/右，欄0-3待機 4-7走路
-  var SHEETS = { kapra:1, blacksmith:1, elaine:1, grocer:1, elder:1, boy:1, 'resident-female':1, 'resident-male':1 };
+  var SHEETS = { kapra:1, blacksmith:1, elaine:1, grocer:1, elder:1, boy:1, 'resident-female':1, 'resident-male':1, guard:1, guard2:1 }; // v70.95 守衛新32幀sheet接走路(舊版守衛單圖滑走無雙腳)
   var sheetImgs = {};
   function sheetImg(name) {
     if (sheetImgs[name]) {
@@ -81,7 +83,8 @@
   }
   // v70.45 sheet 載入前先掛單張 fallback 本體，永遠有名牌也有身體
   var FALLBACK = { kapra:'kafra', blacksmith:'smith', elaine:'elaine', grocer:'merchant',
-                   elder:'elder', boy:'boy', 'resident-female':'woman', 'resident-male':'man' };
+                   elder:'elder', boy:'boy', 'resident-female':'woman', 'resident-male':'man',
+                   guard:'guard', guard2:'guard2' };
   // v70.53 本體可用性與原圖保底：sheet/fallback 未到時保留原 canvas 本體，
   // 絕不掛空圖或把 opacity 打成 0 後無人救回（NPC 無本體主因）
   function texUsable(t) {
@@ -117,8 +120,10 @@
     var img = sheetImg(name);
     if (!o.userData.__sheetTex || o.userData.__sheetName !== name) {
       var t = new THREE.Texture(img);
-      t.anisotropy = 4; t.generateMipmaps = false;
-      t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+      // v70.95 sheet糊修:4096x2048母圖+anisotropy16+mipmap(舊關mipmap
+      // 縮小取樣糊/閃);幀間有透明邊距,mip bleeding 不可見
+      t.anisotropy = 16; t.generateMipmaps = true;
+      t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
       if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
       t.repeat.set(1/8, 1/4);
       o.userData.__sheetTex = t; o.userData.__sheetName = name;
@@ -144,10 +149,13 @@
     }
     if (o.material.map !== texS) { o.material.map = texS; o.material.needsUpdate = true; }
     var now = Date.now();
-    var frame = walking ? 4 + (Math.floor(now / 160) % 4) : (Math.floor(now / 340) % 4);
+    // v70.95 雙腳交互步頻同步移動距離:每走0.42單位換一幀(左右腳來回),
+    // 不再用固定時間切幀(慢走快踏/快走滑步);待機維持呼吸幀
+    var frame = walking ? 4 + (Math.floor((o.userData.__walkDist || 0) / 0.42) % 4)
+                        : (Math.floor(now / 340) % 4);
     texS.offset.set(frame / 8, 1 - (dir + 1) / 4);
     if (img.naturalWidth > 1 && !texS.__up) { texS.__up = true; texS.needsUpdate = true; }
-    o.visible = true; o.material.opacity = 1; o.material.transparent = true; o.material.depthTest = false;
+    o.visible = true; o.material.opacity = 1; o.material.transparent = true; o.material.depthTest = true; // v70.95 中央正確遮擋,不站屋頂/樹冠
     regAnim(o, name);
     return true;
   }
@@ -167,10 +175,12 @@
   // 居民方向/走動偵測（150ms 取樣位移）
   function folkAnim(o) {
     var now = Date.now(), u = o.userData;
-    if (!u.__animT || now - u.__animT > 150) {
-      var dx = o.position.x - (u.__animX || o.position.x);
-      var dz = o.position.z - (u.__animZ || o.position.z);
-      u.__walking = Math.hypot(dx, dz) > 0.02;
+    if (!u.__animT || now - u.__animT > 50) {
+      var dx = o.position.x - (u.__animX === undefined ? o.position.x : u.__animX);
+      var dz = o.position.z - (u.__animZ === undefined ? o.position.z : u.__animZ);
+      var stepD = Math.hypot(dx, dz);
+      u.__walkDist = (u.__walkDist || 0) + stepD; // v70.95 累積步距驅動雙腳幀
+      u.__walking = stepD > 0.008;
       if (u.__walking) u.__dir = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 3 : 2) : (dz > 0 ? 0 : 1);
       u.__animX = o.position.x; u.__animZ = o.position.z; u.__animT = now;
     }
@@ -289,7 +299,7 @@
     merchant: ['grocer', 'resident-male'],
     elder: ['elder'],
     girl: ['elaine', 'resident-female'],
-    guard: [null, 'guard2']
+    guard: ['guard', 'guard2'] // v70.95 兩守衛都用sheet雙腳走路,不再單圖滑走
   };
   // v70.40 尺寸統一：玩家 sprite 高 2.5，NPC 原 3.02~3.15 明顯大一圈；
   // 全降到玩家同級（功能 NPC 略高 2.62、居民 2.55、少女 2.3）。
@@ -298,7 +308,8 @@
   // sheet 為每幀中位數），不再用 0.9 一刀切（舊法居民實際 1.75~2.00、少女最矮）。
   var NPC_H791 = 2.05;
   var SHEET_R791 = { kapra: 0.891, blacksmith: 0.891, elaine: 0.891, grocer: 0.891,
-    elder: 0.891, boy: 0.891, 'resident-female': 0.891, 'resident-male': 0.891 }; // v70.93 新圖逐幀正規化內容高228/256
+    elder: 0.891, boy: 0.891, 'resident-female': 0.891, 'resident-male': 0.891,
+    guard: 0.891, guard2: 0.891 }; // v70.93/v70.95 逐幀正規化內容高228/256,全NPC同高2.05
   var SINGLE_R791 = { woman: 0.951, man: 0.951, elder: 0.951, merchant: 0.951,
     guard: 0.951, girl: 0.967, valkyrie: 0.859, guard2: 0.951, // v70.93 新單圖實測 girl2: 0.912,
     elder2: 0.929, elder3: 0.811, woman2: 0.957, woman3: 0.946, woman4: 0.955,

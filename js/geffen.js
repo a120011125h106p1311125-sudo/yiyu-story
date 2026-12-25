@@ -25,7 +25,7 @@
 (function () {
   'use strict';
   if (window.__GEFFEN__) return;
-  var V = '?v=794'; // v70.91 NPC同高
+  var V = '?v=795'; // v70.91 NPC同高
 
   var MAP = {
     id: 'geffen', cn: '吉芬城', sub: '魔法之都・安全城鎮',

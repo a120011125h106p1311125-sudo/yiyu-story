@@ -1,5 +1,5 @@
 /* =========================================================================
-   TUTORIAL · 新手引導補強（v70.69，獨立模組）
+   TUTORIAL · 新手引導補強（v70.70，獨立模組）
    - 既有 guide.js（worldplus 內）已含：移動→委託板→打怪→回報→自由冒險
    - 本模組只補缺口，不重做：
      1. 既有高等角色不被引導打擾（Lv>10 且引導未完成 → 自動略過）
@@ -86,6 +86,7 @@
     var st = document.createElement('style');
     st.id = 'tutCSS';
     st.textContent =
+      '#hud .panel{pointer-events:auto}' + /* v70.70 說明面板按鈕可點（#hud none 穿透修復保底） */
       '#tutBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:119;' +
       'width:min(420px,52vw);display:none;background:linear-gradient(180deg,rgba(18,32,52,.96),rgba(10,18,30,.96));' +
       'border:1px solid rgba(225,190,110,.55);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.45);' +

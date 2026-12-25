@@ -25,6 +25,7 @@
     color: #2a4a63; font-size: 12px; line-height: 1.75;
     backdrop-filter: blur(5px);
     z-index: 5;
+    pointer-events: auto; /* v70.70 #hud 為 none，面板須 auto 否則按鈕點擊穿透到地面 */
   }
   .panel h1 {
     margin: 0 0 5px; font-size: 13px; letter-spacing: .5px; color: #1a6ba3;

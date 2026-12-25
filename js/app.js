@@ -2091,16 +2091,21 @@ window.__boot = function () {
         : (p.running ? 14 : 10);
       if (p.sheetRole !== role || (p.sheetDir !== rDir && role !== 'dead')) {
         // v70.38 死亡中方向變化不重置，避免平躺跳回站立幀
+        // v70.80 R1：同 role 只轉向不重置步伐相位（walkT2/sheetT），
+        // 避免轉彎瞬間腳步跳回第0幀＋bob 歸零造成滑步頓挫；換 role 才重置。
         if (p.sheetRole === 'walk' && role === 'idle') { footDust(); footDust(); }
-        p.sheetRole = role; p.sheetDir = rDir; p.sheetT = 0;
-        p.walkT2 = 0; p.lastStepFrame = -1;
+        if (p.sheetRole !== role) { p.sheetT = 0; p.walkT2 = 0; p.lastStepFrame = -1; }
+        p.sheetRole = role; p.sheetDir = rDir;
       }
       let fr = null;
       if (role === 'attack') {
         // 攻擊幀跟著揮擊進度走，四幀剛好鋪滿 0.28s
         const arr = sheetFrames('attack', rDir);
         if (arr && arr.length) {
-          const k = 1 - Math.min(1, Math.max(0, p.swing / 0.28));
+          // v70.80 R1：揮擊時長跟攻速（swingDur），ease-out 讓命中幀提早到位，
+          // 與即時結算的傷害浮字差距縮小；低攻速不抽搐、高攻速不截幀。
+          const k0 = 1 - Math.min(1, Math.max(0, p.swing / (p.swingDur || 0.28)));
+          const k = 1 - Math.pow(1 - k0, 1.35);
           fr = arr[Math.min(arr.length - 1, Math.floor(k * arr.length))];
         }
       }
@@ -2112,10 +2117,28 @@ window.__boot = function () {
           fr = darr[Math.min(darr.length - 1, Math.floor(p.sheetT * fps))];
         }
       }
-      // 待機完全不播動畫：固定第一幀，避免 c1/c2 的側身過渡幀造成原地轉圈
+      // v70.80 R1 idle 呼吸：Q版 dirs 表四方向各有完整 idle 幀，慢速 ping-pong
+      // 0→1→2→3→2→1（2.2fps，週期約2.7s）＋下方 bob/squash 微動，不再紙片凍結；
+      // 舊 frontback/自訂表維持固定第一幀，避免側身過渡幀原地轉圈。
       if (!fr && role === 'idle') {
         const iarr = sheetFrames('idle', rDir);
-        if (iarr && iarr.length) fr = iarr[0];
+        if (iarr && iarr.length) {
+          if (SHEET.spec && SHEET.spec.dirMode === 'dirs' && iarr.length > 1) {
+            p.sheetT += dt;
+            const cyc = iarr.length * 2 - 2;
+            const ph = Math.floor(p.sheetT * 2.2) % cyc;
+            fr = iarr[ph < iarr.length ? ph : cyc - ph];
+          } else fr = iarr[0];
+        }
+      }
+      // v70.80 R1 走路幀與 bob/塵土/披風共用 walkT2 相位推進（有效 fps 含跑步加成），
+      // 幀、身體起伏、踏步塵同拍，不再各走各的造成滑步感。
+      if (!fr && role === 'walk') {
+        const warr = sheetFrames('walk', rDir);
+        if (warr && warr.length) {
+          p.walkT2 = (p.walkT2 || 0) + dt * fps;
+          fr = warr[Math.floor(p.walkT2) % warr.length];
+        }
       }
       if (!fr) fr = sheetStep(role, rDir, dt, fps);
       if (!fr && role !== 'idle') fr = sheetStep('idle', p.dir, dt, idleFps);
@@ -2138,7 +2161,7 @@ window.__boot = function () {
       p.capeRun = (role === 'walk' && movingNow && p.running) ? 1 : 0;
       // 踏步塵埃跟著走路幀同步：每兩幀（左右腳各一次）在腳邊踢起
       if (role === 'walk' && movingNow) {
-        p.walkT2 = (p.walkT2 || 0) + dt * walkFps;
+        // v70.80 walkT2 已在取幀處以有效 fps 推進，這裡只判踏步塵，不重複推進
         const n = (sheetFrames('walk', p.dir) || []).length || 4;
         const fi = Math.floor(p.walkT2) % n;
         if (fi !== p.lastStepFrame) {
@@ -2173,13 +2196,13 @@ window.__boot = function () {
     const bobAmp = (p.running ? 0.13 : 0.105) * wAmp;
     // v44.4：待機也留一點呼吸（縮放 <1%，不會像轉圈，但人不會像紙板凍結）
     const breath = Math.sin(t * 1.9);
-    const bob = walkingNow ? stepPulse * bobAmp : (idleStill ? breath * 0.012 : Math.sin(t * 2.6) * 0.02);
-    const squash = walkingNow ? 1 + stepPulse * 0.03 : (idleStill ? 1 + breath * 0.005 : 1 + Math.sin(t * 2.6) * 0.012);
+    const bob = walkingNow ? stepPulse * bobAmp : (idleStill ? breath * 0.02 : Math.sin(t * 2.6) * 0.02); // v70.80 idle 呼吸 bob 0.012→0.02（約身高1%，名牌不跟晃）
+    const squash = walkingNow ? 1 + stepPulse * 0.03 : (idleStill ? 1 + breath * 0.008 : 1 + Math.sin(t * 2.6) * 0.012);
 
     // 出劍前衝：沒有攻擊幀時，用擠壓＋前移做出打擊感
     let lunge = 0;
     if (p.swing > 0) {
-      const k = 1 - p.swing / 0.28;
+      const k = 1 - p.swing / (p.swingDur || 0.28); // v70.80 跟攻速揮擊時長
       lunge = Math.sin(Math.min(1, Math.max(0, k)) * Math.PI);
       // 法杖職業是原地詠唱，不要整個人往前撞
       if (isStaffJob()) lunge *= 0.35;
@@ -2333,7 +2356,10 @@ window.__boot = function () {
   function doAttack(m) {
     const p = player;
     p.atkCd = 1 / p.aspd;
-    p.swing = 0.28;
+    // v70.80 R1：揮擊動畫時長跟攻速縮放（佔攻擊間隔約62%，夾0.18–0.34s）：
+    // aspd1.7→0.34、2.0→0.31、2.88→0.22、4.0→0.18，高攻速不再截掉收招幀。
+    p.swingDur = Math.max(0.18, Math.min(0.34, 0.62 / Math.max(0.5, p.aspd || 2)));
+    p.swing = p.swingDur;
     if (window.__SFX__) __SFX__.swing();
     const crit = Math.random() < p.crit;
     let dmg = p.atk * rand(0.9, 1.1);
@@ -11805,7 +11831,7 @@ window.__ART__ = (function () {
     const cv = canvasFor(img, p && p.dir, {
       swing: p && p.sheetRole === 'attack',
       phase: (p && p.sheetRole === 'attack' && p.swing > 0)
-        ? (p.swing > 0.14 ? 1 : -1) : (p && p.capePh),
+        ? (p.swing > (p.swingDur || 0.28) / 2 ? 1 : -1) : (p && p.capePh), // v70.80 披風相位跟揮擊時長一半
       run: p && p.capeRun,
       onback: !!(p && p.sheetRole === 'walk' && p.dir === 'up')
     });
@@ -24330,7 +24356,9 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       let arr = set[st];
       if (!arr || !arr.length) arr = set.idle;
       if (!arr || !arr.length) continue;
-      m.mobT += dt;
+      // v70.80 R1：怪物 walk 步頻跟移動速度（mobT 推進縮放，幀率公式不變不跳幀）：
+      // speed2.2→x0.7、3.2→x1、4.8→x1.5；idle/attack/hurt/death 維持原節奏。
+      m.mobT += dt * (st === 'walk' ? Math.max(0.7, Math.min(1.5, (m.speed || 3.2) / 3.2)) : 1);
       const rate = RATE[st] || 0.16;
       let idx = Math.floor(m.mobT / rate);
       if (st === 'death') idx = Math.min(idx, arr.length - 1);

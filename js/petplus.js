@@ -23,7 +23,7 @@
   const ST = ls({ v: 1, pets: [], act: -1, caught: 0, fed: 0 });
 
   function lvOf(p) { return p.lv || 1; }
-  function atkOf(p) { return Math.round((6 + lvOf(p) * 3.4) * (p.rare ? 1.6 : 1)); }
+  function atkOf(p) { var evo = Math.max(1, Math.min(3, (p && p.evo) | 0 || 1)); var em = evo === 3 ? 1.6 : evo === 2 ? 1.25 : 1; return Math.round((6 + lvOf(p) * 3.4) * (p.rare ? 1.6 : 1) * em); } /* v70.74 寵物進化倍率（storypet.js） */
   function expNeed(lv) { return 60 + lv * 40; }
 
   function css() {

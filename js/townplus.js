@@ -999,10 +999,13 @@
           f.x += (dx / d) * step;
           f.z += (dz / d) * step;
           window.__TPDBG__.mv++;
-          f.sp.material.map = (Math.floor(now / 190) % 2) ? f.a1 : f.a0;
-          f.sp.material.needsUpdate = true;
-          const sx = Math.abs(f.sp.scale.x) * (dx >= 0 ? 1 : -1);
-          f.sp.scale.x = sx;
+          // v70.96 sheet居民由npcart切幀:舊版每190ms把map換回單圖又鏡像
+          // 翻面,與sheet方向列打架=幀錯誤/複製人閃爍。sheet居民不換圖不翻面。
+          if (!f.npc) {
+            f.sp.material.map = (Math.floor(now / 190) % 2) ? f.a1 : f.a0;
+            f.sp.material.needsUpdate = true;
+            f.sp.scale.x = Math.abs(f.sp.scale.x) * (dx >= 0 ? 1 : -1);
+          } else if (f.sp.scale.x < 0) f.sp.scale.x = Math.abs(f.sp.scale.x);
         }
       }
       const rad = Math.hypot(f.x, f.z);
@@ -1016,6 +1019,7 @@
       f.sp.position.x = f.x;
       f.sp.position.z = f.z;
       f.sp.position.y = R.terrainY(f.x, f.z) + Math.abs(Math.sin(now / 165 + i)) * 0.07;
+      if (f.sh) { f.sh.position.x = f.x; f.sh.position.z = f.z; f.sh.position.y = R.terrainY(f.x, f.z) + 0.035; } // v70.96 影子跟隨
     }
     if (now > folkNextTalk) {
       folkNextTalk = now + rand(16000, 30000);
@@ -1026,7 +1030,7 @@
   }
 
   function clearFolk() {
-    folk.forEach((f) => { if (f.sp && f.sp.parent) f.sp.parent.remove(f.sp); });
+    folk.forEach((f) => { if (f.sp && f.sp.parent) f.sp.parent.remove(f.sp); if (f.sh && f.sh.parent) f.sh.parent.remove(f.sh); }); // v70.96 影子一併清除不累積黑斑
     folk = [];
     folkNextTalk = 0;
   }

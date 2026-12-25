@@ -467,9 +467,9 @@ function folkGuard() {
     for (var i = 0; i < folk.length; i++) for (var j = i + 1; j < folk.length; j++) {
       var a = folk[i], b = folk[j];
       var dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
-      if (d >= 1.05) continue;
+      if (d >= 1.15) continue; // v70.96 NPC間距加大不撞一起
       if (d < 0.01) { dx = (i % 2 ? 1 : -1); dz = 0.3; d = Math.hypot(dx, dz); }
-      var push = (1.05 - d) / 2, ux = dx / d, uz = dz / d;
+      var push = (1.15 - d) / 2, ux = dx / d, uz = dz / d;
       var tries = [[-ux, -uz], [-uz, ux], [uz, -ux]];
       for (var t = 0; t < tries.length; t++) {
         var ax = a.x + tries[t][0] * push, az = a.z + tries[t][1] * push;

@@ -25,7 +25,7 @@
 (function () {
   'use strict';
   if (window.__GEFFEN__) return;
-  var V = '?v=785'; // v70.85 prop 去洋紅邊，強制重載
+  var V = '?v=786'; // v70.85 prop 去洋紅邊，強制重載
 
   var MAP = {
     id: 'geffen', cn: '吉芬城', sub: '魔法之都・安全城鎮',
@@ -228,6 +228,53 @@
     return _shadowTex;
   }
 
+  /* v70.86 素材寬高比（alpha bbox 實測）與 footprint：
+     建築依視覺寬給矩形（圓半徑 3.2+玩家0.5=3.7 < 商店半寬4.1，
+     邊角仍可站上遮陽棚）；噴泉橢圓；樹只擋樹幹（樹冠可走下）；
+     拱門兩門柱矩形、中央通道 |x|<1.4 暢通。 */
+  var ASPECT = {
+    'mage-tower': 0.332, 'library': 0.766, 'magic-shop': 0.957,
+    'potion-shop': 0.971, 'fountain': 0.840, 'stone-arch': 0.826,
+    'magic-tree': 1.014, 'crystal-cluster': 0.810, 'banner-flag': 0.365,
+    'street-lamp': 0.309, 'bench': 1.176, 'flower-pot': 1.016,
+    'signpost': 0.699, 'wooden-fence': 1.664
+  };
+  function propFootprint(p) {
+    var name = p[0], x = p[1], z = p[2], h = p[3];
+    var w = h * (ASPECT[name] || 0.8);
+    if (name === 'fountain') return { ellipse: 1, x: x, z: z, rx: w / 2 + 0.35, rz: w * 0.34, geffen: 1, key: 'fountain' };
+    if (name === 'mage-tower' || name === 'library' || name === 'magic-shop' || name === 'potion-shop') {
+      var hw = w / 2 * 0.94, hd = Math.max(1.15, w * 0.20);
+      return { rect: 1, x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd, x: x, z: z, geffen: 1, key: name + '@' + x + ',' + z };
+    }
+    if (name === 'stone-arch') return null; // 門柱另加
+    if (!p[4]) return null;
+    return { x: x, z: z, r: p[4], geffen: 1, key: name + '@' + x + ',' + z };
+  }
+  /* v70.86 碰撞補齊與物件建立解耦：舊版 decorate 見 props 已存在
+     就 return，碰撞只在第一次建物件時 push；之後 buildZone 清空
+     colliders 而 props 還在 group 時，碰撞永遠補不回來（吉芬
+     建築/噴泉擋不住的時序根因）。改每次 decorate 都核對補齊。 */
+  function ensureColliders(R) {
+    if (!R.ZONE.colliders) R.ZONE.colliders = [];
+    var cs = R.ZONE.colliders;
+    var want = [];
+    PROPS.forEach(function (p) { var f = propFootprint(p); if (f) want.push(f); });
+    want.push({ rect: 1, x0: -3.65, x1: -1.9, z0: 31.7, z1: 34.3, x: -2.78, z: 33, geffen: 1, key: 'arch-l' });
+    want.push({ rect: 1, x0: 1.9, x1: 3.65, z0: 31.7, z1: 34.3, x: 2.78, z: 33, geffen: 1, key: 'arch-r' });
+    NPCS.forEach(function (n) {
+      want.push({ x: n[2], z: n[3], r: 0.55, geffen: 1, key: 'npc@' + n[2] + ',' + n[3] });
+    });
+    want.forEach(function (f) {
+      if (!cs.some(function (c) { return c.geffen && c.key === f.key; })) cs.push(f);
+    });
+    // 落點/存檔若在 footprint 內，推出到外緣（出生 (0,26) 不受影響）
+    if (R.player && R.resolveColliders && R.pointBlocked &&
+        R.pointBlocked(R.player.pos.x, R.player.pos.z, 0.5)) {
+      R.resolveColliders(R.player.pos, 0.5, null, R.player.pos.x, R.player.pos.z + 1);
+    }
+  }
+
   function decorate() {
     var R = window.__RO3__;
     if (!R || !R.ZONE || R.ZONE.id !== 'geffen' || !R.ZONE.group) return;
@@ -236,6 +283,7 @@
     R.ZONE.group.children.forEach(function (o) {
       if (o.userData && o.userData.geffenProp && o.userData.geffenProp !== 'groundfull') found = true;
     });
+    ensureColliders(R); // v70.86 props 已存在也要補碰撞
     if (found) return;
 
     PROPS.forEach(function (p) {
@@ -245,7 +293,10 @@
       }));
       sp.center.set(0.5, 0);
       sp.scale.set(p[3], p[3], 1);
-      sp.position.set(p[1], 0, p[2]);
+      /* v70.86 落地：拱門底邊 alpha 漸淡（底部 5% 幾乎透明）+
+         影寬只有圖寬 62%、門柱在影外，看起來浮空。拱門下沉
+         0.22、其餘建築下沉 0.08，影寬改貼視覺寬（見下）。 */
+      sp.position.set(p[1], p[0] === 'stone-arch' ? -0.22 : -0.08, p[2]);
       sp.renderOrder = 100 + p[2]; // v70.85 依腳底z排序，玩家在拱門/建築後被遮、在前遮擋
       sp.userData = { geffenProp: p[0] };
       fitWidth(sp, p[3]);
@@ -255,18 +306,12 @@
         new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, opacity: 0.85, depthWrite: false }));
       sh.rotation.x = -Math.PI / 2; sh.renderOrder = 1;
       sh.position.set(p[1], 0.04, p[2]);
-      sh.scale.set(Math.max(1.2, p[3] * 0.62), Math.max(1.2, p[3] * 0.62), 1);
+      var shadowW = Math.max(1.2, p[3] * (ASPECT[p[0]] || 0.8) * 1.04);
+      sh.scale.set(shadowW, shadowW, 1); // v70.86 影貼視覺寬，門柱/牆角都有接觸影
       sh.userData = { geffenProp: 'shadow' };
       R.ZONE.group.add(sh);
-      if (p[4] && R.ZONE.colliders) {
-        R.ZONE.colliders.push({ x: p[1], z: p[2], r: p[4], geffen: 1 });
-      }
     });
-    /* 石拱門門柱碰撞（中央通道保持暢通） */
-    if (R.ZONE.colliders) {
-      R.ZONE.colliders.push({ x: -2.7, z: 33, r: 0.8, geffen: 1 });
-      R.ZONE.colliders.push({ x: 2.7, z: 33, r: 0.8, geffen: 1 }); // v70.85 門柱貼圖寬，通道|x|<1.4可走、不能站拱門屋頂
-    }
+    /* 石拱門門柱碰撞由 ensureColliders 統一補齊（通道 |x|<1.4） */
 
     NPCS.forEach(function (n) {
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -277,7 +322,6 @@
       sp.scale.set(2.2 * 512 / 736, 2.2, 1);
       sp.position.set(n[2], 0, n[3]);
       sp.renderOrder = 100 + n[3]; // v70.85 依腳底z排序
-      if (R.ZONE.colliders) R.ZONE.colliders.push({ x: n[2], z: n[3], r: 0.55, geffen: 1 });
       var nsh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.85),
         new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, opacity: 0.85, depthWrite: false }));
       nsh.rotation.x = -Math.PI / 2; nsh.renderOrder = 1;

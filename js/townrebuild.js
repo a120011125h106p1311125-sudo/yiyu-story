@@ -13,7 +13,7 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=785';
+var V='?v=786';
 var FULL={prontera:'assets/map/prontera_center_full.webp',prt_fild08:'assets/map/south_full.webp'};
 var GEO={prontera:[0,1.2,64],prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
@@ -340,24 +340,54 @@ function guardBodies(R){
  try{ensureExit(R);}catch(e){}
  try{guardPortals(R);}catch(e){}
  try{
+  /* v70.86 footprint 全面補齊。舊版只有攤位小圓＋噴泉圓：整圖
+     畫的房屋/攤位/屋頂完全沒有碰撞（可走區 ±28.6 蓋住整張圖），
+     玩家直接走上整圖屋頂；噴泉圓 r6.9+0.5=7.4 < 整圖池緣
+     （水面半寬6.75+池緣，橢圓 rx7.6/rz5.6），可站進池緣。
+     改：噴泉橢圓、攤位依視覺寬矩形、整圖建築帶矩形（留南北
+     大道與東西傳送路）、整圖攤位/樹圓；南門城牆帶＋池塘矩形
+     （留城門洞 |x|<4.6）。key 去重、舊 __z85c 與舊噴泉圓清除。 */
+  var cs=R.ZONE.colliders||(R.ZONE.colliders=[]);
+  for(var di=cs.length-1;di>=0;di--){
+   var dc=cs[di];
+   if(dc.__z85c||(dc.x===0&&dc.z===0&&dc.r===6.9))cs.splice(di,1);
+  }
+  function addC(f){if(!cs.some(function(x){return x.__z86c&&x.key===f.key;}))cs.push(f);}
+  function rect(key,x0,x1,z0,z1){addC({rect:1,x0:x0,x1:x1,z0:z0,z1:z1,x:(x0+x1)/2,z:(z0+z1)/2,__z86c:1,key:key});}
+  function circ(key,x,z,r){addC({x:x,z:z,r:r,__z86c:1,key:key});}
   if(R.ZONE.id==='prontera'){
-   var c=R.ZONE.colliders||[];
-   // v70.85 噴泉圈隨整圖放大 6.4->6.9；攤位/建築/功能NPC 加碰撞
-   // footprint，玩家不能走進攤位站上遮陽棚（互動距離11不受影響）
-   if(!c.some(function(x){return x.x===0&&x.z===0&&x.r===6.9;}))c.push({x:0,z:0,r:6.9});
-   [[-5.4,12,0.9],[5.4,12,1.1],[-7.6,-2.2,1.2],[7.6,-2.2,1.1],[-8.8,9.2,1.2],[0,16.5,1.0],
-    [7.4,4,0.55],[-7.4,4,0.55],[-6,-6,0.55]].forEach(function(k){
-    if(!c.some(function(x){return x.__z85c&&x.x===k[0]&&x.z===k[1];}))
-     c.push({x:k[0],z:k[1],r:k[2],__z85c:1});});
+   addC({ellipse:1,x:0.2,z:1.0,rx:7.6,rz:5.6,__z86c:1,key:'fountain'});
+   // 功能攤位/建築 sprite 依視覺寬矩形（寬=高x寬高比，深度±0.75）
+   [[-5.4,12,0.72],[5.4,12,0.95],[-7.6,-2.2,0.93],[7.6,-2.2,1.04],[-8.8,9.2,1.05],[0,16.5,0.88]]
+    .forEach(function(k,i){rect('stall'+i,k[0]-k[2],k[0]+k[2],k[1]-0.75,k[1]+0.75);});
+   [[7.4,4],[-7.4,4],[-6,-6]].forEach(function(k,i){circ('npc'+i,k[0],k[1],0.55);});
+   // 整圖建築帶：北側房屋/城牆（留中央大道 |x|<3.6 通天津町傳送）
+   rect('paint-nw',-28.6,-3.6,-28.6,-16.5);
+   rect('paint-ne',3.6,28.6,-28.6,-16.5);
+   // 東西側房屋（留東西路 z -3.6..3.6 通傳送點）
+   rect('paint-w',-28.6,-19.5,-16.5,-3.6);
+   rect('paint-e',19.5,28.6,-16.5,-3.6);
+   rect('paint-sw-house',-28.6,-19.5,3.6,19.5);
+   rect('paint-se-house',19.5,28.6,3.6,28.6);
+   rect('paint-se2',16.5,28.6,19.5,31.4);
+   // 整圖攤位與大樹（廣場四角畫的攤棚/樹冠幹）
+   [[-12.4,-7.5],[10.8,-8.3],[-12.8,11.3],[12.6,11.7]].forEach(function(k,i){circ('paint-stall'+i,k[0],k[1],2.1);});
+   [[-17.5,-9.5],[16.8,-10.5],[-17,17.5],[15.5,16.5]].forEach(function(k,i){circ('paint-tree'+i,k[0],k[1],1.7);});
    ensureStallShadows(R);
   } else if(R.ZONE.id==='prt_fild08'){
-   // v70.85 舊樹/柵欄碰撞隨舊區刪除，只留守衛碰撞（不能穿守衛站城門圖上）
-   var c2=R.ZONE.colliders||[];
-   for(var ci=c2.length-1;ci>=0;ci--)if(!c2[ci].__z85c)c2.splice(ci,1);
-   [-4.2,4.2].forEach(function(gx){
-    if(!c2.some(function(x){return x.__z85c&&x.x===gx;}))
-     c2.push({x:gx,z:-18.4,r:0.55,__z85c:1});});
+   // 舊樹/柵欄碰撞隨舊區刪除，只留本檔 footprint
+   for(var ci=cs.length-1;ci>=0;ci--)if(!cs[ci].__z86c)cs.splice(ci,1);
+   [-4.2,4.2].forEach(function(gx,i){circ('guard'+i,gx,-18.4,0.55);});
+   // 整圖城牆/塔樓帶（留城門洞 |x|<4.6，傳送觸發 z<-19.8 不受影響）
+   rect('wall-w',-28.6,-4.6,-37.4,-21.6);
+   rect('wall-e',4.6,28.6,-37.4,-21.6);
+   // 西南池塘水面
+   rect('pond',-28.6,-16.2,0.5,19.8);
   }
+  // 落點/存檔在 footprint 內時推出外緣（出生點皆在通道/廣場，不受影響）
+  if(R.player&&R.resolveColliders&&R.pointBlocked&&
+     R.pointBlocked(R.player.pos.x,R.player.pos.z,0.5))
+   R.resolveColliders(R.player.pos,0.5,null,R.player.pos.x,R.player.pos.z+1);
  }catch(e){}
  try{
   if(R.scene&&R.player){

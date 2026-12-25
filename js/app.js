@@ -1871,8 +1871,21 @@ window.__boot = function () {
     if (dvl <= rate || dvl < 1e-5) { p.vx = tvx; p.vz = tvz; }
     else { p.vx += (dvx / dvl) * rate; p.vz += (dvz / dvl) * rate; }
 
-    p.pos.x += p.vx * dt;
-    p.pos.z += p.vz * dt;
+    /* v70.86 子步進積分：每步 ≤0.22 並立即解碰撞，高速/掉幀不穿
+       薄門柱/欄杆；點地/WASD/搖桿/鎖定追擊全走同一條路徑 */
+    {
+      const stepLen = Math.hypot(p.vx, p.vz) * dt;
+      const steps = Math.max(1, Math.min(24, Math.ceil(stepLen / 0.22)));
+      const vel = { x: p.vx, z: p.vz };
+      for (let si = 0; si < steps; si++) {
+        const px0 = p.pos.x, pz0 = p.pos.z;
+        p.pos.x += vel.x * dt / steps;
+        p.pos.z += vel.z * dt / steps;
+        clampToBound(p.pos);
+        resolveColliders(p.pos, 0.5, vel, px0, pz0);
+      }
+      p.vx = vel.x; p.vz = vel.z;
+    }
 
     // 依實際速度（不是按鍵）決定方向與動作，斜走也照角度取軸
     const spd = Math.hypot(p.vx, p.vz);
@@ -1903,39 +1916,19 @@ window.__boot = function () {
       }
     }
 
-    // 邊界 + 障礙物 + 地形高度 + 傳送陣（v70.82 矩形夾制，WASD/搖桿/點地同路徑）
-    const BR = boundRect();
+    // 邊界 + 障礙物 + 地形高度 + 傳送陣（v70.86 統一碰撞核心，
+    // 子步進時已解；此處再守一趟含換圖後補加的 footprint）
     clampToBound(p.pos);
-    // 點到地圖外時把目的地收回邊界內，否則角色會永遠貼著邊界走不完
     if (p.moveTarget) clampToBound(p.moveTarget);
     if (p.goal) clampToBound(p.goal);
-    let hitC = null;
-    for (let i = 0; i < ZONE.colliders.length; i++) {
-      const c = ZONE.colliders[i];
-      const dx = p.pos.x - c.x, dz = p.pos.z - c.z;
-      const dd = Math.hypot(dx, dz), rr = c.r + 0.5;
-      if (dd < rr) {
-        hitC = c;
-        // v35：若這一幀已跨過碰撞圓心，依「上一個位置」往外推，
-        // 避免高速/掉幀時穿過小屋石牆的薄碰撞帶。
-        const px0 = p.lastX === undefined ? p.pos.x : p.lastX;
-        const pz0 = p.lastZ === undefined ? p.pos.z : p.lastZ;
-        const pdx = px0 - c.x, pdz = pz0 - c.z;
-        const pd = Math.hypot(pdx, pdz);
-        let nx = dx, nz = dz, nd = dd;
-        if (pd > 0.0001 && pdx * dx + pdz * dz < 0) {
-          nx = pdx; nz = pdz; nd = pd;
-        }
-        if (nd > 0.0001) {
-          p.pos.x = c.x + (nx / nd) * rr;
-          p.pos.z = c.z + (nz / nd) * rr;
-          // v43.7：把「撞進牆」的法向速度抵掉，只留切線速度 → 貼著牆滑順繞過
-          const ux = nx / nd, uz = nz / nd;
-          const vn = p.vx * ux + p.vz * uz;
-          if (vn < 0) { p.vx -= ux * vn; p.vz -= uz * vn; }
-        }
-      }
+    // 目的地落在建築/水面內（點屋頂/噴泉）：投影到外緣走過去停下
+    if (p.goal && pointBlocked(p.goal.x, p.goal.z, 0.5)) {
+      projectTarget(p.goal, 0.5, p.pos.x, p.pos.z);
+      if (p.moveTarget && !p.detourN) { p.moveTarget.x = p.goal.x; p.moveTarget.z = p.goal.z; }
+    } else if (p.moveTarget && !p.goal && pointBlocked(p.moveTarget.x, p.moveTarget.z, 0.5)) {
+      projectTarget(p.moveTarget, 0.5, p.pos.x, p.pos.z);
     }
+    const hitC = resolveColliders(p.pos, 0.5, p, p.lastX, p.lastZ);
     // v41.8：點到建築後方、或鎖定的怪物在障礙物另一側時，
     // 沿障礙物外緣取一個順路繞點，不再頂牆原地卡住
     const pursuit = p.target && !p.target.dead ? p.target.pos : null;
@@ -1945,29 +1938,39 @@ window.__boot = function () {
         const goal = p.goal || (p.moveTarget
           ? new THREE.Vector3(p.moveTarget.x, 0, p.moveTarget.z)
           : new THREE.Vector3(pursuit.x, 0, pursuit.z));
-        const gx = goal.x - p.pos.x, gz = goal.z - p.pos.z;
-        const gl = Math.hypot(gx, gz) || 1;
-        let ox = p.pos.x - hitC.x, oz = p.pos.z - hitC.z;
-        if (Math.hypot(ox, oz) < 0.01) { ox = -gx / gl; oz = -gz / gl; }
-        const outAng = Math.atan2(oz, ox);
-        // v42.14：除原本的斜前方繞點，再試切線與更外側方向，
-        // 連續牆面、L 形轉角與多個碰撞圓重疊時比較不會只卡在同一側。
-        const cand = [outAng + 0.95, outAng - 0.95];
-        const dots = cand.map((a) => Math.cos(a) * (gx / gl) + Math.sin(a) * (gz / gl));
-        const order = cand.map((a, i) => ({ a, dot: dots[i] })).sort((u, v) => v.dot - u.dot);
-        let wx = 0, wz = 0, ok = false, ang = order[0].a;
-        for (let ci = 0; ci < order.length && !ok; ci++) {
-          ang = order[ci].a;
-          let wr = hitC.r + 1.55;
-          for (let pass = 0; pass < 5 && !ok; pass++, wr += 0.55) {
-            wx = hitC.x + Math.cos(ang) * wr;
-            wz = hitC.z + Math.sin(ang) * wr;
-            ok = true;
-            for (let j = 0; j < ZONE.colliders.length; j++) {
-              const c2 = ZONE.colliders[j];
-              if (Math.hypot(wx - c2.x, wz - c2.z) < c2.r + 0.62) { ok = false; break; }
-            }
+        /* v70.86 繞路點依 footprint 型別：圓取斜前方兩點、矩形取
+           四角、橢圓取八方位；候選須本身不被擋且玩家->繞點直線
+           不穿 footprint，依總路程排序取最短 */
+        const candPts = [];
+        if (hitC.rect) {
+          const e = 0.95;
+          [[hitC.x0 - e, hitC.z0 - e], [hitC.x1 + e, hitC.z0 - e],
+           [hitC.x0 - e, hitC.z1 + e], [hitC.x1 + e, hitC.z1 + e]]
+            .forEach((q) => candPts.push(q));
+        } else if (hitC.ellipse) {
+          for (let ai = 0; ai < 8; ai++) {
+            const a = ai * Math.PI / 4;
+            candPts.push([hitC.x + Math.cos(a) * (hitC.rx + 1.1),
+                          hitC.z + Math.sin(a) * (hitC.rz + 1.1)]);
           }
+        } else {
+          let ox = p.pos.x - hitC.x, oz = p.pos.z - hitC.z;
+          if (Math.hypot(ox, oz) < 0.01) { ox = p.pos.x - goal.x; oz = p.pos.z - goal.z; }
+          const outAng = Math.atan2(oz, ox);
+          [0.95, -0.95, 1.7, -1.7].forEach((da) => {
+            const a = outAng + da, wr = (hitC.r || 0) + 1.55;
+            candPts.push([hitC.x + Math.cos(a) * wr, hitC.z + Math.sin(a) * wr]);
+          });
+        }
+        candPts.sort((a, b) =>
+          (Math.hypot(a[0] - p.pos.x, a[1] - p.pos.z) + Math.hypot(goal.x - a[0], goal.z - a[1])) -
+          (Math.hypot(b[0] - p.pos.x, b[1] - p.pos.z) + Math.hypot(goal.x - b[0], goal.z - b[1])));
+        let wx = 0, wz = 0, ok = false;
+        for (let ci = 0; ci < candPts.length && !ok; ci++) {
+          const q = clampToBound({ x: candPts[ci][0], z: candPts[ci][1] });
+          if (pointBlocked(q.x, q.z, 0.62)) continue;
+          if (lineBlocked(p.pos.x, p.pos.z, q.x, q.z, 0.5)) continue;
+          wx = q.x; wz = q.z; ok = true;
         }
         if (ok) {
           p.detourN = (p.detourN || 0) + 1;
@@ -2518,9 +2521,9 @@ window.__boot = function () {
     if (!cs.length) { MOBNAV.sig = sig; MOBNAV.blocked = null; return false; }
     let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9;
     for (let i = 0; i < cs.length; i++) {
-      const c = cs[i];
-      if (c.x < mnx) mnx = c.x; if (c.x > mxx) mxx = c.x;
-      if (c.z < mnz) mnz = c.z; if (c.z > mxz) mxz = c.z;
+      const c = cs[i], br = colliderBoundR(c);
+      if (c.x - br < mnx) mnx = c.x - br; if (c.x + br > mxx) mxx = c.x + br;
+      if (c.z - br < mnz) mnz = c.z - br; if (c.z + br > mxz) mxz = c.z + br;
     }
     const pad = 2.0;
     const minX = mnx - pad, minZ = mnz - pad;
@@ -2531,11 +2534,7 @@ window.__boot = function () {
       const z = minZ + iz * MOB_NAV_CELL;
       for (let ix = 0; ix < cols; ix++) {
         const x = minX + ix * MOB_NAV_CELL;
-        let hit = 0;
-        for (let i = 0; i < cs.length; i++) {
-          const c = cs[i];
-          if (Math.hypot(x - c.x, z - c.z) < c.r + MOB_NAV_CLEAR) { hit = 1; break; }
-        }
+        let hit = pointBlocked(x, z, MOB_NAV_CLEAR) ? 1 : 0;
         blocked[iz * cols + ix] = hit;
       }
     }
@@ -2567,28 +2566,13 @@ window.__boot = function () {
     return null;
   }
   function mobPointFree(m, x, z) {
-    const r = mobRadius(m);
-    const cs = ZONE.colliders;
-    for (let i = 0; i < cs.length; i++) {
-      const c = cs[i];
-      if (Math.hypot(x - c.x, z - c.z) < c.r + r) return false;
-    }
-    return true;
+    return !pointBlocked(x, z, mobRadius(m));
   }
   function mobLineClear(ax, az, bx, bz, r) {
     const dx = bx - ax, dz = bz - az;
     const len = Math.hypot(dx, dz);
     if (len < 0.05) return true;
-    const steps = Math.max(2, Math.ceil(len / 0.35));
-    const cs = ZONE.colliders;
-    for (let s = 1; s < steps; s++) {
-      const t = s / steps, x = ax + dx * t, z = az + dz * t;
-      for (let i = 0; i < cs.length; i++) {
-        const c = cs[i];
-        if (Math.hypot(x - c.x, z - c.z) < c.r + r) return false;
-      }
-    }
-    return true;
+    return !lineBlocked(ax, az, bx, bz, r);
   }
 
   function mobHeapPush(h, node) {
@@ -2854,32 +2838,10 @@ window.__boot = function () {
 
   function mobResolve(m) {
     clampToBound(m.pos); // v70.82 怪物同矩形，不進整圖外虛空
-    const r = mobRadius(m);
-    const px0 = m.lastX === undefined ? m.pos.x : m.lastX;
-    const pz0 = m.lastZ === undefined ? m.pos.z : m.lastZ;
-    for (let pass = 0; pass < 3; pass++) {
-      let hit = false;
-      for (let i = 0; i < ZONE.colliders.length; i++) {
-        const c = ZONE.colliders[i];
-        const dx = m.pos.x - c.x, dz = m.pos.z - c.z;
-        const dd = Math.hypot(dx, dz), rr = c.r + r;
-        if (dd >= rr) continue;
-        let nx = dx, nz = dz, nd = dd;
-        if (nd < 0.0001) { nx = 1; nz = 0; nd = 1; }
-        const pdx = px0 - c.x, pdz = pz0 - c.z, pd = Math.hypot(pdx, pdz);
-        if (pd > 0.0001 && pdx * dx + pdz * dz < 0) { nx = pdx; nz = pdz; nd = pd; }
-        if (nd > 0.0001) {
-          m.pos.x = c.x + (nx / nd) * rr;
-          m.pos.z = c.z + (nz / nd) * rr;
-          hit = true;
-        }
-      }
-      if (!hit) break;
-    }
+    resolveColliders(m.pos, mobRadius(m), null, m.lastX, m.lastZ); // v70.86 三型 footprint
     m.pos.y = terrainY(m.pos.x, m.pos.z);
     m.lastX = m.pos.x; m.lastZ = m.pos.z;
   }
-
   window.__MOBNAV__ = {
     info: () => ({
       zone: ZONE.id, sig: MOBNAV.sig, cell: MOBNAV.cell,
@@ -3300,13 +3262,17 @@ window.__boot = function () {
         if (player.dead) return;
         player.pos.set(sp.x, terrainY(sp.x, sp.z), sp.z);
         clampToBound(player.pos); // v70.82 重生落點在界內
+        resolveColliders(player.pos, 0.5, null, player.pos.x, player.pos.z + 1); // v70.86
         player.invuln = 2;
       }, 700);
     } else if (sp && typeof sp.x === 'number') {
       p.pos.set(sp.x, terrainY(sp.x, sp.z), sp.z);
       clampToBound(p.pos);
+      resolveColliders(p.pos, 0.5, null, p.pos.x, p.pos.z + 1); // v70.86
     } else {
       p.pos.set(0, terrainY(0, 2), 2);
+      clampToBound(p.pos);
+      resolveColliders(p.pos, 0.5, null, 0, 12); // v70.86 預設點在中央噴泉內時推到南緣
     }
     if (window.__DEATH__ && window.__DEATH__.onRespawn) { try { window.__DEATH__.onRespawn(); } catch (e) {} }
   }
@@ -4188,7 +4154,7 @@ window.__boot = function () {
       player.lootTarget = l;
       player.target = null;
       player.goal = null; player.blockT = 0; player.detourN = 0;
-      player.moveTarget = new THREE.Vector3(l.pos.x, 0, l.pos.z);
+      player.moveTarget = projectTarget(new THREE.Vector3(l.pos.x, 0, l.pos.z), 0.5, player.pos.x, player.pos.z);
       return;
     }
     const gp = groundPointFromEvent(ev);
@@ -4202,7 +4168,7 @@ window.__boot = function () {
       player.target = null;
       player.lootTarget = null;
       player.goal = null; player.blockT = 0; player.detourN = 0;
-      const ct = clampToBound(new THREE.Vector3(gp.x, 0, gp.z)); // v70.82 點地目標先夾回可走區
+      const ct = projectTarget(new THREE.Vector3(gp.x, 0, gp.z), 0.5, player.pos.x, player.pos.z); // v70.86 點屋頂/水面投影到外緣
       player.moveTarget = ct;
       clickRipple(ct.x, ct.z);
     }
@@ -5412,6 +5378,114 @@ window.__boot = function () {
     return pos;
   }
 
+  /* v70.86 統一碰撞核心：圓 {x,z,r}／矩形 {rect:1,x0,x1,z0,z1}／
+     橢圓 {ellipse:1,x,z,rx,rz} 三型 footprint，pad=玩家半徑。
+     舊版只有圓且玩家單趟推出：重疊圓互相推入、矩形建築（攤位/
+     房屋/水域）只能用小圓近似、fix754 脫困瞬移完全不查碰撞，
+     是「footprint 加了仍站上屋頂/噴泉」的根因鏈。本核心供玩家
+     移動（點地/WASD/搖桿/moveTo 同路徑）、怪物、脫困、出生共用。 */
+  function colliderHit(c, x, z, pad, fromX, fromZ) {
+    pad = pad || 0;
+    if (c.rect) {
+      const x0 = c.x0 - pad, x1 = c.x1 + pad, z0 = c.z0 - pad, z1 = c.z1 + pad;
+      if (x <= x0 || x >= x1 || z <= z0 || z >= z1) return null;
+      const dl = x - x0, dr = x1 - x, dn = z - z0, ds = z1 - z;
+      /* 推出邊選擇：最小穿透為主；有來向（玩家位置）時偏向朝玩家
+         那一邊，點攤位中心投影到玩家面前而非攤位後方 */
+      let fx = 0, fz = 0;
+      if (fromX !== undefined) {
+        fx = fromX - x; fz = fromZ - z;
+        const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+      }
+      const cand = [
+        { d: dl - 0.6 * Math.max(0, -fx), nx: -1, nz: 0, tx: x0, tz: z },
+        { d: dr - 0.6 * Math.max(0, fx), nx: 1, nz: 0, tx: x1, tz: z },
+        { d: dn - 0.6 * Math.max(0, -fz), nx: 0, nz: -1, tx: x, tz: z0 },
+        { d: ds - 0.6 * Math.max(0, fz), nx: 0, nz: 1, tx: x, tz: z1 }
+      ].sort((a, b) => a.d - b.d)[0];
+      return { c, nx: cand.nx, nz: cand.nz, tx: cand.tx, tz: cand.tz };
+    }
+    if (c.ellipse) {
+      const rx = c.rx + pad, rz = c.rz + pad;
+      const dx = x - c.x, dz = z - c.z;
+      const q = (dx * dx) / (rx * rx) + (dz * dz) / (rz * rz);
+      if (q >= 1) return null;
+      if (q < 1e-6) {
+        let ux = (fromX === undefined ? 1 : x - fromX), uz = (fromZ === undefined ? 0 : z - fromZ);
+        const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+        const t = 1 / Math.sqrt((ux * ux) / (rx * rx) + (uz * uz) / (rz * rz));
+        return { c, nx: ux, nz: uz, tx: c.x + ux * t, tz: c.z + uz * t };
+      }
+      /* 沿梯度法向推出（徑向縮放會讓頂著噴泉的玩家沿池緣漂移） */
+      let gx = dx / (rx * rx), gz = dz / (rz * rz);
+      const gl = Math.hypot(gx, gz) || 1; gx /= gl; gz /= gl;
+      /* 沿法向解二次方程 q(pos+t*n)=1，精確落到橢圓邊 */
+      const qa = (gx * gx) / (rx * rx) + (gz * gz) / (rz * rz);
+      const qb = 2 * (dx * gx / (rx * rx) + dz * gz / (rz * rz));
+      const dist = (-qb + Math.sqrt(qb * qb - 4 * qa * (q - 1))) / (2 * qa);
+      return { c, nx: gx, nz: gz, tx: x + gx * dist, tz: z + gz * dist };
+    }
+    const rr = (c.r || 0) + pad;
+    const dx = x - c.x, dz = z - c.z;
+    const dd = Math.hypot(dx, dz);
+    if (dd >= rr) return null;
+    let ux, uz;
+    if (dd > 0.0001) { ux = dx / dd; uz = dz / dd; }
+    else if (fromX !== undefined && Math.hypot(x - fromX, z - fromZ) > 0.0001) {
+      const fl = Math.hypot(x - fromX, z - fromZ);
+      ux = (x - fromX) / fl; uz = (z - fromZ) / fl;
+    } else { ux = 1; uz = 0; }
+    return { c, nx: ux, nz: uz, tx: c.x + ux * rr, tz: c.z + uz * rr };
+  }
+  function pointBlocked(x, z, pad) {
+    const cs = ZONE.colliders || [];
+    for (let i = 0; i < cs.length; i++) if (colliderHit(cs[i], x, z, pad)) return cs[i];
+    return null;
+  }
+  function lineBlocked(ax, az, bx, bz, pad) {
+    const len = Math.hypot(bx - ax, bz - az);
+    const steps = Math.max(2, Math.ceil(len / 0.35));
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      if (pointBlocked(ax + (bx - ax) * t, az + (bz - az) * t, pad)) return true;
+    }
+    return false;
+  }
+  /* 多趟推出（重疊 footprint 不互相推入）；vel 傳入時抵消撞牆法向速度留切線滑動 */
+  function resolveColliders(pos, pad, vel, prevX, prevZ) {
+    let hit = null;
+    const cs = ZONE.colliders || [];
+    for (let pass = 0; pass < 4; pass++) {
+      let any = false;
+      for (let i = 0; i < cs.length; i++) {
+        const h = colliderHit(cs[i], pos.x, pos.z, pad, prevX, prevZ);
+        if (!h) continue;
+        hit = h.c; any = true;
+        pos.x = h.tx + h.nx * 0.002; pos.z = h.tz + h.nz * 0.002; // 邊界微距防浮點誤判仍在內
+        if (vel) {
+          const kx = vel.vx !== undefined ? 'vx' : 'x', kz = vel.vz !== undefined ? 'vz' : 'z';
+          const vn = vel[kx] * h.nx + vel[kz] * h.nz;
+          if (vn < 0) { vel[kx] -= h.nx * vn; vel[kz] -= h.nz * vn; }
+        }
+      }
+      if (!any) break;
+    }
+    return hit;
+  }
+  /* 點到建築/水面內：目的地投影到 footprint 外緣，玩家走到攤位前停下，
+     不再頂牆卡住觸發脫困瞬移穿牆 */
+  function projectTarget(pos, pad, fromX, fromZ) {
+    clampToBound(pos);
+    resolveColliders(pos, pad === undefined ? 0.5 : pad, null, fromX, fromZ);
+    clampToBound(pos);
+    return pos;
+  }
+  function colliderBoundR(c) {
+    if (c.rect) return Math.hypot(c.x1 - c.x0, c.z1 - c.z0) / 2;
+    if (c.ellipse) return Math.max(c.rx, c.rz);
+    return c.r || 0;
+  }
+
   function rawTerrain(x, z, t) {
     return Math.sin(x * t.k1 + t.seed) * Math.cos(z * t.k1 - t.seed) * t.a1 +
       Math.sin((x * 0.7 + z) * t.k2 + t.seed * 2) * t.a2;
@@ -5838,6 +5912,7 @@ window.__boot = function () {
     if (id === 'prt_fild08') player.pos.set(0, terrainY(0, 8), 8);
     if (M.spawnAt) player.pos.set(M.spawnAt[0], terrainY(M.spawnAt[0], M.spawnAt[1]), M.spawnAt[1]);
     clampToBound(player.pos, M); // v70.82 出生/傳送落點一律在界內（南門 portal 落點 z30→19.8）
+    resolveColliders(player.pos, 0.5, null, player.pos.x, player.pos.z + 1); // v70.86 落點不進 footprint
     player.shadow.position.set(player.pos.x, player.pos.y + 0.02, player.pos.z);
     G.camTarget.copy(player.pos);
     G.camLook.set(0, 0, 0);
@@ -19489,51 +19564,95 @@ function makeFrame(dir, role, i, n) {
           const hh = rand(6.2, 7.6);
           zoneSprite(tSakura(), hh * 0.74, hh, x, terrainY(x, z), z);
           zoneShadow(hh * 0.44, x, terrainY(x, z), z, 0.34);
-          addCollider(x, z, 1.1);
+          addCollider(x, z, 1.3); // v70.86 櫻樹幹 footprint
         }
-        // 日式木橋
-        const stream = new THREE.Mesh(
-          new THREE.PlaneGeometry(8, 46),
-          new THREE.MeshBasicMaterial({ color: 0x4f97b8, transparent: true, opacity: 0.78, depthWrite: false })
-        );
-        stream.rotation.x = -Math.PI / 2;
-        stream.position.set(0, 0.045, -2);
+        // v70.86 天津町水面：舊版 8x46 半透明藍色平面硬邊矩形拼貼
+        // 退回。改 AI 生圖水岸整圖（assets/map/ama_stream.webp，
+        // 中央溪流＋石岸＋草岸＋櫻花瓣，母檔另存），四邊 alpha 羽化
+        // 融入櫻花地面；平面分段貼地形高度，不浮貼/不被地形切。
+        const streamTex = new THREE.TextureLoader().load('assets/map/ama_stream.webp?v=786');
+        if (THREE.SRGBColorSpace) streamTex.colorSpace = THREE.SRGBColorSpace;
+        streamTex.anisotropy = 8;
+        const streamGeo = new THREE.PlaneGeometry(15, 54, 6, 54);
+        streamGeo.rotateX(-Math.PI / 2);
+        {
+          const pp = streamGeo.attributes.position;
+          for (let i = 0; i < pp.count; i++) {
+            pp.setY(i, terrainY(pp.getX(i), pp.getZ(i) - 2) + 0.06);
+          }
+          streamGeo.computeVertexNormals();
+        }
+        const stream = new THREE.Mesh(streamGeo,
+          new THREE.MeshBasicMaterial({ map: streamTex, transparent: true, depthWrite: false }));
+        stream.position.set(0, 0, -2);
+        stream.renderOrder = 1;
         ZONE.group.add(stream);
-        const bridge = new THREE.Mesh(
-          new THREE.PlaneGeometry(4.6, 24),
-          new THREE.MeshBasicMaterial({ map: wTex('wood2', () => {
-            const c = wCanvas(64, 256); const g = c.getContext('2d');
-            g.fillStyle = '#8a5d34'; g.fillRect(0, 0, 64, 256);
-            for (let i = 0; i < 22; i++) {
-              g.fillStyle = i % 2 ? '#9a6b3f' : '#a97647';
-              g.fillRect(0, i * 12, 64, 10);
-              g.strokeStyle = 'rgba(80,50,28,.45)'; g.lineWidth = 1;
-              g.beginPath(); g.moveTo(0, i * 12 + 11); g.lineTo(64, i * 12 + 11); g.stroke();
-            }
-            return tex(c);
-          }), transparent: true, depthWrite: false })
-        );
-        bridge.rotation.x = -Math.PI / 2;
-        bridge.position.set(0, 0.06, -2);
-        ZONE.group.add(bridge);
-        // 橋欄杆
-        const railMat = new THREE.MeshBasicMaterial({ color: 0x7a5230, transparent: true, opacity: 0.95 });
-        [-2.3, 2.3].forEach((rx) => {
-          const rail = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 24), railMat);
-          rail.rotation.x = -Math.PI / 2;
-          rail.position.set(rx, 0.09, -2);
-          ZONE.group.add(rail);
-          const rail2 = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 24), new THREE.MeshBasicMaterial({ color: 0xa87848 }));
-          rail2.position.set(rx, 0.95, -2);
-          ZONE.group.add(rail2);
+        // 中央木棧道（沿溪）＋兩座橫跨小橋（出生 z=6、鳥居 z=-15），
+        // 橋面分段貼地形；水域碰撞避開橋面，玩家只能由橋跨溪。
+        const woodTex = wTex('wood2', () => {
+          const c = wCanvas(64, 256); const g = c.getContext('2d');
+          g.fillStyle = '#8a5d34'; g.fillRect(0, 0, 64, 256);
+          for (let i = 0; i < 22; i++) {
+            g.fillStyle = i % 2 ? '#9a6b3f' : '#a97647';
+            g.fillRect(0, i * 12, 64, 10);
+            g.strokeStyle = 'rgba(80,50,28,.45)'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(0, i * 12 + 11); g.lineTo(64, i * 12 + 11); g.stroke();
+          }
+          return tex(c);
         });
-        for (let i = 0; i < 5; i++) {
+        function deck(w, d, cx, cz) {
+          const geo = new THREE.PlaneGeometry(w, d, Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(d / 2)));
+          geo.rotateX(-Math.PI / 2);
+          const pp = geo.attributes.position;
+          for (let i = 0; i < pp.count; i++) {
+            pp.setY(i, terrainY(cx + pp.getX(i), cz + pp.getZ(i)) + 0.14);
+          }
+          geo.computeVertexNormals();
+          const m = new THREE.Mesh(geo,
+            new THREE.MeshBasicMaterial({ map: woodTex, transparent: true, depthWrite: false }));
+          m.position.set(cx, 0, cz);
+          m.renderOrder = 2;
+          ZONE.group.add(m);
+          return m;
+        }
+        deck(4.6, 30, 0, -2);          // 沿溪棧道 z -17..13
+        deck(11, 3.2, 0, 6);           // 出生橫橋
+        deck(11, 3.2, 0, -15);         // 鳥居橫橋
+        // 棧道欄杆（橫橋缺口處斷開，視覺與碰撞一致）
+        const railMat = new THREE.MeshBasicMaterial({ color: 0x7a5230, transparent: true, opacity: 0.95 });
+        [[-17, -16.6], [-13.4, 4.4], [7.6, 13]].forEach(([z0, z1]) => {
+          [-2.3, 2.3].forEach((rx) => {
+            const len = z1 - z0, cz = (z0 + z1) / 2;
+            const rail = new THREE.Mesh(new THREE.PlaneGeometry(0.26, len), railMat);
+            rail.rotation.x = -Math.PI / 2;
+            rail.position.set(rx, terrainY(rx, cz) + 0.18, cz);
+            ZONE.group.add(rail);
+            const rail2 = new THREE.Mesh(new THREE.PlaneGeometry(0.18, len),
+              new THREE.MeshBasicMaterial({ color: 0xa87848 }));
+            rail2.position.set(rx, terrainY(rx, cz) + 0.95, cz);
+            ZONE.group.add(rail2);
+          });
+        });
+        for (let i = 0; i < 7; i++) {
+          const pz = -16 + i * 4.8;
+          if (Math.abs(pz - 6) < 2 || Math.abs(pz + 15) < 2) continue;
           [-2.3, 2.3].forEach((rx) => {
             const post = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.05), railMat);
-            post.position.set(rx, 0.5, -13 + i * 5.6);
+            post.position.set(rx, terrainY(rx, pz) + 0.5, pz);
             ZONE.group.add(post);
           });
         }
+        /* 水域 footprint（矩形）：棧道兩側溪水＋棧道南北兩端全寬溪水，
+           橫橋帶（z 4.4..7.6、-16.6..-13.4）留通道跨溪 */
+        const waterRect = (x0, x1, z0, z1) => ZONE.colliders.push({
+          rect: 1, x0, x1, z0, z1, x: (x0 + x1) / 2, z: (z0 + z1) / 2, amaWater: 1
+        });
+        [[-17, -16.6], [-13.4, 4.4], [7.6, 13]].forEach(([z0, z1]) => {
+          waterRect(-3.9, -2.3, z0, z1);
+          waterRect(2.3, 3.9, z0, z1);
+        });
+        waterRect(-3.9, 3.9, -29, -17);
+        waterRect(-3.9, 3.9, 13, 25);
         // 櫻花花瓣粒子
         const n = 260, geo = new THREE.BufferGeometry(), arr = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) {
@@ -22409,10 +22528,7 @@ function makeFrame(dir, role, i, n) {
     if (id === 'ama_fild01') {
       torii3D(0, -15);
       lantern3D(-4.6, 6); lantern3D(4.6, 6);
-      // 橋下柔和陰影
-      const sh = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 25),
-        new THREE.MeshBasicMaterial({ color: 0x1b3a2a, transparent: true, opacity: 0.28, depthWrite: false }));
-      sh.rotation.x = -Math.PI / 2; sh.position.set(0, 0.075, -2); ZONE.group.add(sh);
+      // v70.86 橋下硬邊陰影矩形移除，水岸整圖自帶岸影
     }
     if (id === 'pay_fild08') {
       lantern3D(-6, -8); lantern3D(6, -8);
@@ -25591,10 +25707,11 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     dropLoot: (typeof dropLoot !== 'undefined' ? dropLoot : null),
     allySprite,
     boundRect, clampToBound, wholeRect, // v70.82/v70.84 複檢用
+    pointBlocked, lineBlocked, resolveColliders, projectTarget, colliderHit, // v70.86 統一碰撞
     moveTo: (x, z) => {
       if (!player || player.dead) return false;
       player.target = null; player.cast = null;
-      player.goal = clampToBound(new THREE.Vector3(x, 0, z));
+      player.goal = projectTarget(new THREE.Vector3(x, 0, z), 0.5, player.pos.x, player.pos.z); // v70.86 目標在建築內投影外緣
       player.moveTarget = player.goal.clone();
       player.blockT = 0; player.detourN = 0;
       return true;

@@ -103,13 +103,28 @@
     if (!stuckSince) { stuckSince = now; return; }
     if (now - stuckSince < 450) return;
     stuckSince = now;
-    var BD = 52;
-    try { BD = (R.WORLD_MAPS && R.WORLD_MAPS[R.ZONE.id] && R.WORLD_MAPS[R.ZONE.id].bound) || 52; } catch (e) {}
-    var nx = Math.max(-BD, Math.min(BD, p.pos.x + intent[0] * 1.7));
-    var nz = Math.max(-BD, Math.min(BD, p.pos.z + intent[1] * 1.7));
-    if (R.ZONE.id === 'prontera' && Math.hypot(nx, nz) < 6.9) {
-      var a = Math.atan2(nz, nx) || 0;
-      nx = Math.cos(a) * 6.9; nz = Math.sin(a) * 6.9;
+    /* v70.86 脫困穿牆根因修復：舊版卡住 0.45s 就沿意圖方向瞬移
+       1.7，只查中央噴泉圈與舊 ±bound，完全不查 colliders——
+       玩家頂著攤位/房屋/拱門柱/水域推，脫困就把人瞬移進
+       footprint 內站上屋頂，footprint 加再大也擋不住。改：候選
+       落點與路徑都必須不被 footprint 擋（統一碰撞核心），先試
+       意圖方向、再試左右側移脫困；全被擋就停下清目的地，
+       絕不瞬移穿牆。邊界改 boundRect 矩形夾制。 */
+    var dirs = [intent, [-intent[1], intent[0]], [intent[1], -intent[0]]];
+    var placed = false, nx = p.pos.x, nz = p.pos.z;
+    for (var di = 0; di < dirs.length && !placed; di++) {
+      var cand = { x: p.pos.x + dirs[di][0] * 1.7, z: p.pos.z + dirs[di][1] * 1.7 };
+      if (R.clampToBound) R.clampToBound(cand);
+      if (R.pointBlocked && R.pointBlocked(cand.x, cand.z, 0.5)) continue;
+      if (R.lineBlocked && R.lineBlocked(p.pos.x, p.pos.z, cand.x, cand.z, 0.5)) continue;
+      nx = cand.x; nz = cand.z; placed = true;
+    }
+    if (!placed) {
+      // 前方是建築/水域且側移也無路：停下，不穿牆
+      p.moveTarget = null; p.goal = null;
+      p.vx = 0; p.vz = 0;
+      lastPos = [p.pos.x, p.pos.z];
+      return;
     }
     p.pos.x = nx; p.pos.z = nz;
     p.pos.y = R.terrainY ? R.terrainY(nx, nz) : p.pos.y;
@@ -430,11 +445,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.85') badge.textContent = 'v70.85';
+      if (badge.textContent !== 'v70.86') badge.textContent = 'v70.86';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.85') loginEm.textContent = 'v70.85';
+    if (loginEm && loginEm.textContent !== 'v70.86') loginEm.textContent = 'v70.86';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -491,11 +506,15 @@
     if (!R || !R.ZONE || R.ZONE.id !== 'prontera' || !R.ZONE.group) return;
     R.ZONE.group.traverse(function (o) {
       if (!o.isSprite || (o.renderOrder !== 36 && o.userData.__z85 !== 'folk')) return; // v70.85 z排序標籤
-      var d = Math.hypot(o.position.x, o.position.z);
-      if (d < 7.6) { // v70.85 整圖放大噴泉半徑≈6.9，居民推到池外石板路
-        var a = d > 0.01 ? Math.atan2(o.position.z, o.position.x) : 0.8;
-        o.position.x = Math.cos(a) * 7.6;
-        o.position.z = Math.sin(a) * 7.6;
+      // v70.86 噴泉橢圓 footprint (0.2,1.0,rx7.6,rz5.6)：居民推到池外
+      var ex = (o.position.x - 0.2) / 8.1, ez = (o.position.z - 1.0) / 6.1;
+      var q = ex * ex + ez * ez;
+      if (q < 1) {
+        var sc = q > 0.0001 ? 1 / Math.sqrt(q) : 0;
+        if (sc) {
+          o.position.x = 0.2 + (o.position.x - 0.2) * sc;
+          o.position.z = 1.0 + (o.position.z - 1.0) * sc;
+        } else { o.position.x = 8.3; o.position.z = 1.0; }
       }
       o.position.y = R.terrainY ? R.terrainY(o.position.x, o.position.z) : o.position.y;
       if (o.center && (o.center.x !== 0.5 || o.center.y !== 0)) o.center.set(0.5, 0);

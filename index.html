@@ -30,7 +30,7 @@
   function go() {
     if (!window.fetch) return;
     // v63.0：priority:'low' —— 讓主程式的 three/app 先吃滿頻寬，精靈表只蹭剩下來的。
-    fetch('assets/char/' + KEY + '_sheet.webp?v=' + (KEY === 'novice' ? '755' : '741'), { mode: 'cors', credentials: 'omit', priority: 'low' })
+    fetch('assets/char/' + KEY + '_sheet.webp?v=' + (KEY === 'novice' ? '756' : '741'), { mode: 'cors', credentials: 'omit', priority: 'low' })
       .then(function (r) { if (!r.ok) throw 0; return r.blob(); })
       .then(function (b) {
         window.__SHEETPRE__ = window.__SHEETPRE__ || {};
@@ -118,11 +118,11 @@
 <div id="app"></div>
 
 <div id="charsel" style="display:none"></div>
-<div id="ver">v70.55 · 威望商店・副本難度・世界王・寵物・收集冊</div>
-<!-- v70.55 核對用版號：右上20px半透明底黃字不擋場景，visfix.js 會再守一次防舊 index 快取 -->
-<div id="verBig" style="position:fixed;top:8px;right:8px;z-index:2147483000;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 10px;font:900 20px/1.25 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)">v70.55</div>
-<link rel="preload" href="assets/map/south_full.webp?v=755" as="image">
-<link rel="preload" href="assets/map/prontera_center_full.webp?v=755" as="image">
+<div id="ver">v70.56 · 威望商店・副本難度・世界王・寵物・收集冊</div>
+<!-- v70.56 核對用版號：小地圖(#mini top14高168)+地點字+音樂鈕(top196高40)下方 top:244 right:14，15px 不壓小地圖/地點字，visfix.js 會再守一次防舊 index 快取 -->
+<div id="verBig" style="position:fixed;top:244px;right:14px;z-index:2147483000;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)">v70.56</div>
+<link rel="preload" href="assets/map/south_full.webp?v=756" as="image">
+<link rel="preload" href="assets/map/prontera_center_full.webp?v=756" as="image">
 <div id="hud">
   <div class="panel">
     <h1><i></i>操作說明 · RO 2.5D 原型</h1>
@@ -154,7 +154,7 @@
 <div id="loading">載入 Three.js 場景中…</div>
 
 <div id="charSheets" aria-hidden="true" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none">
-<img id="noviceSheetAsset" data-src="assets/char/novice_sheet.webp?v=755" alt="" decoding="async" crossorigin="anonymous">
+<img id="noviceSheetAsset" data-src="assets/char/novice_sheet.webp?v=756" alt="" decoding="async" crossorigin="anonymous">
 <img id="swordSheetAsset" data-src="assets/char/sword_sheet.webp?v=726" alt="" decoding="async" crossorigin="anonymous">
 <img id="knightSheetAsset" data-src="assets/char/knight_sheet.webp?v=729" alt="" decoding="async" crossorigin="anonymous">
 <img id="lordknightSheetAsset" data-src="assets/char/lordknight_sheet.webp?v=729" alt="" decoding="async" crossorigin="anonymous">
@@ -219,21 +219,21 @@ window.__RETRY__=function(u,n){
 <script id="scMeta3" src="js/deathpen.js?v=641"></script>
 <script id="scMeta4" src="js/metaui.js?v=738"></script>
 <script id="scWorld" src="js/worldplus.min.js?v=630" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/worldplus.min.js?v=630')"></script>
-<script src="js/mapart.js?v=755"></script>
+<script src="js/mapart.js?v=756"></script>
 <script src="js/mobart.js?v=722"></script>
 <script src="js/propart.js?v=684"></script>
-<script src="js/preload.js?v=755"></script>
+<script src="js/preload.js?v=756"></script>
 <script src="js/lobbyart.js?v=690"></script>
-<script src="js/southart.js?v=755"></script>
-<script src="js/visfix.js?v=755"></script>
-<script src="js/weaponfix.js?v=755"></script>
-<script src="js/npcart.js?v=755"></script><script src="js/townrebuild.js?v=755"></script>
-<script src="js/jobscale.js?v=755"></script>
+<script src="js/southart.js?v=756"></script>
+<script src="js/visfix.js?v=756"></script>
+<script src="js/weaponfix.js?v=756"></script>
+<script src="js/npcart.js?v=756"></script><script src="js/townrebuild.js?v=756"></script>
+<script src="js/jobscale.js?v=756"></script>
 <script src="js/fixpack.js?v=711"></script>
 <script src="js/saveio.js?v=738"></script>
 <script src="js/cloudsave.js?v=737"></script>
-<script src="js/mobname.js?v=755"></script>
-<script src="js/fix754.js?v=755"></script>
+<script src="js/mobname.js?v=756"></script>
+<script src="js/fix754.js?v=756"></script>
 <script src="js/equipplus.js?v=739"></script>
 <script>
 /* v65：後期內容模組（威望商店・副本難度・世界王・寵物・收集冊）

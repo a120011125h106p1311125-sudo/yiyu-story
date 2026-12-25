@@ -24,7 +24,7 @@
 (function () {
   'use strict';
   if (window.__VISFIX__) return;
-  var V = '?v=755';
+  var V = '?v=756';
   var cache = {};
   var RATE = { idle: 0.20, walk: 0.12, attack: 0.11, hurt: 0.10, death: 0.35 };
 
@@ -178,7 +178,11 @@
       var key = artKeyOf(m);
       if (key && !preloadedKeys[key]) { preloadedKeys[key] = 1; preloadMonster(m); }
       var sp = m.sprite;
-      var cy755 = key === 'poring' ? -0.13 : 0; // v70.55 波利幀內容底距圖底13%(實測bbox)，錨點下移貼地不浮空
+      // v70.56 錨點符號更正：THREE Sprite center.y 負值是把圖抬高
+      // (app flyOf 用 center -fy 浮空)，舊 -0.13 使內容底浮在地面上
+      // (0.137+0.13)*格高；內容底距圖底13.7%(實測bbox)須 center=+0.13
+      // 才貼地。名牌公式 (topFrac-anchor) 隨 anchor 自動跟上。
+      var cy755 = key === 'poring' ? 0.13 : 0;
       // v70.53 實際位移偵測（wander=idle 位移），供 stateOf 切 walk
       if (m.pos) {
         var mvx = m.pos.x - (m.__visPX === undefined ? m.pos.x : m.__visPX);
@@ -299,6 +303,38 @@
     return fixed;
   }
 
+  // 寵物名牌螢幕空間定位：底=內容頂上方6px、水平置中內容中心
+  // (poring 內容 bbox 中心佔格0.539，舊版對 sprite 中心偏左0.039格)。
+  // bundle 內舊 pet tick 每 rAF 用世界Y+1.35 覆寫 left/top 壓臉，
+  // 故另以 MutationObserver 在其寫入後、paint 前修正(見 ensureTagObserver)。
+  function positionPetTag(tag, pet, R) {
+    if (!tag || !pet || !R || !R.toScreen) return;
+    var bodyOk = pet.visible && pet.material && texUsable(pet.material.map) && Math.abs(pet.scale.y) > 0.5;
+    if (!window.__PET__ || !window.__PET__.on || window.__LOBBY_ON__ || window.__GPAUSE__ || !bodyOk) {
+      if (tag.style.display !== 'none') tag.style.display = 'none';
+      return;
+    }
+    var s = R.toScreen(pet.position.x, pet.position.y, pet.position.z);
+    var sx = R.toScreen(pet.position.x + 1, pet.position.y, pet.position.z);
+    var pxPerUnit = Math.abs(sx.x - s.x);
+    var petImg = pet.material && pet.material.map && pet.material.map.image;
+    var isArt = !!(petImg && petImg.src);
+    var topFrac = isArt ? 0.76 : 0.89;
+    var cxFrac = isArt ? 0.539 : 0.5;
+    var anchorY = pet.center ? pet.center.y : 0;
+    var tagX = s.x + (cxFrac - 0.5) * Math.abs(pet.scale.x) * pxPerUnit;
+    var tagY = s.y - (topFrac - anchorY) * Math.abs(pet.scale.y) * pxPerUnit - 6;
+    if (s.visible && pxPerUnit > 0 && tagX > -30 && tagX < window.innerWidth + 30 && tagY > 30) {
+      var L = tagX + 'px', T = tagY + 'px';
+      if (tag.style.display !== 'block') tag.style.display = 'block';
+      if (tag.style.left !== L) tag.style.left = L;
+      if (tag.style.top !== T) tag.style.top = T;
+      if (tag.style.transform !== 'translate(-50%, -100%)') tag.style.transform = 'translate(-50%,-100%)';
+    } else if (tag.style.display !== 'none') {
+      tag.style.display = 'none';
+    }
+  }
+
   function fixPet() {
     if (typeof THREE === 'undefined') return 0;
     var R = window.__RO3__;
@@ -320,7 +356,7 @@
       pet.material.depthWrite = false;
       if (pet.material.color) pet.material.color.setHex(0xffffff);
       pet.material.blending = THREE.NormalBlending;
-      if (pet.center) pet.center.set(0.5, -0.13); // v70.55 波利內容底距圖底13%，貼地不浮空
+      if (pet.center) pet.center.set(0.5, 0.13); // v70.56 同上符號更正：+0.13 內容底貼地
       // v70.12 pet tick 每幀寫回 1.05；攔截只放大 <=1.2 的原始值，
       // 已放大值不重複乘（舊版雙重放大/扁平閃爍）。
       // v70.13 寵物與野生波利同尺寸 2.35（原 1.85 明顯較小），
@@ -370,15 +406,7 @@
       if (!window.__PET__.on || window.__LOBBY_ON__ || window.__GPAUSE__ || !petBodyOk) {
         tag.style.display = 'none';
       } else {
-        var s = R.toScreen(pet.position.x, pet.position.y + 1.48, pet.position.z); // v70.55 寵物內容高1.22貼地，名牌在頭頂上方0.26不壓臉
-        if (s.visible && s.x > -30 && s.x < window.innerWidth + 30 && s.y > 30) {
-          tag.style.display = 'block';
-          tag.style.left = s.x + 'px';
-          tag.style.top = s.y + 'px';
-          tag.style.transform = 'translate(-50%,-100%)';
-        } else {
-          tag.style.display = 'none';
-        }
+        positionPetTag(tag, pet, R);
       }
     }
     return fixed;
@@ -475,13 +503,45 @@
     if (!R || !R.player || !R.toScreen || typeof THREE === 'undefined') return;
     var bars = document.querySelectorAll('.ubar:not(.mon)');
     if (!bars.length) return;
-    var p = R.player.pos;
-    // v70.14 數字版 toScreen；app 原 z+0.55 使血條低於腳下約17px分離，
-    // 改 z+0.12 貼腳下中心（x 與身體投影同中心，不偏左）。
-    var s = R.toScreen(p.x, p.y + 0.02, p.z + 0.12);
-    if (!isFinite(s.x) || !isFinite(s.y)) return;
-    if (bars[0]) bars[0].style.transform = 'translate(' + s.x + 'px,' + (s.y + 2) + 'px) translate(-50%,0)';
-    if (bars[1]) bars[1].style.transform = 'translate(' + s.x + 'px,' + (s.y + 10) + 'px) translate(-50%,0)';
+    // v70.56 玩家血條移頭頂上方（螢幕空間，同名牌公式）：舊版貼腳下
+    // (z+0.12、y+2/+10)，野怪圍到腳邊時血條正壓在怪身上；改 SP 底=
+    // 內容頂上方6px、HP 底再上方10px，置中玩家本體，不壓怪也不壓臉。
+    var sp = R.player.sprite;
+    var px = sp ? sp.position.x : R.player.pos.x;
+    var py = sp ? sp.position.y : R.player.pos.y;
+    var pz = sp ? sp.position.z : R.player.pos.z;
+    var s = R.toScreen(px, py, pz);
+    var sx = R.toScreen(px + 1, py, pz);
+    var pxPerUnit = Math.abs(sx.x - s.x);
+    if (!isFinite(s.x) || !isFinite(s.y) || !(pxPerUnit > 0)) return;
+    var scaleY = sp ? Math.abs(sp.scale.y) : 2.3;
+    var anchorY = (sp && sp.center) ? sp.center.y : 0;
+    var headTopY = s.y - (0.92 - anchorY) * scaleY * pxPerUnit;
+    var hpT = 'translate(' + s.x + 'px,' + (headTopY - 16) + 'px) translate(-50%,-100%)';
+    var spT = 'translate(' + s.x + 'px,' + (headTopY - 6) + 'px) translate(-50%,-100%)';
+    if (bars[0] && bars[0].style.transform !== hpT) bars[0].style.transform = hpT;
+    if (bars[1] && bars[1].style.transform !== spT) bars[1].style.transform = spT;
+  }
+  // bundle 舊 pet tick / app 每幀寫名牌與血條 style，rAF 順序輸它就被
+  // 覆寫回壓臉/腳下。只觀察這 3 個元素本身的 style（非 body subtree，
+  // 無 v70.53 的 mutation 放大問題），寫入後微任務修正、paint 前生效；
+  // 修正函式只在值不同時寫入，不會自我觸發迴圈。
+  var __tagObs = null;
+  function ensureTagObserver() {
+    if (__tagObs || typeof MutationObserver === 'undefined') return;
+    var tag = document.getElementById('petTag');
+    var bars = document.querySelectorAll('.ubar:not(.mon)');
+    if (!tag && !bars.length) return;
+    __tagObs = new MutationObserver(function () {
+      try {
+        var R = window.__RO3__;
+        var pet = window.__PET__ && window.__PET__.sprite && window.__PET__.sprite();
+        if (tag && pet && R) positionPetTag(tag, pet, R);
+        fixPlayerBars();
+      } catch (e) {}
+    });
+    if (tag) __tagObs.observe(tag, { attributes: true, attributeFilter: ['style'] });
+    bars.forEach(function (b) { __tagObs.observe(b, { attributes: true, attributeFilter: ['style'] }); });
   }
   // v70.51 怪物血條：app 每幀用 y=0.05（忽略地形高）覆寫 transform，
   // 90ms 修正必被蓋掉 = 血條與身體分離。改每幀只定位該顯示的血條
@@ -516,6 +576,7 @@
     // 最快0.10s，50ms足夠）、寵物100ms；舊版三者全每幀+observer疊加
     try { fixMonsterBars(); } catch (e) {}
     try { fixPlayerBars(); } catch (e) {}
+    try { ensureTagObserver(); } catch (e) {}
     var now = Date.now();
     if (now - __lastPet >= 100) { __lastPet = now; try { fixPet(); } catch (e) {} }
     if (now - __lastFix < 50) return;
@@ -524,15 +585,17 @@
   }
   requestAnimationFrame(loop);
   setTimeout(function(){ preloadZone('prt_fild08'); }, 1500);
-  // v70.55 核對用版號：右上20px半透明底黃字，一眼可辨不擋場景上方（index 快取舊版時也由新 JS 補上/改正）
+  // v70.56 核對用版號：小地圖(top14+168)+地點字+音樂鈕(top196+40)下方
+  // top:244 right:14、15px，完全不壓小地圖與「普隆德拉南門」字（舊 top:8
+  // right:8 20px 正壓小地圖上緣）；index 快取舊版時也由新 JS 補上/改正
   function ensureVersionBadge() {
     var el = document.getElementById('verBig');
     if (!el) {
       el = document.createElement('div'); el.id = 'verBig';
       document.body.appendChild(el);
     }
-    el.style.cssText = 'position:fixed;top:8px;right:8px;z-index:2147483000;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 10px;font:900 20px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.55') el.textContent = 'v70.55';
+    el.style.cssText = 'position:fixed;top:244px;right:14px;z-index:2147483000;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
+    if (el.textContent !== 'v70.56') el.textContent = 'v70.56';
     el.style.display = 'block';
     // v70.53 debug浮層擋版號修復：遊戲已進世界就清掉 bootDiag/bootWatch 殘留
     if (window.__RO3__) {
@@ -540,13 +603,13 @@
       var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
     }
     var v = document.getElementById('ver');
-    if (v && v.textContent.indexOf('v70.55') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.55');
+    if (v && v.textContent.indexOf('v70.56') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.56');
   }
   try { ensureVersionBadge(); } catch (e) {}
   setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);
 
   window.__VISFIX__ = {
-    version: '70.55', fixMonsters: fixMonsters, fixPet: fixPet, artKeyOf: artKeyOf,
+    version: '70.56', fixMonsters: fixMonsters, fixPet: fixPet, artKeyOf: artKeyOf,
     fixMonsterBars: fixMonsterBars, frameSrc: frameSrc, texUsable: texUsable, ensureVersionBadge: ensureVersionBadge, stateOf: stateOf, texReady: texReady, directTex: directTex, cleanStale: cleanStale, preloadZone: preloadZone
   };
 })();

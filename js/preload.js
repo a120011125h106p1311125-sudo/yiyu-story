@@ -72,5 +72,5 @@
   }
   setTimeout(idleNext, 20000); // v70.47 其他職業延遲20s，不搶南門怪物/地圖載入
 
-  window.__PRELOAD__ = { version: '70.55', currentJob: cur, done: done };
+  window.__PRELOAD__ = { version: '70.56', currentJob: cur, done: done };
 })();

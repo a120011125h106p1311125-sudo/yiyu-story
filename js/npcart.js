@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.__NPCART__) return;
-  var V = '?v=755';
+  var V = '?v=756';
   var cache = {};
 
   function tex(name) {
@@ -690,5 +690,5 @@
     // 舊版每 160ms 全場 traverse + visfix 每幀，雲端 CPU 被餓死貼圖不上傳
     try { animTick(); } catch (e) {}
   })();
-  window.__NPCART__ = { version: '70.55', swapAll: swapAll, applySheet: applySheet };
+  window.__NPCART__ = { version: '70.56', swapAll: swapAll, applySheet: applySheet };
 })();

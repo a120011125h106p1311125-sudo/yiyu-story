@@ -158,11 +158,24 @@
     const squash = 1 + Math.sin(bob * 2) * 0.035;
     pet.scale.set(1.05 * squash, 1.05 / squash, 1);
 
-    const s = R.toScreen(pp.x, pp.y + 1.35, pp.z);
-    if (tag && s.visible && s.x > -30 && s.x < innerWidth + 30 && s.y > 30) {
+    // v70.56 名牌螢幕空間定位（與 visfix positionPetTag 同公式）：
+    // 名牌底=位置投影y-(內容頂佔格0.76-錨點+0.13)*格高1.9*px/單位-6px，
+    // 水平置中內容中心（bbox cx=0.539，舊版對 sprite 中心偏左）。
+    // 錨點符號：center.y 負值抬高 sprite，+0.13 才使內容底貼地。
+    const s = R.toScreen(pp.x, pp.y, pp.z);
+    const sx = R.toScreen(pp.x + 1, pp.y, pp.z);
+    const pxPerUnit = Math.abs(sx.x - s.x);
+    const petImg = pet.material && pet.material.map && pet.material.map.image;
+    const isArt = !!(petImg && petImg.src);
+    const topFrac = isArt ? 0.76 : 0.89;
+    const cxFrac = isArt ? 0.539 : 0.5;
+    const anchorY = pet.center ? pet.center.y : 0;
+    const tagX = s.x + (cxFrac - 0.5) * Math.abs(pet.scale.x) * pxPerUnit;
+    const tagY = s.y - (topFrac - anchorY) * Math.abs(pet.scale.y) * pxPerUnit - 6;
+    if (tag && s.visible && pxPerUnit > 0 && tagX > -30 && tagX < innerWidth + 30 && tagY > 30) {
       tag.style.display = 'block';
-      tag.style.left = s.x + 'px';
-      tag.style.top = s.y + 'px';
+      tag.style.left = tagX + 'px';
+      tag.style.top = tagY + 'px';
     }
 
     // 自動撿取 2 格內掉落

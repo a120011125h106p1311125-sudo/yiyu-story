@@ -84,15 +84,47 @@
     lastCheck = now;
     // 點地移動中清鎖定（點到怪 sprite 被鎖定時，moveTarget 存在代表玩家想走）
     if (p.moveTarget && p.target) p.target = null;
-    // 怪物分離：不疊進玩家身體中心（被圍時留脫困縫隙，不改傷害/仇恨）
+    // v70.56 全分離：野怪彼此/與玩家/與寵物保持最小距離不重疊疊身。
+    // 半徑依體型 r=clamp(size*0.24,0.42,0.62)（波利0.56/毒蘑菇0.60，
+    // 兩怪最小中心距約1.13~1.20，小於攻擊距離1.5~1.6 不影響出手）；
+    // 玩家半徑0.45、寵物0.42。只推怪（玩家/寵物位置由各自邏輯管），
+    // 兩怪各推一半、單步上限0.35 防瞬移抖動；完全重疊時以序號角度
+    // 分開。被圍脫困（下方卡住偵測）保留，玩家仍可穿縫移動。
     if (R.G && R.G.monsters) {
-      R.G.monsters.forEach(function (m) {
-        if (!m || m.dead || !m.pos) return;
-        var dx = m.pos.x - p.pos.x, dz = m.pos.z - p.pos.z;
-        var d = Math.hypot(dx, dz);
-        if (d > 0.001 && d < 0.85) {
-          m.pos.x = p.pos.x + (dx / d) * 0.85;
-          m.pos.z = p.pos.z + (dz / d) * 0.85;
+      var mons = R.G.monsters.filter(function (m) {
+        return m && !m.dead && m.pos &&
+          Math.abs(m.pos.x - p.pos.x) < 26 && Math.abs(m.pos.z - p.pos.z) < 26;
+      });
+      var rad = function (m) { return Math.max(0.42, Math.min(0.62, (m.size || 2) * 0.24)); };
+      var petSp = window.__PET__ && window.__PET__.on &&
+        window.__PET__.sprite && window.__PET__.sprite();
+      mons.forEach(function (m, i) {
+        // 與玩家/寵物：推怪到最小距離外
+        [[p.pos.x, p.pos.z, 0.45],
+         petSp ? [petSp.position.x, petSp.position.z, 0.42] : null].forEach(function (c) {
+          if (!c) return;
+          var dx = m.pos.x - c[0], dz = m.pos.z - c[1];
+          var d = Math.hypot(dx, dz), minD = rad(m) + c[2];
+          if (d < minD) {
+            if (d < 0.001) { var a = i * 2.39996; dx = Math.cos(a); dz = Math.sin(a); d = 1; }
+            m.pos.x = c[0] + (dx / d) * minD;
+            m.pos.z = c[1] + (dz / d) * minD;
+          }
+        });
+        // 與其他野怪：各推一半
+        for (var j = i + 1; j < mons.length; j++) {
+          var n = mons[j];
+          var dx2 = n.pos.x - m.pos.x, dz2 = n.pos.z - m.pos.z;
+          var d2 = Math.hypot(dx2, dz2), minD2 = rad(m) + rad(n);
+          if (d2 >= minD2) continue;
+          if (d2 < 0.001) {
+            var a2 = (i * 7 + j) * 2.39996;
+            dx2 = Math.cos(a2); dz2 = Math.sin(a2); d2 = 1;
+          }
+          var push = Math.min((minD2 - d2) / 2, 0.35);
+          var ux = dx2 / d2, uz = dz2 / d2;
+          m.pos.x -= ux * push; m.pos.z -= uz * push;
+          n.pos.x += ux * push; n.pos.z += uz * push;
         }
       });
     }
@@ -176,5 +208,5 @@
   }, 100);
   setInterval(function () { try { folkTick(); } catch (e) {} }, 500);
 
-  window.__FIX754__ = { version: '70.55', freshSlot: freshSlot, moveTick: moveTick };
+  window.__FIX754__ = { version: '70.56', freshSlot: freshSlot, moveTick: moveTick };
 })();

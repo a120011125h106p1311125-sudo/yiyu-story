@@ -11,8 +11,8 @@
   if (window.__MAPART__) return;
 
   var FILES = {
-    town: 'assets/map/town.webp?v=755',
-    grass: 'assets/map/grass.webp?v=755',
+    town: 'assets/map/town.webp?v=756',
+    grass: 'assets/map/grass.webp?v=756',
     forest: 'assets/map/forest.webp?v=662',
     sand: 'assets/map/sand.webp?v=662',
     maple: 'assets/map/maple.webp?v=662',
@@ -86,5 +86,5 @@
   // v70.45 只預載城鎮地面；其他地圖地面用到再載，不與 NPC/怪物貼圖搶頻寬
   (function () { [FILES.town,FILES.grass].forEach(function(f){var i=new Image();i.src=f;}); })();
 
-  window.__MAPART__ = { files: FILES, cache: cache, version: '70.55' };
+  window.__MAPART__ = { files: FILES, cache: cache, version: '70.56' };
 })();

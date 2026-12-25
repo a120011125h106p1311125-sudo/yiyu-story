@@ -1192,11 +1192,21 @@
     const squash = 1 + Math.sin(bob * 2) * 0.035;
     pet.scale.set(1.05 * squash, 1.05 / squash, 1);
 
-    const s = R.toScreen(pp.x, pp.y + 1.35, pp.z);
-    if (tag && s.visible && s.x > -30 && s.x < innerWidth + 30 && s.y > 30) {
+    // v70.56 螢幕空間名牌（同 pet.js/visfix）：底=內容頂上方6px、置中內容中心
+    const s = R.toScreen(pp.x, pp.y, pp.z);
+    const sx = R.toScreen(pp.x + 1, pp.y, pp.z);
+    const pxPerUnit = Math.abs(sx.x - s.x);
+    const petImg = pet.material && pet.material.map && pet.material.map.image;
+    const isArt = !!(petImg && petImg.src);
+    const topFrac = isArt ? 0.76 : 0.89;
+    const cxFrac = isArt ? 0.539 : 0.5;
+    const anchorY = pet.center ? pet.center.y : 0;
+    const tagX = s.x + (cxFrac - 0.5) * Math.abs(pet.scale.x) * pxPerUnit;
+    const tagY = s.y - (topFrac - anchorY) * Math.abs(pet.scale.y) * pxPerUnit - 6;
+    if (tag && s.visible && pxPerUnit > 0 && tagX > -30 && tagX < innerWidth + 30 && tagY > 30) {
       tag.style.display = 'block';
-      tag.style.left = s.x + 'px';
-      tag.style.top = s.y + 'px';
+      tag.style.left = tagX + 'px';
+      tag.style.top = tagY + 'px';
     }
 
     // 自動撿取 2 格內掉落

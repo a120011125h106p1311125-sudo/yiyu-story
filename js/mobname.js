@@ -21,6 +21,13 @@
     '.mob-name.mvp{color:#ff7a8a;font-size:13px}';
   document.head.appendChild(css);
 
+  // 內容 bbox 實測（alpha>40，256格）：cx=內容中心佔格、top=內容頂距圖底佔格
+  var MOB_GEO = {
+    poring: { cx: 0.539, top: 0.76 },
+    mush: { cx: 0.542, top: 0.87 }
+  };
+  var MOB_GEO_DEFAULT = { cx: 0.52, top: 0.90 };
+
   function labelOf(m) {
     var d = m.def || {};
     var name = d.full || d.cn || d.name || m.type || '';
@@ -89,24 +96,37 @@
         return;
       }
       var bh = (m.sprite && Math.abs(m.sprite.scale.y)) || m.size || 2;
-      // v70.55 名牌綁本體實際內容頂上方，不壓臉也不浮空；波利幀內容
-      // 佔格高64%（實測bbox）且錨點已貼地，名牌用0.64基準，其餘0.86。
-      // 用 sprite 實際位置投影，本體漂移時名牌跟本體不跟舊座標
+      var bw = (m.sprite && Math.abs(m.sprite.scale.x)) || bh;
+      // v70.56 名牌螢幕空間定位（同寵物公式）：舊版世界Y+bh*frac+0.30
+      // 經鏡頭俯角38度投影只上移約0.79倍，波利名牌底落在內容頂下方
+      // 約0.7單位=身體內；且對 sprite 中心置中，內容中心偏右0.039格
+      // (poring/mush 實測 bbox cx=0.539) 看起來偏左。改：名牌底=
+      // 位置投影y-(內容頂佔格-錨點)*格高*實測px/單位-6px，水平=
+      // 位置投影x+(內容中心佔格-0.5)*格寬*px/單位，置中對齊本體。
       var bx = m.sprite ? m.sprite.position.x : m.pos.x;
       var by = m.sprite ? m.sprite.position.y : m.pos.y;
       var bz = m.sprite ? m.sprite.position.z : m.pos.z;
-      var topFrac = (m.mobKey === 'poring' || m.type === 'poring') ? 0.64 : 0.86;
-      var s = R.toScreen(bx, by + bh * topFrac + 0.30, bz);
-      if (!isFinite(s.x) || !isFinite(s.y) || s.visible === false ||
-          s.x < -60 || s.x > window.innerWidth + 60 || s.y < 10 || s.y > window.innerHeight + 40) {
+      var key2 = m.mobKey || m.type;
+      var geo = MOB_GEO[key2] || MOB_GEO_DEFAULT;
+      var anchorY = (m.sprite && m.sprite.center) ? m.sprite.center.y : 0;
+      var s = R.toScreen(bx, by, bz);
+      var sx = R.toScreen(bx + 1, by, bz);
+      var pxPerUnit = Math.abs(sx.x - s.x);
+      if (!isFinite(s.x) || !isFinite(s.y) || s.visible === false || !(pxPerUnit > 0)) {
+        if (el.style.display !== 'none') el.style.display = 'none';
+        return;
+      }
+      var tagX = s.x + (geo.cx - 0.5) * bw * pxPerUnit;
+      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 6;
+      if (tagX < -60 || tagX > window.innerWidth + 60 || tagY < 10 || tagY > window.innerHeight + 40) {
         if (el.style.display !== 'none') el.style.display = 'none';
         return;
       }
       if (el.style.display !== 'block') el.style.display = 'block';
       // v70.53 卡頓修復：投影位移<0.6px不寫transform，減少layout/合成
-      if (Math.abs((m.__tagX||0)-s.x)>0.6 || Math.abs((m.__tagY||0)-s.y)>0.6) {
-        m.__tagX=s.x; m.__tagY=s.y;
-        el.style.transform = 'translate(' + s.x + 'px,' + s.y + 'px) translate(-50%,-100%)';
+      if (Math.abs((m.__tagX||0)-tagX)>0.6 || Math.abs((m.__tagY||0)-tagY)>0.6) {
+        m.__tagX=tagX; m.__tagY=tagY;
+        el.style.transform = 'translate(' + tagX + 'px,' + tagY + 'px) translate(-50%,-100%)';
       }
     });
     // 清掉已移除怪物的名牌（換圖/重生換實體時不殘留）
@@ -120,5 +140,5 @@
     tick._prev = alive;
   }
   requestAnimationFrame(tick);
-  window.__MOBNAME__ = { version: '70.55' };
+  window.__MOBNAME__ = { version: '70.56' };
 })();

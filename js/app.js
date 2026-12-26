@@ -1376,7 +1376,7 @@ window.__boot = function () {
   const player = {
     pos: new THREE.Vector3(0, 0, 2),
     hp: 900, maxHp: 900, sp: 300, maxSp: 300,
-    atk: 46, aspd: 2.0, crit: 0.15, range: 2.15, speed: 6.3,
+    atk: 46, aspd: 2.0, crit: 0.15, range: 1.65, speed: 6.3,
     atkCd: 0, swing: 0, cast: null,
     vx: 0, vz: 0, dirLock: 0, animSpeed: 0,
     target: null, moveTarget: null, lootTarget: null, goal: null, blockT: 0, detourN: 0,
@@ -25173,11 +25173,11 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     const t = def.tier;
     if (line === 'archer') return { range: 7.4 + t * 0.4, aspd: 1.9 + t * 0.08, crit: 0.04 * t };
     if (line === 'mage') return { range: 6.4 + t * 0.3, aspd: 1.7 + t * 0.05, crit: 0.02 * t };
-    if (line === 'thief') return { range: 2.2, aspd: 2.4 + t * 0.16, crit: 0.06 * t };
-    if (line === 'sword') return { range: 2.4, aspd: 1.9 + t * 0.05, crit: 0.02 * t };
-    if (line === 'acolyte') return { range: 2.3, aspd: 2.2 + t * 0.08, crit: 0.03 * t };
+    if (line === 'thief') return { range: 1.7, aspd: 2.4 + t * 0.16, crit: 0.06 * t };
+    if (line === 'sword') return { range: 1.8, aspd: 1.9 + t * 0.05, crit: 0.02 * t };
+    if (line === 'acolyte') return { range: 1.75, aspd: 2.2 + t * 0.08, crit: 0.03 * t };
     if (line === 'priest') return { range: 6.2 + t * 0.3, aspd: 1.8 + t * 0.05, crit: 0.02 * t };
-    return { range: 2.15, aspd: 2.0, crit: 0 };
+    return { range: 1.65, aspd: 2.0, crit: 0 };
   }
 
   /* ---------------- 轉職 ---------------- */
@@ -25874,7 +25874,10 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       let m = player.target;
       if (!m || m.dead) m = nearestMonster(player.pos, 18);
       if (!m) { toast('附近沒有目標', 900); return false; }
-      doAttack(m); return true;
+      player.target = m; player.moveTarget = null; player.goal = null; // v70.114 鎖定走近再打,不隔空打
+      const d = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z);
+      if (d <= player.range + (m.size || 1) * 0.22 && player.atkCd <= 0) doAttack(m);
+      return true;
     },
     setQuality: (q) => {
       const dpr = q === 'low' ? Math.min(1.5, Math.max(1.5, window.devicePixelRatio || 1)) : q === 'mid' ? Math.min(1.85, Math.max(1.65, window.devicePixelRatio || 1)) : Math.min(2, window.devicePixelRatio || 1); // v70.96 低/中畫質 DPR 下限拉高，舊 0.75 整畫面放大糊

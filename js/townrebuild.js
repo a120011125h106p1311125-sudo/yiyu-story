@@ -106,8 +106,8 @@ function ensurePlane(R){
    var bt=new THREE.TextureLoader().load(file+V);
    bt.wrapS=bt.wrapT=THREE.ClampToEdgeWrapping;bt.repeat.set(1,0.52);bt.offset.set(0,0.48);bt.anisotropy=16;
    if(THREE.SRGBColorSpace)bt.colorSpace=THREE.SRGBColorSpace;
-   var back=new THREE.Mesh(new THREE.PlaneGeometry(72,26),new THREE.MeshBasicMaterial({map:bt}));
-   back.position.set(0,11,-39);back.name='southGateBack';back.userData.__newZone761='southGateBack';
+   var back=new THREE.Mesh(new THREE.PlaneGeometry(72,26),new THREE.MeshBasicMaterial({map:bt,side:THREE.DoubleSide,fog:false}));
+   back.position.set(0,11,-38);back.renderOrder=1;back.frustumCulled=false;back.name='southGateBack';back.userData.__newZone761='southGateBack';
    R.ZONE.group.add(back);
   }
   plane.visible=true;return;
@@ -120,6 +120,7 @@ function planeReady(R){
  if(!R||!R.ZONE||!R.ZONE.group)return false;
  if(R.ZONE.id==='prontera')return !!(window.__ROUTEA__&&window.__ROUTEA__.ready()); // v70.93 中央路線A貼圖就緒
  var file=FULL[R.ZONE.id];if(!file)return true;
+ if(R.ZONE.id==='prt_fild08'){var ok2=false;R.ZONE.group.traverse(function(o){if(o.userData&&o.userData.__southA===1)ok2=true;});return ok2;}
  var img=loadImg(file);
  if(!img.complete||!(img.naturalWidth>1))return false;
  var pt=planeTexCache[file];if(!pt)return false;

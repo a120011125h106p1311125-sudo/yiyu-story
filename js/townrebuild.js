@@ -17,7 +17,7 @@ var V='?v=812';
 var FULL={prt_fild08:'assets/map/south_full_sharp.webp'}; // v70.93 中央改路線A(routea.js),舊整圖停建真刪除
 var GEO={prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
-var PLANE_W=150;
+var PLANE_W=64; // v70.113 平面貼近整圖,外緣露下方草地不再整片土色
 var imgCache={}, planeTexCache={};
 
 function loadImg(file){
@@ -32,7 +32,7 @@ function planeTex(zone,file,w){
  var img=loadImg(file);
  if(!img.complete||!(img.naturalWidth>1))return null;
  try{
-  var S=4096,c=document.createElement('canvas') // v70.112 南門整圖佔畫布1638px,不再819px糊;c.width=S;c.height=S;
+  var S=2048,c=document.createElement('canvas') // v70.113 整圖佔畫布1920px;c.width=S;c.height=S;
   var g=c.getContext('2d');
   g.fillStyle=zone==='prontera'?'#9a958a':'#9a8a6a';g.fillRect(0,0,S,S);
   var iw=S*w/PLANE_W,ix=(S-iw)/2,iw0=img.naturalWidth,ih0=img.naturalHeight;
@@ -80,6 +80,14 @@ function ensurePlane(R){
   plane.renderOrder=3;plane.frustumCulled=false;
   plane.userData.__newZone761=file;
   R.ZONE.group.add(plane);
+ }
+ if(R.ZONE.id==='prt_fild08'&&!R.ZONE.group.getObjectByName('southGrass')){
+  var gt=new THREE.TextureLoader().load('assets/map/routea/grass_asym_seamless_sharp.webp'+V);
+  gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(26,26);gt.anisotropy=16;
+  if(THREE.SRGBColorSpace)gt.colorSpace=THREE.SRGBColorSpace;
+  var gm=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshBasicMaterial({map:gt,color:0xb9c9a0}));
+  gm.rotation.x=-Math.PI/2;gm.position.set(0,-0.04,geo[1]);gm.renderOrder=2;gm.frustumCulled=false;
+  gm.name='southGrass';gm.userData.__newZone761='southGrass';R.ZONE.group.add(gm);
  }
  var pt=planeTex(R.ZONE.id,file,geo[2]);
  if(pt&&plane.material.map!==pt){plane.material.map=pt;plane.material.color.setHex(0xffffff);plane.material.needsUpdate=true;}

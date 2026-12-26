@@ -40,7 +40,13 @@
         #joyBase{bottom:calc(28px + env(safe-area-inset-bottom))!important}
         #questTrack{top:calc(96px + env(safe-area-inset-top))!important;bottom:auto!important;height:auto!important;
           max-height:112px;overflow:hidden;max-width:58vw}
-        #petChip,#guildBtn{right:calc(84px + env(safe-area-inset-right))!important}
+        /* v70.113 手機UI整理:公會/波利移左上小籤,不擋畫面中間 */
+        #guildBtn{left:calc(10px + env(safe-area-inset-left))!important;right:auto!important;top:calc(104px + env(safe-area-inset-top))!important;bottom:auto!important;padding:3px 8px!important;font-size:11px!important;opacity:.92}
+        #petChip{left:calc(10px + env(safe-area-inset-left))!important;right:auto!important;top:calc(132px + env(safe-area-inset-top))!important;bottom:auto!important;padding:3px 8px!important;font-size:11px!important;opacity:.92}
+        #mvpRadar{top:calc(52px + env(safe-area-inset-top))!important;right:calc(8px + env(safe-area-inset-right))!important;width:148px!important;max-width:148px!important;opacity:.94}
+        #bountyChip{top:calc(10px + env(safe-area-inset-top))!important}
+        #chatDock{top:calc(210px + env(safe-area-inset-top))!important;opacity:.88}
+        #hotbar{top:calc(238px + env(safe-area-inset-top))!important}
         #jobChip,#jobBtn{display:none!important}
         /* v45.0：左下三顆（背包／角色／技能）原本互相疊在一起，改成等距往上排 */
         #statBtn{left:calc(12px + env(safe-area-inset-left))!important;

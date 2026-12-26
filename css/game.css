@@ -1384,3 +1384,12 @@
 #app > canvas { transition: filter .5s ease; }
 #app > canvas.grade-town { filter: saturate(1.13) contrast(1.055); }
 
+
+/* v70.115 手機UI整理(覆蓋bundle舊位置):公會/波利左上小籤,MVP不壓懸賞 */
+@media (max-width:820px), (pointer:coarse){
+  #guildBtn{left:10px!important;right:auto!important;top:104px!important;bottom:auto!important;padding:3px 8px!important;font-size:11px!important;opacity:.92}
+  #petChip{left:10px!important;right:auto!important;top:132px!important;bottom:auto!important;padding:3px 8px!important;font-size:11px!important;opacity:.92}
+  #mvpRadar{top:52px!important;right:8px!important;width:148px!important;max-width:148px!important;opacity:.94}
+  #chatDock{top:210px!important;opacity:.88}
+  #hotbar{top:238px!important}
+}

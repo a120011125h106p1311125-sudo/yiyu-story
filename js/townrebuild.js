@@ -89,6 +89,29 @@ function ensurePlane(R){
   gm.rotation.x=-Math.PI/2;gm.position.set(0,-0.04,geo[1]);gm.renderOrder=2;gm.frustumCulled=false;
   gm.name='southGrass';gm.userData.__newZone761='southGrass';R.ZONE.group.add(gm);
  }
+ if(R.ZONE.id==='prt_fild08'){ // v70.116 南門改路線A:平鋪銳利草地+土路+城門立面背景,整圖不再平鋪地面(近看糊直條)
+  if(!plane.material.map||plane.userData.__southA!==1){
+   var gt2=new THREE.TextureLoader().load('assets/map/routea/grass_asym_seamless_sharp.webp'+V);
+   gt2.wrapS=gt2.wrapT=THREE.RepeatWrapping;gt2.repeat.set(16,16);gt2.anisotropy=16;
+   if(THREE.SRGBColorSpace)gt2.colorSpace=THREE.SRGBColorSpace;
+   plane.material.map=gt2;plane.material.color.setHex(0xd8e6c4);plane.material.needsUpdate=true;plane.userData.__southA=1;
+  }
+  if(!R.ZONE.group.getObjectByName('southPath')){
+   var dt=new THREE.TextureLoader().load('assets/map/routea/brick_asym_seamless_sharp.webp'+V);
+   dt.wrapS=dt.wrapT=THREE.RepeatWrapping;dt.repeat.set(2,14);dt.anisotropy=16;
+   if(THREE.SRGBColorSpace)dt.colorSpace=THREE.SRGBColorSpace;
+   var path=new THREE.Mesh(new THREE.PlaneGeometry(7,58),new THREE.MeshBasicMaterial({map:dt,color:0xcbb490}));
+   path.rotation.x=-Math.PI/2;path.position.set(0,0.02,-9);path.renderOrder=4;path.name='southPath';path.userData.__newZone761='southPath';
+   R.ZONE.group.add(path);
+   var bt=new THREE.TextureLoader().load(file+V);
+   bt.wrapS=bt.wrapT=THREE.ClampToEdgeWrapping;bt.repeat.set(1,0.52);bt.offset.set(0,0.48);bt.anisotropy=16;
+   if(THREE.SRGBColorSpace)bt.colorSpace=THREE.SRGBColorSpace;
+   var back=new THREE.Mesh(new THREE.PlaneGeometry(72,26),new THREE.MeshBasicMaterial({map:bt}));
+   back.position.set(0,11,-39);back.name='southGateBack';back.userData.__newZone761='southGateBack';
+   R.ZONE.group.add(back);
+  }
+  plane.visible=true;return;
+ }
  var pt=planeTex(R.ZONE.id,file,geo[2]);
  if(pt&&plane.material.map!==pt){plane.material.map=pt;plane.material.color.setHex(0xffffff);plane.material.needsUpdate=true;}
  plane.visible=true;

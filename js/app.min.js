@@ -22749,12 +22749,12 @@ function makeFrame(dir, role, i, n) {
     const sum = kind === 'sum';
     const miss = kind === 'miss';
     const scale = crit ? 1.15 : (sum ? 1.25 : 1);
-    const size = Math.round((miss ? 22 : 26) * scale);
+    const size = Math.round((miss ? 14 : 16) * scale);
     const font = (miss ? 'italic 900 ' : '900 ') + size + 'px "Trebuchet MS","Arial Black",sans-serif';
     const c = document.createElement('canvas');
     const g = c.getContext('2d');
     const tw = Math.ceil(measure(g, String(text), font));
-    const padX = Math.round(size * 0.55), padY = Math.round(size * 0.7);
+    const padX = Math.round(size * 0.45), padY = Math.round(size * 0.55);
     const W = tw + padX * 2, H = size + padY * 2;
     c.width = W * 2; c.height = H * 2;
     g.scale(2, 2);

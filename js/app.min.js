@@ -1841,7 +1841,7 @@ window.__boot = function () {
     if (jm > 0.2) {
       // 搖桿輕推慢慢走、推到底變小跑，方向依實際角度而不是只分八方向
       const jn = Math.min(1, jm / 0.92);
-      wantX = JY.x / jm; wantZ = JY.y / jm;
+      wantX = JY.x / jm; wantZ = JY.y / jm; if (Math.abs(wantX) < 0.38 && Math.abs(wantZ) > 0.85) wantX = 0; if (Math.abs(wantZ) < 0.38 && Math.abs(wantX) > 0.85) wantZ = 0; { const _l = Math.hypot(wantX, wantZ) || 1; wantX /= _l; wantZ /= _l; } // v70.119 搖桿近直線吸附,上下走不左右漂移
       wantRun = jm > 0.95;
       wantSpd = baseSpd * (0.28 + 0.72 * jn) * (wantRun ? 1.45 : 1);
       p.moveTarget = null; p.goal = null;

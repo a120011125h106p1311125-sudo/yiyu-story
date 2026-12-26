@@ -106,8 +106,8 @@ function ensurePlane(R){
    var bt=new THREE.TextureLoader().load(file+V);
    bt.wrapS=bt.wrapT=THREE.ClampToEdgeWrapping;bt.repeat.set(1,0.52);bt.offset.set(0,0.48);bt.anisotropy=16;
    if(THREE.SRGBColorSpace)bt.colorSpace=THREE.SRGBColorSpace;
-   var back=new THREE.Mesh(new THREE.PlaneGeometry(72,26),new THREE.MeshBasicMaterial({map:bt,side:THREE.DoubleSide,fog:false}));
-   back.position.set(0,11,-38);back.renderOrder=1;back.frustumCulled=false;back.name='southGateBack';back.userData.__newZone761='southGateBack';
+   var back=new THREE.Mesh(new THREE.PlaneGeometry(80,30),new THREE.MeshBasicMaterial({map:bt,side:THREE.DoubleSide,fog:false,depthTest:false,depthWrite:false}));
+   back.position.set(0,12,-36);back.renderOrder=-1;back.frustumCulled=false;back.name='southGateBack';back.userData.__newZone761='southGateBack';
    R.ZONE.group.add(back);
   }
   plane.visible=true;return;

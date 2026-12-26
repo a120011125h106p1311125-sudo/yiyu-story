@@ -2121,10 +2121,10 @@ window.__boot = function () {
       const idleFps = idleN >= 3 ? 4.2 : 2.6;
       // v43.7：動畫速度跟著「實際速度」走，加減速時腳步不會打滑
       const walkSpeed = Math.max(1.6, p.animSpeed || ((p.speed || 6.3) * (p.speedMul || 1)));
-      const walkFps = Math.max(6, Math.min(15, walkSpeed * 1.78));
+      const walkFps = Math.max(5, Math.min(9.5, walkSpeed * 1.15)); // v70.120 步頻放慢,左右腳交替看得清
       // v46.0：跑步用更快的步頻（不是只把走路加速），看起來才是真的在跑
       const fps = role === 'idle' ? idleFps : role === 'dead' ? 6 : role === 'hurt' ? 12 : role === 'cast' ? 9
-        : role === 'walk' ? (p.running ? Math.min(19, walkFps * 1.34) : walkFps)
+        : role === 'walk' ? (p.running ? Math.min(13, walkFps * 1.35) : walkFps)
         : (p.running ? 14 : 10);
       if (p.sheetRole !== role || (p.sheetDir !== rDir && role !== 'dead')) {
         // v70.38 死亡中方向變化不重置，避免平躺跳回站立幀

@@ -1393,3 +1393,7 @@
   #chatDock{top:210px!important;opacity:.88}
   #hotbar{top:238px!important}
 }
+
+/* v70.122 跳字再縮小+白條貼字寬 */
+.dmg{font-size:12px!important}.dmg.crit{font-size:14px!important}.dmg.hurt{font-size:11px!important}.dmg.miss{font-size:11px!important}.dmg.sum{font-size:16px!important}.dmg.sum2{font-size:20px!important}.dmg.gold{font-size:13px!important}
+#guildBtn,#petChip{width:fit-content!important;max-width:46vw!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}

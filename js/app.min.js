@@ -1892,10 +1892,10 @@ window.__boot = function () {
         // 停下來打怪時也要把四方向切到目標，不然會沿用上一個走路方向
         if (Math.abs(dx) >= Math.abs(dz)) p.dir = dx > 0 ? 'right' : 'left';
         else p.dir = dz > 0 ? 'down' : 'up';
-        if (d > p.range + m.size * 0.22) {
+        if (d > p.range + m.size * 0.35) {
           wantX = dx / d; wantZ = dz / d;
-          wantRun = d > p.range + 3.5;
-          const ease = d < p.range + 1.1 ? Math.max(0.4, (d - p.range) / 1.1) : 1;
+          wantRun = d > p.range + 1.2; // v70.118 追怪加速
+          const ease = d < p.range + 1.1 ? Math.max(0.85, (d - p.range) / 1.1) : 1; // v70.118 近距離不減速到追不上
           wantSpd = baseSpd * (wantRun ? 1.45 : 1) * ease;
           moving = true;
         } else if (p.atkCd <= 0) {

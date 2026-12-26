@@ -1841,7 +1841,7 @@ window.__boot = function () {
     if (jm > 0.2) {
       // 搖桿輕推慢慢走、推到底變小跑，方向依實際角度而不是只分八方向
       const jn = Math.min(1, jm / 0.92);
-      wantX = JY.x / jm; wantZ = JY.y / jm; if (Math.abs(wantX) < 0.38 && Math.abs(wantZ) > 0.85) wantX = 0; if (Math.abs(wantZ) < 0.38 && Math.abs(wantX) > 0.85) wantZ = 0; { const _l = Math.hypot(wantX, wantZ) || 1; wantX /= _l; wantZ /= _l; } // v70.119 搖桿近直線吸附,上下走不左右漂移
+      wantX = JY.x / jm; wantZ = JY.y / jm; if (Math.abs(wantX) < 0.58 && Math.abs(wantZ) > 0.68) wantX = 0; if (Math.abs(wantZ) < 0.58 && Math.abs(wantX) > 0.68) wantZ = 0; // v70.121 吸附加強 { const _l = Math.hypot(wantX, wantZ) || 1; wantX /= _l; wantZ /= _l; } // v70.119 搖桿近直線吸附,上下走不左右漂移
       wantRun = jm > 0.95;
       wantSpd = baseSpd * (0.28 + 0.72 * jn) * (wantRun ? 1.45 : 1);
       p.moveTarget = null; p.goal = null;
@@ -1905,7 +1905,7 @@ window.__boot = function () {
     }
 
     // 加減速：起步有重量、放手有短滑行，速度上限永遠不超過意圖速度
-    const tvx = wantX * wantSpd, tvz = wantZ * wantSpd;
+    let tvx = wantX * wantSpd, tvz = wantZ * wantSpd; if (wantX === 0 && Math.abs(wantZ) > 0.9) { tvx = 0; p.vx *= 0.35; } if (wantZ === 0 && Math.abs(wantX) > 0.9) { tvz = 0; p.vz *= 0.35; } // v70.121 直走清殘餘橫速
     const dvx = tvx - p.vx, dvz = tvz - p.vz;
     const dvl = Math.hypot(dvx, dvz);
     const rate = (wantSpd > 0.01 ? 26 : 40) * Math.max(dt, 0);
@@ -2230,7 +2230,7 @@ window.__boot = function () {
     // v43.7：擺動幅度跟實際速度掛勾，起步/煞車時不會忽然滿幅抖一下
     const spdK = Math.min(1, (p.animSpeed || 0) / (((p.speed || 6.3) * (p.speedMul || 1)) || 6.3));
     const wAmp = walkingNow ? (0.55 + 0.45 * spdK) : 0;
-    const bobAmp = (p.running ? 0.13 : 0.105) * wAmp;
+    const bobAmp = (p.running ? 0.13 : 0.105) * wAmp * ((p.dir==='up'||p.dir==='down') ? 0.45 : 1); // v70.121 上下走減上下晃
     // v44.4：待機也留一點呼吸（縮放 <1%，不會像轉圈，但人不會像紙板凍結）
     const breath = Math.sin(t * 1.9);
     const bob = walkingNow ? stepPulse * bobAmp : (idleStill ? breath * 0.02 : Math.sin(t * 2.6) * 0.02); // v70.80 idle 呼吸 bob 0.012→0.02（約身高1%，名牌不跟晃）

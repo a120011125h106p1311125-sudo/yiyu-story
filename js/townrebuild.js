@@ -13,8 +13,8 @@
    本檔載入前 app 初始 buildZone 已生成的舊物件一次。 */
 (function(){
 'use strict'; if(window.__TOWNREBUILD__)return;
-var V='?v=799';
-var FULL={prt_fild08:'assets/map/south_full.webp'}; // v70.93 中央改路線A(routea.js),舊整圖停建真刪除
+var V='?v=812';
+var FULL={prt_fild08:'assets/map/south_full_sharp.webp'}; // v70.93 中央改路線A(routea.js),舊整圖停建真刪除
 var GEO={prt_fild08:[0,-8.8,60]}; // 整圖中心x,z,邊長；v70.85 中央放大64寬置(0,1.2)覆蓋南拱門通道，無邊緣拉伸條
 var FALLBACK={prontera:0x9a958a,prt_fild08:0x9a8a6a};
 var PLANE_W=150;
@@ -32,7 +32,7 @@ function planeTex(zone,file,w){
  var img=loadImg(file);
  if(!img.complete||!(img.naturalWidth>1))return null;
  try{
-  var S=2048,c=document.createElement('canvas');c.width=S;c.height=S;
+  var S=4096,c=document.createElement('canvas') // v70.112 南門整圖佔畫布1638px,不再819px糊;c.width=S;c.height=S;
   var g=c.getContext('2d');
   g.fillStyle=zone==='prontera'?'#9a958a':'#9a8a6a';g.fillRect(0,0,S,S);
   var iw=S*w/PLANE_W,ix=(S-iw)/2,iw0=img.naturalWidth,ih0=img.naturalHeight;

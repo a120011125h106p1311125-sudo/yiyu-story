@@ -2248,7 +2248,8 @@ window.__boot = function () {
     const ldz = p.dir === 'down' ? 1 : p.dir === 'up' ? -1 : 0;
 
     const _ao = (window.__ACT__ && window.__ACT__.offset()) || { x: 0, y: 0, z: 0 };
-    const swayX = walkingNow ? Math.cos(stepPh) * (p.running ? 0.09 : 0.06) * wAmp : 0;
+    const sideWalk = (p.dir === 'left' || p.dir === 'right') ? 1 : 0; // v70.111 上下走不左右晃
+    const swayX = walkingNow ? Math.cos(stepPh) * (p.running ? 0.09 : 0.06) * wAmp * sideWalk : 0;
     p.sprite.position.set(p.pos.x + _ao.x + ldx * lunge * 0.26 + swayX, p.pos.y + _ao.y + bob + lunge * 0.05,
       p.pos.z + _ao.z + ldz * lunge * 0.18);
     // 新 15 套只有正面／背面兩組幀；向左走把正面鏡像，才不會像「倒著走」
@@ -2280,7 +2281,7 @@ window.__boot = function () {
       ? (p.dir === 'left' ? 0.068 : -0.068) : 0;
     // v43.6：側走幀本身腿部動作很小（長大衣蓋住腿），只靠換幀會像滑行。
     // 走路時疊一層很小的左右重心擺動＋橫向微移，腳步就看得出來；停下立刻歸零。
-    const rock = walkingNow ? Math.sin(stepPh) * (p.running ? 0.055 : 0.038) * wAmp : 0;
+    const rock = walkingNow ? Math.sin(stepPh) * (p.running ? 0.055 : 0.038) * wAmp * sideWalk : 0;
     // 角色是 THREE.Sprite：物件本身的 rotation 無效，2D 傾斜要寫在 material.rotation，
     // 而 center 在腳底，所以是以腳為軸的重心擺動，看起來像真的在踏步。
     // v43.7：右走是鏡像貼圖，傾斜要一起翻，不然會變成「往後仰」
@@ -22747,8 +22748,8 @@ function makeFrame(dir, role, i, n) {
     const crit = kind === 'crit';
     const sum = kind === 'sum';
     const miss = kind === 'miss';
-    const scale = crit ? 1.3 : (sum ? 1.5 : 1);
-    const size = Math.round((miss ? 34 : 40) * scale);
+    const scale = crit ? 1.15 : (sum ? 1.25 : 1);
+    const size = Math.round((miss ? 22 : 26) * scale);
     const font = (miss ? 'italic 900 ' : '900 ') + size + 'px "Trebuchet MS","Arial Black",sans-serif';
     const c = document.createElement('canvas');
     const g = c.getContext('2d');
@@ -22871,7 +22872,7 @@ function makeFrame(dir, role, i, n) {
     // 入場前 0.1 秒有 1.4 倍縮放，碰撞框要用放大後的有效尺寸，否則手機窄畫面仍會視覺重疊。
     const start = camPos(worldPos);
     const bw = bmp.w, bh = bmp.h;
-    const ew = bw * 1.42, eh = bh * 1.42;
+    const ew = bw * 1.18, eh = bh * 1.18;
     const safeL = ew / 2 + 6, safeR = Math.max(safeL, window.innerWidth - ew / 2 - 6);
     const safeT = eh / 2 + 64, safeB = Math.max(safeT, window.innerHeight - eh / 2 - 6);
     const baseX = clamp(start.x, safeL, safeR);
@@ -22929,7 +22930,7 @@ function makeFrame(dir, role, i, n) {
       let sc;
       if (t < 0.1) {
         const k = t / 0.1;
-        sc = 1.4 - 0.4 * (1 - Math.pow(1 - k, 3));
+        sc = 1.15 - 0.15 * (1 - Math.pow(1 - k, 3));
       } else {
         sc = 1 - Math.max(0, (t - 0.1) / n.life) * 0.1;
       }
@@ -25876,7 +25877,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       doAttack(m); return true;
     },
     setQuality: (q) => {
-      const dpr = q === 'low' ? 1 : q === 'mid' ? Math.min(1.5, Math.max(1.25, window.devicePixelRatio || 1)) : Math.min(2, window.devicePixelRatio || 1); // v70.96 低/中畫質 DPR 下限拉高，舊 0.75 整畫面放大糊
+      const dpr = q === 'low' ? Math.min(1.5, Math.max(1.5, window.devicePixelRatio || 1)) : q === 'mid' ? Math.min(1.85, Math.max(1.65, window.devicePixelRatio || 1)) : Math.min(2, window.devicePixelRatio || 1); // v70.96 低/中畫質 DPR 下限拉高，舊 0.75 整畫面放大糊
       renderer.setPixelRatio(dpr);
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       return dpr;

@@ -1,4 +1,4 @@
-/* CENTRAL GROUND v70.110 中央地圖（獨立模組：只管地面，壞了只修這檔）
+/* CENTRAL GROUND v70.111 中央地圖（獨立模組：只管地面，壞了只修這檔）
    v70.110 地面鏡像根治：舊 tile_s_seamless 本身左右鏡像（中央對稱軸），
    warp/旋轉都消不掉。換非對稱石磚 brick_asym_seamless（由 brick_s_hq
    原圖位移＋窄帶修補接縫的衍生檔，無鏡像混色），草地同法換
@@ -14,8 +14,8 @@ var C = window.__CENTRAL__; if (!C || C.part('ground')) return;
 var BASE = 'assets/map/routea/';
 function build(g, ctx) {
   var L = ctx.layout;
-  var tile = C.tex(BASE + 'brick_asym_seamless.webp');
-  var grass = C.tex(BASE + 'grass_asym_seamless.webp');
+  var tile = C.tex(BASE + 'brick_asym_seamless_sharp.webp');
+  var grass = C.tex(BASE + 'grass_asym_seamless_sharp.webp');
   [tile, grass].forEach(function (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
 
   var base = new THREE.Mesh(new THREE.BoxGeometry(64.4, 0.18, 65.4),
@@ -43,7 +43,7 @@ function build(g, ctx) {
       'float gNoise(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.0-2.0*f);\n' +
       ' return mix(mix(gHash(i),gHash(i+vec2(1,0)),f.x),mix(gHash(i+vec2(0,1)),gHash(i+vec2(1,1)),f.x),f.y); }\n' +
       'float rectSdf(vec2 p,vec2 c,vec2 h){ vec2 d=abs(p-c)-h; return length(max(d,0.0))+min(max(d.x,d.y),0.0); }\n' +
-      'vec2 gWarp(vec2 p){ return p + (vec2(gNoise(p*0.33+3.1),gNoise(p*0.33+17.7))-0.5)*0.5; }\n' +
+      'vec2 gWarp(vec2 p){ return p + (vec2(gNoise(p*0.33+3.1),gNoise(p*0.33+17.7))-0.5)*0.22; }\n' +
       'vec3 oneTex(sampler2D t,vec2 p,float span,float ang){\n' +
       ' vec2 q=gWarp(p); float c=cos(ang),sn=sin(ang); q=mat2(c,-sn,sn,c)*q;\n' +
       ' return texture2D(t,q/span+vec2(0.37,0.61)).rgb; }\n') +
@@ -53,14 +53,14 @@ function build(g, ctx) {
         'float dTile = rectSdf(p, vec2(0.0,2.0), vec2(17.5,21.5));',
         pads,
         'float tileM = 1.0 - smoothstep(-1.7, 1.7, dTile + (n1 - 0.5) * 2.6);',
-        'vec3 gCol = oneTex(uGrass, p, 7.6, 0.41) * vec3(0.64,0.73,0.55);',
-        'vec3 tCol = oneTex(uTile, p, 8.6, 0.12) * vec3(0.90,0.85,0.74);',
+        'vec3 gCol = oneTex(uGrass, p, 5.0, 0.41) * vec3(0.78,0.88,0.66);',
+        'vec3 tCol = oneTex(uTile, p, 5.4, 0.12) * vec3(1.02,0.98,0.88);',
         'vec3 groundCol = mix(gCol, tCol, tileM);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
         'diffuseColor.rgb *= groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-110'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-111'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

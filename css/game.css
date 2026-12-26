@@ -124,20 +124,20 @@
   #dmgLayer { position: absolute; inset: 0; }
   .dmg {
     position: absolute; left: 0; top: 0; white-space: nowrap;
-    font-weight: 900; font-size: 21px; color: #fff;
+    font-weight: 900; font-size: 15px; color: #fff;
     text-shadow: 0 0 4px #000, 0 2px 0 rgba(0,0,0,.55), 0 0 10px rgba(0,0,0,.35);
     will-change: transform; pointer-events: none;
     transform-origin: 50% 50%;
   }
   .dmg.magic { color: #ffd34d; }
   .dmg.crit {
-    font-size: 23px; color: #ff3b30;
+    font-size: 17px; color: #ff3b30;
     text-shadow: 0 0 0 #000, 0 3px 0 rgba(0,0,0,.5);
     -webkit-text-stroke: 1.2px #2a0b00;
     padding: 8px 13px; background-repeat: no-repeat; background-size: 100% 100%;
   }
-  .dmg.hurt { color: #ff6b6b; font-size: 19px; }
-  .dmg.miss { color: #e8eef5; font-size: 17px; letter-spacing: 1px; text-shadow: 0 0 4px #000, 0 2px 0 rgba(0,0,0,.5); }
+  .dmg.hurt { color: #ff6b6b; font-size: 14px; }
+  .dmg.miss { color: #e8eef5; font-size: 13px; letter-spacing: 1px; text-shadow: 0 0 4px #000, 0 2px 0 rgba(0,0,0,.5); }
 
   /* ---------- 驚嘆號 / 提示 ---------- */
   /* v50：鎖定怪物的屬性／種族標籤 */

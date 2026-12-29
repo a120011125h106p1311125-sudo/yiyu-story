@@ -149,7 +149,11 @@ function scatter(parent, pts) {
 }
 function buildCentral(R) {
   var g = R.ZONE.group;
-  if (g.userData.__art129c) return;
+  if (g.userData.__art129c) { /* v70.133 查本體:grp還在且有子物件才算建好,空殼/被刪重建 */
+    var ok133 = false;
+    g.traverse(function (o) { if (o.userData && o.userData.__art129 === 'central' && o.children && o.children.length) ok133 = true; });
+    if (ok133) return; delete g.userData.__art129c;
+  }
   var grp128 = null, grp126 = null;
   g.traverse(function (o) {
     if (o.userData.__art128 === 'central') grp128 = o;
@@ -174,7 +178,11 @@ function buildCentral(R) {
 }
 function buildWild(R) {
   var g = R.ZONE.group;
-  if (g.userData.__art129w) return;
+  if (g.userData.__art129w) { /* v70.133 查本體:grp還在且有子物件才算建好,空殼/被刪重建 */
+    var ok133 = false;
+    g.traverse(function (o) { if (o.userData && o.userData.__art129 === 'wild' && o.children && o.children.length) ok133 = true; });
+    if (ok133) return; delete g.userData.__art129w;
+  }
   var grp128 = null, grp126 = null;
   g.traverse(function (o) {
     if (o.userData.__art128 === 'wild') grp128 = o;

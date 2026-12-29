@@ -330,7 +330,11 @@ function rotateGroup(R, grp, zoneId) {
 
 function buildNew(R) {
   var g = R.ZONE.group;
-  if (g.userData.__art131n) return;
+  if (g.userData.__art131n) { /* v70.133 查本體:grp還在且有子物件才算建好,空殼/被刪重建 */
+    var ok133 = false;
+    g.traverse(function (o) { if (o.userData && o.userData.__art131 === 'new' && o.children && o.children.length) ok133 = true; });
+    if (ok133) return; delete g.userData.__art131n;
+  }
   g.userData.__art131n = 1;
   var grp = new THREE.Group(); grp.userData.__art131 = 'new'; g.add(grp);
   if (R.ZONE.id === 'prontera') {

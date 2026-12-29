@@ -93,7 +93,8 @@ var registry = {};
 var lastInventory = [];
 function ensurePlate(R, key, label, color, src) {
   var e = registry[key];
-  if (e && e.grp.parent === R.ZONE.group) return e;
+  /* v70.133 空殼不算存在:牌本體須掛在 grp 且 grp 在當前 zone,否則重建自癒 */
+  if (e && e.plate.parent === e.grp && e.grp.parent === R.ZONE.group) return e;
   if (e) removePlate(key);
   var grp = new THREE.Group();
   grp.userData.__art132 = 'nameplate-group';
@@ -106,7 +107,7 @@ function ensurePlate(R, key, label, color, src) {
   plate.scale.set(w, w * 0.25, 1);
   plate.position.set(0, 0, 0); /* group 原點=本體座標+頭頂偏移,水平偏移0 */
   plate.frustumCulled = false;
-  plate.userData.__art132plate = 1;
+  plate.userData.__art132plate = 1; plate.userData.__art132 = 'nameplate';
   grp.add(plate);
   R.ZONE.group.add(grp);
   e = registry[key] = { grp: grp, plate: plate, label: label, src: src,
@@ -130,7 +131,8 @@ function syncPlate(R, e, x, z, hideAll) {
   var d = (R.player && R.player.pos)
     ? Math.hypot(x - R.player.pos.x, z - R.player.pos.z) : 0;
   e.bodyX = x; e.bodyZ = z; e.dist = d;
-  e.shown = !hideAll && d < SHOW_D; /* 近距<=8 在 SHOW_D 內必顯示 */
+  e.inScene = e.plate.parent === e.grp && inCurrentGroup(R, e.grp);
+  e.shown = e.inScene && !hideAll && d < SHOW_D; /* v70.133 inScene 才算 shown,空殼不報喜 */
   e.plate.visible = e.shown;
   if (e.plate.material) e.plate.material.opacity = d <= NEAR ? 1 : fadeOf(d);
 }
@@ -252,7 +254,7 @@ function plateTick() {
         plateX: +e.grp.position.x.toFixed(2), plateZ: +e.grp.position.z.toFixed(2),
         horizontalDist: +Math.hypot(e.grp.position.x - w.x,
           e.grp.position.z - w.z).toFixed(3),
-        headOffset: TAG_Y, dist: +e.dist.toFixed(2), shown: e.shown });
+        headOffset: TAG_Y, dist: +e.dist.toFixed(2), inScene: !!e.inScene, shown: e.shown });
     });
     lastInventory = inv;
   } catch (err) { window.__ART132_ERR__ = String(err && err.message || err); }
@@ -306,7 +308,11 @@ function addCollider(R, key, x, z, r) {
 }
 function buildNew(R) {
   var g = R.ZONE.group;
-  if (g.userData.__art132n) return;
+  if (g.userData.__art132n) { /* v70.133 查本體:grp還在且有子物件才算建好,空殼/被刪重建 */
+    var ok133 = false;
+    g.traverse(function (o) { if (o.userData && o.userData.__art132 === 'new' && o.children && o.children.length) ok133 = true; });
+    if (ok133) return; delete g.userData.__art132n;
+  }
   g.userData.__art132n = 1;
   var grp = new THREE.Group(); grp.userData.__art132 = 'new'; g.add(grp);
   if (R.ZONE.id === 'prontera') {
@@ -339,7 +345,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.132',
+  version: '70.133',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

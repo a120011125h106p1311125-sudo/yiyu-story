@@ -70,7 +70,11 @@ function addRect(R, key, x0, x1, z0, z1) {
 /* ---- 中央樣張：東側大道一棟+噴泉+樹+攤+燈同框（不換其他建築） ---- */
 function buildCentralSample(R) {
   var g = R.ZONE.group;
-  if (g.userData.__sample126) return;
+  if (g.userData.__sample126) { /* v70.133 查本體:grp還在且有子物件才算建好,空殼/被刪重建 */
+    var ok133 = false;
+    g.traverse(function (o) { if (o.userData && o.userData.__art126 === 'central-sample' && o.children && o.children.length) ok133 = true; });
+    if (ok133) return; delete g.userData.__sample126;
+  }
   g.userData.__sample126 = 1;
   var grp = new THREE.Group(); grp.userData.__art126 = 'central-sample'; g.add(grp);
   // 建築立面樣張（東北空地，不擋大道/傳送/出生落點[3.6,7]）
@@ -94,7 +98,11 @@ function buildCentralSample(R) {
 /* ---- 野外樣張：prt_fild08 磚路東側一段成簇物件+地面打散 ---- */
 function buildWildSample(R) {
   var g = R.ZONE.group;
-  if (g.userData.__sample126w) return;
+  if (g.userData.__sample126w) { /* v70.133 查本體:grp還在且有子物件才算建好,空殼/被刪重建 */
+    var ok133 = false;
+    g.traverse(function (o) { if (o.userData && o.userData.__art126 === 'wild-sample' && o.children && o.children.length) ok133 = true; });
+    if (ok133) return; delete g.userData.__sample126w;
+  }
   g.userData.__sample126w = 1;
   var grp = new THREE.Group(); grp.userData.__art126 = 'wild-sample'; g.add(grp);
   sampleSprite(grp, 'wtree.webp', 9.5, -2.0, 5.6, 559 / 647);

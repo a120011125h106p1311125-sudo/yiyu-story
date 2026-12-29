@@ -565,7 +565,7 @@
       slot.el.textContent = line;
       slot.until = now + 2600;
     }
-    slot.on = true;
+    slot.on = true; slot.ent = ent; slot.el.__bubEnt = ent; /* v70.133 錨本體 */
     slot.el.style.left = sx + 'px';
     slot.el.style.top = sy + 'px';
     slot.el.classList.toggle('on', !!vis);
@@ -588,11 +588,16 @@
 
     var cands = [];
     (T.npcs ? T.npcs() : []).forEach(function (n) {
-      cands.push({ key: 'n_' + n.id, x: n.x, z: n.z, y: 2.5, line: NPC_LINE[n.id] || '你好呀。' });
+      cands.push({ key: 'n_' + n.id, x: n.x, z: n.z, y: 2.5, line: NPC_LINE[n.id] || '你好呀。',
+        /* v70.133 泡泡錨 NPC 本體:每幀取本體即時座標,不反推 */
+        getPos: function () { var m = (T.npcs() || []).filter(function (q) { return q.id === n.id; })[0];
+          return m ? { x: m.x, z: m.z, y: 2.5 } : null; } });
     });
     (T.folk ? T.folk() : []).forEach(function (f, i) {
       cands.push({ key: 'f_' + i + '_' + (f.x | 0) + '_' + (f.z | 0), x: f.x, z: f.z, y: 2.15,
-        line: FOLK_LINE[i % FOLK_LINE.length] });
+        line: FOLK_LINE[i % FOLK_LINE.length],
+        getPos: function () { var m = (T.folk() || [])[i];
+          return m ? { x: m.x, z: m.z, y: 2.15 } : null; } });
     });
 
     var best = null, bd = 1e9;

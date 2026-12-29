@@ -68,7 +68,11 @@ var A = { house: 568 / 669, fountain: 504 / 532, tree: 550 / 590, stall: 527 / 6
 /* ---- 中央整區：四象限建築/樹/攤/燈（避大道 |x|<5、|z|<5 與出生落點[3.6,7]、傳送） ---- */
 function buildCentral(R) {
   var g = R.ZONE.group;
-  if (g.userData.__art128c) return;
+  if (g.userData.__art128c) { /* v70.133 查本體:grp還在且有子物件才算建好,空殼/被刪重建 */
+    var ok133 = false;
+    g.traverse(function (o) { if (o.userData && o.userData.__art128 === 'central' && o.children && o.children.length) ok133 = true; });
+    if (ok133) return; delete g.userData.__art128c;
+  }
   g.userData.__art128c = 1;
   var grp = new THREE.Group(); grp.userData.__art128 = 'central'; g.add(grp);
   // 建築立面推四象限（東北樣張 house 已在 art126，其餘三象限+北排補齊）
@@ -103,7 +107,11 @@ function buildCentral(R) {
 function seeded(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
 function buildWild(R) {
   var g = R.ZONE.group;
-  if (g.userData.__art128w) return;
+  if (g.userData.__art128w) { /* v70.133 查本體:grp還在且有子物件才算建好,空殼/被刪重建 */
+    var ok133 = false;
+    g.traverse(function (o) { if (o.userData && o.userData.__art128 === 'wild' && o.children && o.children.length) ok133 = true; });
+    if (ok133) return; delete g.userData.__art128w;
+  }
   g.userData.__art128w = 1;
   var grp = new THREE.Group(); grp.userData.__art128 = 'wild'; g.add(grp);
   var clusterFiles = [['wtree.webp', 5.6, A.wtree, 0.8], ['bush.webp', 2.0, A.bush, 0.9],

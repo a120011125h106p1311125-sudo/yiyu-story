@@ -448,7 +448,7 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.132') badge.textContent = 'v70.132';
+      if (badge.textContent !== 'v70.133') badge.textContent = 'v70.133';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
@@ -748,10 +748,26 @@
   // 半徑11，玩家在副本入口(0,16.5)旁也跳「點擊委託板互動」且
   // 位置在畫面下方看似錯位。改：提示錨定該 NPC 本體上方，
   // 距離>6 不顯示（點擊互動半徑不動）。
+  /* v70.133 提示錨 NPC 本體座標(老闆含 dz=1.35 本體位,非攤位位);
+     優先取 central actor 本體即時座標,表為後備 */
   var HINT_POS758 = {
-    '委託板': [-5.4, 12.0], '雜貨商人': [5.4, 12.0], '旅館': [-7.6, -2.2],
-    '每日商人': [7.6, -2.2], '副本入口': [0, 16.5], '委託人艾蓮': [-8.8, 9.2]
+    '委託板': [-5.4, 12.0], '雜貨商人': [5.4, 13.35], '旅館': [-7.6, -2.2],
+    '每日商人': [7.6, -0.85], '副本入口': [0, 16.5], '委託人艾蓮': [-8.8, 10.55]
   };
+  var HINT_OWNER_X758 = { '委託人艾蓮': -8.8, '雜貨商人': 5.4, '每日商人': 7.6 };
+  function hintBodyPos758(name) {
+    var ox = HINT_OWNER_X758[name];
+    if (ox !== undefined) {
+      try {
+        var part = window.__CENTRAL__ && window.__CENTRAL__.part('npc');
+        var acts = part && part.actors ? part.actors() : [];
+        for (var i = 0; i < acts.length; i++)
+          if (acts[i].kind === 'owner' && acts[i].x === ox && acts[i].sp)
+            return [acts[i].sp.position.x, acts[i].sp.position.z];
+      } catch (e) {}
+    }
+    return HINT_POS758[name];
+  }
   function hintTick758(R) {
     var hint = document.getElementById('plusHint');
     if (!hint || R.ZONE.id !== 'prontera') return;
@@ -760,7 +776,7 @@
     var name = null;
     Object.keys(HINT_POS758).forEach(function (k) { if (txt.indexOf(k) >= 0) name = k; });
     if (!name || !R.toScreen) return;
-    var pos = HINT_POS758[name];
+    var pos = hintBodyPos758(name);
     var d = Math.hypot(R.player.pos.x - pos[0], R.player.pos.z - pos[1]);
     if (d > 6) { hint.style.display = 'none'; return; } // inline display 勝 townplus 每幀 class 重加
     hint.style.display = '';
@@ -778,22 +794,14 @@
   function bubbleTick758(R) {
     if (!R.toScreen || R.ZONE.id !== 'prontera') return;
     document.querySelectorAll('.atm-bub.on').forEach(function (el) {
-      var left = parseFloat(el.style.left), top = parseFloat(el.style.top);
-      if (!isFinite(left) || !isFinite(top)) return;
-      var rec = bubAnchor758.get(el);
-      var txt = el.textContent || '';
-      if (!rec || rec.txt !== txt) {
-        var s0 = R.toScreen(R.player.pos.x, R.player.pos.y, R.player.pos.z);
-        var sx0 = R.toScreen(R.player.pos.x + 1, R.player.pos.y, R.player.pos.z);
-        var ppu0 = Math.abs(sx0.x - s0.x) || 40;
-        rec = { txt: txt,
-          wx: R.player.pos.x + (left - s0.x) / ppu0,
-          wz: R.player.pos.z + (top - s0.y) / (ppu0 * 0.61) };
-        bubAnchor758.set(el, rec);
-        return;
-      }
-      var s = R.toScreen(rec.wx, 2.55, rec.wz);
+      /* v70.133 泡泡錨 NPC 本體即時座標每幀投影,不再用玩家位置反推世界錨點;
+         無本體錨的泡泡直接隱藏,不漂移 */
+      var ent = el.__bubEnt;
+      var pos = ent && ent.getPos ? ent.getPos() : null;
+      if (!pos) { el.style.display = 'none'; return; }
+      var s = R.toScreen(pos.x, pos.y || 2.55, pos.z);
       if (isFinite(s.x) && isFinite(s.y)) {
+        el.style.display = '';
         el.style.left = s.x + 'px';
         el.style.top = (s.y - 6) + 'px';
       }

@@ -127,7 +127,11 @@ function scatter2(parent, pts) {
 }
 function buildScatter(R) {
   var g = R.ZONE.group;
-  if (g.userData.__art130g) return;
+  if (g.userData.__art130g) { /* v70.133 查本體:grp還在且有子物件才算建好,空殼/被刪重建 */
+    var ok133 = false;
+    g.traverse(function (o) { if (o.userData && o.userData.__art130 === 'scatter2' && o.children && o.children.length) ok133 = true; });
+    if (ok133) return; delete g.userData.__art130g;
+  }
   g.userData.__art130g = 1;
   var grp = new THREE.Group(); grp.userData.__art130 = 'scatter2'; g.add(grp);
   var pts = [], z;

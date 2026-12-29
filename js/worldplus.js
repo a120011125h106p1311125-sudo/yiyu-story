@@ -929,7 +929,7 @@
   }
 
   // v58.2：避開中央水池與副本入口，避免居民「站在水面上」
-  function folkSpotFree(x, z) {
+  function folkSpotFree(x, z, routeOk145) { /* v70.145 routeOk=衛兵路線豁免箱子 */
     if (Math.hypot(x, z - 1) < 5.4) return false;              // v70.93 噴泉(圓心0,1)+邊距,不站池邊
     if (Math.abs(x) < 2.9 && z > 14.2 && z < 19.0) return false; // 副本入口石拱+台階
     // v70.93 路線A全物件 footprint+邊距:攤位/旅館/商店/委託板/箱子/燈/樹
@@ -942,8 +942,25 @@
     var circs = [[-11.6,12.4],[11.8,9.6],[-11.8,-6.4],[11.6,15.4],[-6.4,18.6],[6.4,18.6],
                  [-4.4,6.4],[4.4,6.4],[-4.4,-4.6],[4.4,-4.6],[7.4,4],[-7.4,4],[-6,-6],
                  [-8.8,10.35],[5.4,13.15],[7.6,-1.05]];
-    for (var j = 0; j < circs.length; j++)
+    for (var j = 0; j < circs.length; j++) {
+      /* v70.145 衛兵路線 x=-8.6/11.5 被箱子(-8.8,10.35)/(11.8,9.6)堵死:
+         路線folk豁免這兩箱,其餘淨空照查不穿建築 */
+      if (routeOk145 && ((circs[j][0] === -8.8 && circs[j][1] === 10.35) ||
+          (circs[j][0] === 11.8 && circs[j][1] === 9.6))) continue;
       if (Math.hypot(x - circs[j][0], z - circs[j][1]) < 1.35) return false;
+    }
+    /* v70.145 淨空補中央layout樹/燈/長椅(讀__CENTRAL__.layout產生不手抄;
+       舊表漏樹(±5.9,20.4)/燈(±4.4,20)/長椅(±4.6,8.6)居民走進樹冠站樹上) */
+    var L145 = window.__CENTRAL__ && window.__CENTRAL__.layout;
+    if (L145) {
+      var sets145 = [[L145.trees, 1.2], [L145.lamps, 0.9], [L145.benches, 1.0]];
+      for (var s145 = 0; s145 < sets145.length; s145++) {
+        var arr145 = sets145[s145][0] || [], r145 = sets145[s145][1];
+        for (var k145 = 0; k145 < arr145.length; k145++)
+          if (Math.hypot(x - arr145[k145][0], z - arr145[k145][1]) < r145)
+            return false;
+      }
+    }
     /* v70.143 folkSpotFree補art126/128/129/132道具淨空>=1.2(樹/攤/燈/路牌/井/長椅/花圃/車/噴泉樣張) */
     var circs143 = [[13.5,-4.5],[13.0,5.5],[10.8,7.5],[11.0,10.5],[9.5,1.0],
       [-13.5,-4.5],[13.5,10.5],[-13.5,6.5],[-8.5,-13.5],[8.5,14.5],[-20.5,2.5],[20.5,-3.5],
@@ -1013,11 +1030,18 @@
              (居民/衛兵路線同查,不穿建築道具不站屋頂樹上;當前已在
              不淨空處則照走逃出不凍結) */
           const nx144 = f.x + (dx / d) * step, nz144 = f.z + (dz / d) * step;
-          if (folkSpotFree(nx144, nz144) || !folkSpotFree(f.x, f.z)) {
+          /* v70.145 居民彼此分離:下一步距他人<1.0先等(已貼近則照走逃出);
+             衛兵路線傳routeOk豁免箱子走完整路線 */
+          const sep145 = (px, pz) => folk.every((o) => o === f ||
+            Math.hypot(o.x - px, o.z - pz) >= 1.0 ||
+            Math.hypot(o.x - f.x, o.z - f.z) < 1.0);
+          if (!sep145(nx144, nz144)) {
+            f.wait = 0.15; /* 讓路不互穿不交錯蓋牌 */
+          } else if (folkSpotFree(nx144, nz144, f.route) || !folkSpotFree(f.x, f.z, f.route)) {
             f.x = nx144; f.z = nz144;
-          } else if (folkSpotFree(nx144, f.z) && Math.abs(dx) > 0.01) {
+          } else if (folkSpotFree(nx144, f.z, f.route) && Math.abs(dx) > 0.01) {
             f.x = nx144;
-          } else if (folkSpotFree(f.x, nz144) && Math.abs(dz) > 0.01) {
+          } else if (folkSpotFree(f.x, nz144, f.route) && Math.abs(dz) > 0.01) {
             f.z = nz144;
           } else {
             pickFolkTarget(f); /* 擋住換目標,衛兵路線推進下一站折返 */

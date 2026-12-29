@@ -115,7 +115,7 @@ function ensurePlane(R){
     var t=new THREE.TextureLoader().load(file+V);
     if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
     t.anisotropy=16;
-    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:true,depthWrite:true,alphaTest:0.5}) /* v70.144 城牆城門寫深度 */);
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:true,depthWrite:true,alphaTest:0.35}) /* v70.144 城牆城門寫深度 */);
     sp.scale.set(w,h,1);sp.center.set(0.5,0.02);sp.position.set(x,0,z);
     sp.renderOrder=100+z;sp.frustumCulled=false;sp.name=name;sp.userData.__newZone761=name;
     R.ZONE.group.add(sp);return sp;
@@ -275,7 +275,7 @@ function ensureGuards(R){
   var sp=null;
   guards.forEach(function(g){if(Math.abs(worldX141(g)-gx)<1.5)sp=g;});
   if(!sp){
-   sp=new THREE.Sprite(new THREE.SpriteMaterial({map:want,transparent:true,depthWrite:true,depthTest:true,alphaTest:0.5,opacity:1}) /* v70.144 守衛本體寫深度 */); /* v70.143 真深度城牆自然遮擋 */
+   sp=new THREE.Sprite(new THREE.SpriteMaterial({map:want,transparent:true,depthWrite:true,depthTest:true,alphaTest:0.35,opacity:1}) /* v70.144 守衛本體寫深度 */); /* v70.143 真深度城牆自然遮擋 */
    sp.userData.__gateGuard=1;sp.frustumCulled=false;
    sp.center.set(0.5,0.02);sp.renderOrder=100-18.4;
    sp.position.set(gx,0,-18.4);
@@ -324,10 +324,10 @@ function ensureExit(R){
   if(o.userData&&o.userData.__exitRing761)ring=o;});
  if(!sign){
   sign=new THREE.Sprite(new THREE.SpriteMaterial({map:signTex(def.text,def.sub),
-   transparent:true,depthWrite:false,depthTest:false,opacity:0.96}));
+   transparent:true,depthWrite:false,depthTest:true,opacity:0.96})); /* v70.145 出口牌真深度不穿牆 */
   sign.userData.__exitSign761=1;sign.frustumCulled=false;R.ZONE.group.add(sign);
  }
- sign.center.set(0.5,0);sign.renderOrder=300+def.z;sign.visible=true;
+ sign.center.set(0.5,0);sign.renderOrder=100+def.z;sign.visible=true; /* v70.145 */
  sign.scale.set(3.6,0.9,1);sign.position.set(def.x,3.35,def.z); // v70.125 出口牌抬高,底部快捷欄不再遮南出口旗幟
  if(!ring){
   ring=new THREE.Mesh(new THREE.RingGeometry(0.95,1.25,40), // v70.98 出口圈縮小不放大橢圓

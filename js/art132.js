@@ -58,17 +58,29 @@
    alphaTest0.5+depthWrite=true成對(名牌depthWrite=false alphaTest0
    保遠距fade),sync繪製前traverse守正材質(陰影/地面散布/ro19點擊/
    出口牌排除);泡泡改bodyCover>0.3藏廢窄帶occlusion;cover門檻0.2。
+   v70.145 回退公式修正(144退過頭牌落本體後被頭切/設施埋牆):Δy=-0.363*yOff
+   Δz=-0.481*yOff+沿視線微前置closeness+0.05,一般牌約(0,1.45,-1.02)真算
+   plateCloseness145;alphaTest0.5->0.35減mipmap侵蝕;出口牌收編真深度100+z;
+   泡泡cover聯集+NPC/玩家occluder+樹rect半寬1.4scale;設施錨南移0.1。
    可回退 enabled=false(名牌與新擺放停用,DOM 名牌不復活)。 */
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=844';
+var V = '?v=845';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* TAG_Y=螢幕名義頭頂偏移 */
-var PLATE_Y144 = 0.95, PLATE_Z144 = -1.67; /* v70.144 回退後實座標 */
-function platePos144(yOff) { /* 沿視線回退:yOff按比例降y退z,投影不變,等效深度=腳底 */
-  var k = yOff / TAG_Y;
-  return { y: +(PLATE_Y144 * k).toFixed(4), z: +(PLATE_Z144 * k).toFixed(4) };
+/* v70.145 回退公式修正(v144退過頭:把地面等效南移1.67同時當Δz又降y,
+   牌深度落到本體後0.76被自己頭切/設施牌埋牆):相機CAM_OFFSET(0,23.5,30.1)
+   lookAt y0.8,有效dy22.7 dz30.1 L37.7,closeness=(y*22.7+z*30.1)/37.7。
+   正確回退Δy=-0.363*yOff、Δz=-0.481*yOff使closeness=0,再沿視線微前置
+   +0.05 closeness(Δy+0.030,Δz+0.040)不被頭切、孤兒窗口地面等效僅0.06。
+   一般牌實座標約(0,1.45,-1.02),螢幕位置不變。 */
+function platePos145(yOff) {
+  return { y: +(yOff * 0.637 + 0.030).toFixed(4),
+           z: +(-0.481 * yOff + 0.040).toFixed(4) };
+}
+function plateCloseness145(pp) { /* 真算:相對腳底的視線深度 closeness */
+  return +(((pp.y * 22.7) + (pp.z * 30.1)) / 37.7).toFixed(4);
 } /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
 
@@ -176,8 +188,8 @@ function ensurePlate(R, w) {
   plate.center.set(0.5, 0);
   plate.scale.set(pw, pw * 0.27, 1);
   plate.userData.__plateW = pw; plate.userData.__plateH = pw * 0.27;
-  var pp144 = platePos144(w.yOff === undefined ? TAG_Y : w.yOff);
-  plate.position.set(0, pp144.y, pp144.z); /* v70.144 深度回退腳底 */
+  var pp145 = platePos145(w.yOff === undefined ? TAG_Y : w.yOff);
+  plate.position.set(0, pp145.y, pp145.z); /* v70.144 深度回退腳底 */
   plate.frustumCulled = false;
   plate.userData.__art132plate = 1; plate.userData.__art132 = 'nameplate';
   grp.add(plate); /* 牌掛本體群組,同移動 */
@@ -257,16 +269,28 @@ function buildingRects138() {
     rects.push({ key: 'portal', x0: L.portal[0] - 2.8, x1: L.portal[0] + 2.8,
       z0: L.portal[1] - 1.1, z1: L.portal[1] + 0.6, h: 4.9 });
     L.trees.forEach(function (t, i) {
-      rects.push({ key: 'tree' + i, x0: t[0] - 0.9 * t[2], x1: t[0] + 0.9 * t[2],
-        z0: t[1] - 0.9 * t[2], z1: t[1] + 0.9 * t[2], h: 4.5 * t[2] });
+      rects.push({ key: 'tree' + i, x0: t[0] - 1.4 * t[2], x1: t[0] + 1.4 * t[2],
+        z0: t[1] - 1.4 * t[2], z1: t[1] + 1.4 * t[2], h: 4.5 * t[2] }); /* v70.145 樹冠實寬 */
     });
   } catch (err) {}
   return rects;
 }
 function collectOccluders137(R, bodySet) {
   var now = Date.now();
+  /* v70.145 人遮擋(NPC本體+玩家)每幀新算不吃250ms快取,道具/建築走快取 */
+  var people145 = [];
+  (bodySet || new Set()).forEach(function (sp) {
+    if (!sp || !sp.visible) return;
+    var wp2 = worldOf(sp, sp.position.x, sp.position.z);
+    people145.push({ x: wp2.x, z: wp2.z,
+      w: Math.abs(sp.scale.x || 1.2), h: NPC_H, key: 'person145' });
+  });
+  if (R.player && R.player.pos)
+    people145.push({ x: R.player.pos.x, z: R.player.pos.z,
+      w: 1.2, h: NPC_H, key: 'player145' });
   if (occCache137.zone === R.ZONE.id && now - occCache137.t < 250)
-    return occCache137;
+    return { props: occCache137.props.concat(people145),
+             rects: occCache137.rects };
   var props = [], rects = [];
   R.ZONE.group.traverse(function (o) {
     if (!o.isSprite || !o.visible || bodySet.has(o)) return;
@@ -284,7 +308,7 @@ function collectOccluders137(R, bodySet) {
   });
   if (R.ZONE.id === 'prontera') rects = buildingRects138();
   occCache137 = { t: now, zone: R.ZONE.id, props: props, rects: rects };
-  return occCache137;
+  return { props: props.concat(people145), rects: rects };
 }
 /* v70.138 泡泡遮擋(名牌不用):dist參數保留相容,不再以玩家距離門檻,
    本體在建築/道具南側遮擋帶內=泡泡不顯示不離身 */
@@ -327,11 +351,12 @@ function applyPaired141(R, w, e, dec) {
   e.yOff = (w.yOff === undefined ? TAG_Y : w.yOff);
   if (w.actor) e.grp.position.set(w.x, ty, w.z); /* 群組=本體座標最後寫入 */
   else if (w.sp) { e.grp.position.x = w.x; e.grp.position.z = w.z; e.grp.position.y = ty; }
-  var ppA144 = platePos144(e.yOff);
-  e.plateY144 = ppA144.y; e.plateZ144 = ppA144.z;
-  e.plateDepthEqZ144 = w.z; /* 回退量補回等效深度=腳底z */
-  if (w.src === 'struct') e.plate.position.set(w.x, ty + ppA144.y, w.z + ppA144.z);
-  else e.plate.position.set(0, ppA144.y, ppA144.z); /* v70.144 (0,0.95,-1.67) */
+  var ppA145 = platePos145(e.yOff);
+  e.plateY144 = ppA145.y; e.plateZ144 = ppA145.z;
+  e.plateCloseness145 = plateCloseness145(ppA145); /* v70.145 真算不寫死 */
+  e.plateDepthEqZ144 = +(w.z + e.plateCloseness145 * 37.7 / 30.1).toFixed(4);
+  if (w.src === 'struct') e.plate.position.set(w.x, ty + ppA145.y, w.z + ppA145.z);
+  else e.plate.position.set(0, ppA145.y, ppA145.z); /* v70.145 約(0,1.45,-1.02) */
   e.near138 = dec.near;
   e.bodyRenderOrder = 100 + w.z; /* v70.143 腳底z排序,近距不置頂穿牆 */
   e.plate.renderOrder = e.bodyRenderOrder + 0.01; /* 同層,道具蓋本體必蓋牌 */
@@ -353,8 +378,8 @@ function applyPaired141(R, w, e, dec) {
     w.sp.renderOrder = e.bodyRenderOrder;
     if (w.sp.material) { w.sp.material.depthTest = true;
       w.sp.material.depthWrite = true; /* v70.144 本體寫深度成對 */
-      if (w.sp.material.alphaTest !== 0.5) {
-        w.sp.material.alphaTest = 0.5; w.sp.material.needsUpdate = true; } } /* v70.143 真深度 */
+      if (w.sp.material.alphaTest !== 0.35) {
+        w.sp.material.alphaTest = 0.35; w.sp.material.needsUpdate = true; } } /* v70.145 切邊降門檻減mipmap侵蝕 */
     if (w.actor && w.actor.sh) w.actor.sh.visible = dec.pairVisible;
   }
   e.bodyScreenVisible = dec.pairVisible && !dec.occludedBy && parentChainVisible(w.sp || e.plate); /* 泡泡用 */
@@ -422,7 +447,7 @@ var OWNER_LABEL = { '-8.8': '委託人艾蓮', '5.4': '雜貨商人', '7.6': '�
    副本入口拱門屋頂4.62上;舊旅館牌偏建築中心2.4、委託板牌壓板面、入口牌懸拱門內 */
 /* v70.143 設施牌掛立面低處(舊浮屋頂4.85/4.78冒充孤兒):委託板面頂2.3上
    2.42、旅館南立面(z=0.15)2.6、副本拱門南面2.6;diff另列struct不排除冒充 */
-var STRUCT = [['委託板', -5.4, 12.3, 2.42], ['旅館', -10.0, 0.15, 2.6], ['副本入口', 0, 17.2, 2.6]];
+var STRUCT = [['委託板', -5.4, 12.4, 2.42], ['旅館', -10.0, 0.25, 2.6], ['副本入口', 0, 17.3, 2.6]]; /* v70.145 錨南移0.1離立面 */
 
 function collectDesired(R) {
   var want = []; /* [{label,color,src,x,z,sp,actor,yOff,npcFile}] */
@@ -508,6 +533,37 @@ function screenRect143(R, x, yBot, z, w, h) {
       y0: Math.min(t.y, b.y), y1: Math.max(t.y, b.y) };
   } catch (err) { return null; }
 }
+function unionCover145(target, rects) { /* v70.145 矩形聯集覆蓋率(座標壓縮) */
+  if (!target || !rects.length) return 0;
+  var clipped = [];
+  rects.forEach(function (r) {
+    var x0 = Math.max(r.x0, target.x0), x1 = Math.min(r.x1, target.x1);
+    var y0 = Math.max(r.y0, target.y0), y1 = Math.min(r.y1, target.y1);
+    if (x1 > x0 && y1 > y0) clipped.push({ x0: x0, x1: x1, y0: y0, y1: y1 });
+  });
+  if (!clipped.length) return 0;
+  var xs = [];
+  clipped.forEach(function (r) { xs.push(r.x0, r.x1); });
+  xs.sort(function (a, b) { return a - b; });
+  var area = 0;
+  for (var i = 0; i + 1 < xs.length; i++) {
+    if (xs[i + 1] <= xs[i]) continue;
+    var iv = [];
+    clipped.forEach(function (r) {
+      if (r.x0 <= xs[i] && r.x1 >= xs[i + 1]) iv.push([r.y0, r.y1]); });
+    iv.sort(function (a, b) { return a[0] - b[0]; });
+    var cov = 0, cs = null, ce = null;
+    iv.forEach(function (p) {
+      if (cs === null) { cs = p[0]; ce = p[1]; }
+      else if (p[0] <= ce) { if (p[1] > ce) ce = p[1]; }
+      else { cov += ce - cs; cs = p[0]; ce = p[1]; }
+    });
+    if (cs !== null) cov += ce - cs;
+    area += (xs[i + 1] - xs[i]) * cov;
+  }
+  var total = Math.max(1, (target.x1 - target.x0) * (target.y1 - target.y0));
+  return +Math.min(1, area / total).toFixed(3);
+}
 function rectOverlap143(a, b) {
   if (!a || !b) return 0;
   var ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
@@ -524,21 +580,28 @@ function coverCheck143(R, w, e, bodySet) {
   var plateR = screenRect143(R, w.x, ty + yOff144, w.z, /* 螢幕名義位置,回退後投影不變 */
     e.plate.userData.__plateW || 2, e.plate.userData.__plateH || 0.55);
   var occ = collectOccluders137(R, bodySet || new Set());
-  var bodyCov = 0, plateCov = 0, by = null;
+  /* v70.145 聯集覆蓋(舊版取單一最大:兩件各蓋0.2實際0.4漏判);
+     occluder含南側NPC/玩家(person145/player145),自己不算 */
+  var occRects145 = [], by = null, bestSingle145 = 0;
   occ.props.forEach(function (pr) {
-    if (pr.z <= w.z) return; /* 只南側道具會蓋 */
+    if (pr.z <= w.z) return; /* 只南側會蓋 */
+    if (Math.abs(pr.x - w.x) < 0.01 && Math.abs(pr.z - w.z) < 0.01) return;
     var pr2 = screenRect143(R, pr.x, ty, pr.z, pr.w, pr.h);
-    var bc = rectOverlap143(bodyR, pr2), pc = rectOverlap143(plateR, pr2);
-    if (bc > bodyCov) { bodyCov = bc; by = pr.key; }
-    if (pc > plateCov) plateCov = pc;
+    if (!pr2) return;
+    var bc = rectOverlap143(bodyR, pr2);
+    if (bc > bestSingle145) { bestSingle145 = bc; by = pr.key; }
+    if (bc > 0 || rectOverlap143(plateR, pr2) > 0) occRects145.push(pr2);
   });
   occ.rects.forEach(function (r) {
     if (r.z1 <= w.z) return;
     var rr = screenRect143(R, (r.x0 + r.x1) / 2, ty, r.z1, r.x1 - r.x0, r.h);
-    var bc = rectOverlap143(bodyR, rr), pc = rectOverlap143(plateR, rr);
-    if (bc > bodyCov) { bodyCov = bc; by = 'rect:' + r.key; }
-    if (pc > plateCov) plateCov = pc;
+    if (!rr) return;
+    var bc = rectOverlap143(bodyR, rr);
+    if (bc > bestSingle145) { bestSingle145 = bc; by = 'rect:' + r.key; }
+    if (bc > 0 || rectOverlap143(plateR, rr) > 0) occRects145.push(rr);
   });
+  var bodyCov = unionCover145(bodyR, occRects145);
+  var plateCov = unionCover145(plateR, occRects145);
   return { bodyCover143: bodyCov, plateCover143: plateCov, coverBy143: by,
     coverMismatch143: Math.abs(bodyCov - plateCov) > 0.2 }; /* v70.144 門檻0.2 */
 }
@@ -602,11 +665,14 @@ function applyDepth144(R, bodySet) {
       u.__npcFile === 'blacksmith.webp' ||
       (u.__gateGuard && u.__gateGuardSign === undefined &&
        u.__gateGuardShadow === undefined);
-    if (isBody) { setMat144(o, 0.5, true); n.bodies++; return; }
+    if (isBody) { setMat144(o, 0.35, true); n.bodies++; return; } /* v70.145 alphaTest0.35 */
     if (R.ZONE.id === 'prontera' && o.renderOrder === 19 &&
         u.__z85 !== 'npc' && u.__z85 !== 'owner') { n.excluded++; return; } /* ro19點擊 */
-    if (u.__exitSign761 !== undefined || u.__gateGuardSign !== undefined ||
-        u.__gateGuardShadow !== undefined) { n.excluded++; return; } /* 浮牌/影 */
+    if (u.__exitSign761 !== undefined) { /* v70.145 出口牌收編真深度不穿牆 */
+      setMat144(o, 0, false); o.renderOrder = 100 + o.position.z;
+      n.excluded++; return; }
+    if (u.__gateGuardSign !== undefined ||
+        u.__gateGuardShadow !== undefined) { n.excluded++; return; } /* 影 */
     var tag = u.__art126 || u.__art128 || u.__art129 || u.__art130 ||
       u.__art131 || u.__art132 || u.__art133 || u.__art134;
     var isProp = (tag && tag !== 'shadow' && tag !== 'nameplate' &&
@@ -616,7 +682,7 @@ function applyDepth144(R, bodySet) {
       u.__z85 === 'sample126' || u.__z85 === 'stall' ||
       u.__newZone761 === 'southWallL' || u.__newZone761 === 'southWallR' ||
       u.__newZone761 === 'southGate';
-    if (isProp && o.renderOrder > 6) { setMat144(o, 0.5, true); n.props++; }
+    if (isProp && o.renderOrder > 6) { setMat144(o, 0.35, true); n.props++; } /* v70.145 */
     else n.excluded++;
   });
   lastDepth144 = n;
@@ -725,6 +791,7 @@ function sync141() {
         screenPlateVisible: screenPlate,
         cover143: dec.cover144,
         plateY144: e.plateY144, plateZ144: e.plateZ144,
+        plateCloseness145: e.plateCloseness145,
         plateDepthEqZ144: e.plateDepthEqZ144,
         plateDepthEqDelta144: +(e.plateDepthEqZ144 - w.z).toFixed(3),
         bodyAlphaTest144: (w.sp && w.sp.material) ? (w.sp.material.alphaTest || 0) : null,
@@ -822,7 +889,7 @@ function prop132(parent, file, x, z, h, mirror) {
   var aspect = ASPECT132[file];
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
     map: tex('assets/sample132/' + file + '.webp'), transparent: true,
-    depthTest: true, depthWrite: true, alphaTest: 0.5 })); /* v70.144 道具寫深度 */
+    depthTest: true, depthWrite: true, alphaTest: 0.35 })); /* v70.145 道具寫深度切邊0.35 */
   sp.center.set(0.5, 0.02); /* 腳底錨 */
   sp.scale.set((mirror ? -1 : 1) * h * aspect, h, 1);
   sp.position.set(x, 0, z);
@@ -879,7 +946,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.144',
+  version: '70.145',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

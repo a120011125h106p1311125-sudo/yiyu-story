@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=844', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=845', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
@@ -85,7 +85,7 @@ function makeActor(g, sheet, x, z, kind){
   grp.position.set(x, 0, z);
   g.add(grp);
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
-    transparent:true, depthWrite:true, depthTest:true, alphaTest:0.5, opacity:0 })); /* v70.144 本體寫深度,未就緒opacity0 discard */
+    transparent:true, depthWrite:true, depthTest:true, alphaTest:0.35, opacity:0 })); /* v70.144 本體寫深度,未就緒opacity0 discard */
   sp.center.set(0.5,0); sp.scale.set(CELL,CELL,1);
   sp.position.set(0,0,0); sp.renderOrder = 100 + z; sp.frustumCulled = false;
   sp.userData.__central = 1; sp.userData.__routeA = 1; sp.userData.__actorBody137 = kind;

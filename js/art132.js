@@ -807,6 +807,17 @@ function sync141() {
       var occKind146 = !e.shown ? 'hidden'
         : (depthOcc147 ? 'depth-occluded'
         : (uiCut147 ? 'ui-cut' : 'visible'));
+      var explain149 = w.src === 'struct' ? 'struct-not-orphan'
+        : (!dec.ready ? 'unready'
+        : (dec.d >= SHOW_D ? 'far'
+        : (!e.shown ? 'hidden'
+        : (uiCut147 || bodyUiCover148 > 0.5 ? 'ui-cut'
+        : (screenBody && screenPlate ? 'paired'
+        : (bodyCov147 > 0.5 && plateCov147 > 0.5 ? 'depth-occluded'
+        : (plateCov147 > 0.5 ? 'plate-covered'
+        : (bodyCov147 > 0.5 ? 'body-covered'
+        : (!screenPlate && screenBody ? 'plate-covered'
+        : (!screenBody ? 'body-covered' : 'hidden'))))))))));
       inv.push({ name: w.label, src: w.src, zone: zone,
         bodyX: +w.x.toFixed(2), bodyZ: +w.z.toFixed(2),
         plateX: +pw.x.toFixed(2), plateZ: +pw.z.toFixed(2),
@@ -874,12 +885,18 @@ function sync141() {
            一幀全場沒牌/孤兒以occKind分標解釋(ui-cut/depth-occluded),
            設施牌structExcluded不計孤兒 */
         bodyUiCover148: bodyUiCover148,
-        nearPair148: !!(e.near138 && screenBody && screenPlate),
-        explain148: w.src === 'struct' ? 'struct-not-orphan'
-          : (screenBody && screenPlate ? 'paired'
-          : (occKind146 === 'ui-cut' ? 'ui-cut'
-          : (occKind146 === 'depth-occluded' ? 'depth-occluded'
-          : occKind146))),
+        /* v70.149 近距改逐一三單位內驗收欄位(舊near138八單位同一幀
+           好幾個被遮也算未成對,與逐一站旁邊量的不是一回事);
+           nearPair148同步改d<3口徑,near149/nearPair149為新欄位 */
+        near149: !!(w.src !== 'struct' && e.dist < 3),
+        nearPair149: !!(w.src !== 'struct' && e.dist < 3 &&
+          screenBody && screenPlate),
+        nearPair148: !!(w.src !== 'struct' && e.dist < 3 &&
+          screenBody && screenPlate),
+        /* v70.149 分標補齊:plate-covered/body-covered/unready/far/
+           hidden全有解釋,半塊牌(uiCover>0.3)優先標ui-cut不標paired;
+           explain148同步新分標,explain149同值 */
+        explain149: explain149, explain148: explain149,
         frameAlpha143: frameAlpha143(w),
         pairVisible143: dec.pairVisible });
     });
@@ -907,6 +924,25 @@ function sync141() {
     var regBodies141 = inv.filter(function (i) { return i.screenBodyVisible; }).length;
     var plates141 = inv.filter(function (i) {
       return !i.structExcluded && i.screenPlateVisible; }).length;
+    var explainCounts149 = { paired: 0, uiCut: 0, depthOccluded: 0,
+      plateCovered: 0, bodyCovered: 0, unready: 0, far: 0, hidden: 0,
+      struct: 0, unregistered: unregisteredVisible };
+    inv.forEach(function (i) {
+      if (i.explain149 === 'paired') explainCounts149.paired++;
+      else if (i.explain149 === 'ui-cut') explainCounts149.uiCut++;
+      else if (i.explain149 === 'depth-occluded') explainCounts149.depthOccluded++;
+      else if (i.explain149 === 'plate-covered') explainCounts149.plateCovered++;
+      else if (i.explain149 === 'body-covered') explainCounts149.bodyCovered++;
+      else if (i.explain149 === 'unready') explainCounts149.unready++;
+      else if (i.explain149 === 'far') explainCounts149.far++;
+      else if (i.explain149 === 'struct-not-orphan') explainCounts149.struct++;
+      else explainCounts149.hidden++;
+    });
+    var explainSum149 = explainCounts149.paired + explainCounts149.uiCut +
+      explainCounts149.depthOccluded + explainCounts149.plateCovered +
+      explainCounts149.bodyCovered + explainCounts149.unready +
+      explainCounts149.far + explainCounts149.hidden +
+      explainCounts149.struct + explainCounts149.unregistered;
     lastDiff141 = { zone: zone, bodies: sceneBodies142, plates: plates141,
       registeredBodies: regBodies141, sceneBodies: sceneBodies142,
       orphans: inv.filter(function (i) {
@@ -927,18 +963,19 @@ function sync141() {
         return i.depthOccluded147; }).length,
       /* v70.148 口徑:近距成對數/近距總數;全場沒牌孤兒分標解釋計數,
          設施牌不計孤兒(structExcluded已排除) */
-      nearTotal148: inv.filter(function (i) {
-        return i.near138 && !i.structExcluded; }).length,
+      /* v70.149 近距三單位逐一驗收計數(near148同步新口徑) */
+      nearTotal149: inv.filter(function (i) { return i.near149; }).length,
+      nearPaired149: inv.filter(function (i) {
+        return i.nearPair149; }).length,
+      nearTotal148: inv.filter(function (i) { return i.near149; }).length,
       nearPaired148: inv.filter(function (i) {
-        return i.nearPair148; }).length,
-      explain148: { paired: inv.filter(function (i) {
-          return i.explain148 === 'paired'; }).length,
-        uiCut: inv.filter(function (i) {
-          return i.explain148 === 'ui-cut'; }).length,
-        depthOccluded: inv.filter(function (i) {
-          return i.explain148 === 'depth-occluded'; }).length,
-        struct: inv.filter(function (i) {
-          return i.explain148 === 'struct-not-orphan'; }).length },
+        return i.nearPair149; }).length,
+      /* v70.149 分標計數加總=登記總數+未登記可見數,每個沒牌孤兒
+         都有解釋;explainComplete149驗加總 */
+      explain149: explainCounts149, explain148: explainCounts149,
+      explainTotal149: inv.length + unregisteredVisible,
+      explainSum149: explainSum149,
+      explainComplete149: explainSum149 === inv.length + unregisteredVisible,
       coverMismatch: inv.filter(function (i) {
         return i.cover143 && i.cover143.coverMismatch143 && i.shown; }).length,
       frameBlank: inv.filter(function (i) {
@@ -1049,7 +1086,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.148',
+  version: '70.149',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

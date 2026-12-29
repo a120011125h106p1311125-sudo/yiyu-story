@@ -1007,8 +1007,19 @@
           pickFolkTarget(f);
         } else {
           const step = Math.min(d, f.speed * dt);
-          f.x += (dx / d) * step;
-          f.z += (dz / d) * step;
+          /* v70.144 每步查路徑:下一步不淨空先滑軸,兩軸都擋就換目標
+             (居民/衛兵路線同查,不穿建築道具不站屋頂樹上;當前已在
+             不淨空處則照走逃出不凍結) */
+          const nx144 = f.x + (dx / d) * step, nz144 = f.z + (dz / d) * step;
+          if (folkSpotFree(nx144, nz144) || !folkSpotFree(f.x, f.z)) {
+            f.x = nx144; f.z = nz144;
+          } else if (folkSpotFree(nx144, f.z) && Math.abs(dx) > 0.01) {
+            f.x = nx144;
+          } else if (folkSpotFree(f.x, nz144) && Math.abs(dz) > 0.01) {
+            f.z = nz144;
+          } else {
+            pickFolkTarget(f); /* 擋住換目標,衛兵路線推進下一站折返 */
+          }
           window.__TPDBG__.mv++;
           // v70.96 sheet居民由npcart切幀:舊版每190ms把map換回單圖又鏡像
           // 翻面,與sheet方向列打架=幀錯誤/複製人閃爍。sheet居民不換圖不翻面。

@@ -40,7 +40,7 @@ function addShadow(parent, x, z, w, d) {
 }
 function sprite(parent, file, x, z, h, aspect, ground) {
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: tex('assets/sample126/' + file), transparent: true, depthTest: true, depthWrite: false }));
+    map: tex('assets/sample126/' + file), transparent: true, depthTest: true, depthWrite: !ground, alphaTest: ground ? 0 : 0.5 })); /* v70.144 地面層不寫 */
   sp.center.set(0.5, 0.02);
   sp.scale.set(h * aspect, h, 1);
   sp.position.set(x, 0, z);

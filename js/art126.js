@@ -47,7 +47,7 @@ function addShadow(parent, x, z, w, d, y) {
 /* ---- 樣張精靈（腳底錨點、依腳底 z 排序、正確遮擋） ---- */
 function sampleSprite(parent, file, x, z, h, aspect) {
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: tex('assets/sample126/' + file), transparent: true, depthTest: true, depthWrite: false }));
+    map: tex('assets/sample126/' + file), transparent: true, depthTest: true, depthWrite: true, alphaTest: 0.5 })); /* v70.144 道具/本體寫深度 */
   sp.center.set(0.5, 0.02);
   sp.scale.set(h * aspect, h, 1);
   sp.position.set(x, 0, z);

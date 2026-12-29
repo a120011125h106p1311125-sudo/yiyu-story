@@ -46,7 +46,7 @@ function addShadow(parent, x, z, w, d) {
 }
 function sprite(parent, path, x, z, h, aspect, ground) {
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: tex(path), transparent: true, depthTest: true, depthWrite: false }));
+    map: tex(path), transparent: true, depthTest: true, depthWrite: !ground, alphaTest: ground ? 0 : 0.5 })); /* v70.144 */
   sp.center.set(0.5, 0.02);
   sp.scale.set(h * aspect, h, 1);
   sp.position.set(x, 0, z);

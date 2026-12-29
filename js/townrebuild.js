@@ -115,7 +115,7 @@ function ensurePlane(R){
     var t=new THREE.TextureLoader().load(file+V);
     if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
     t.anisotropy=16;
-    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:true,depthWrite:false}));
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:true,depthWrite:true,alphaTest:0.5}) /* v70.144 城牆城門寫深度 */);
     sp.scale.set(w,h,1);sp.center.set(0.5,0.02);sp.position.set(x,0,z);
     sp.renderOrder=100+z;sp.frustumCulled=false;sp.name=name;sp.userData.__newZone761=name;
     R.ZONE.group.add(sp);return sp;
@@ -275,7 +275,7 @@ function ensureGuards(R){
   var sp=null;
   guards.forEach(function(g){if(Math.abs(worldX141(g)-gx)<1.5)sp=g;});
   if(!sp){
-   sp=new THREE.Sprite(new THREE.SpriteMaterial({map:want,transparent:true,depthWrite:false,depthTest:true,opacity:1})); /* v70.143 真深度城牆自然遮擋 */
+   sp=new THREE.Sprite(new THREE.SpriteMaterial({map:want,transparent:true,depthWrite:true,depthTest:true,alphaTest:0.5,opacity:1}) /* v70.144 守衛本體寫深度 */); /* v70.143 真深度城牆自然遮擋 */
    sp.userData.__gateGuard=1;sp.frustumCulled=false;
    sp.center.set(0.5,0.02);sp.renderOrder=100-18.4;
    sp.position.set(gx,0,-18.4);

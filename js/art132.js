@@ -53,13 +53,23 @@
    自然遮擋,近距不穿牆;成對決策只管ready/距離/hideAll,遮擋判定
    只供泡泡;設施牌掛立面低處diff另列struct;diff加螢幕投影覆蓋+
    幀alpha,sync例外diff標error不留舊0。
+   v70.144 真深度補完:名牌沿視線回退(0,0.95,-1.67)深度對齊腳底
+   螢幕位置不變,設施/模板依yOff同公式;道具sprite+NPC本體統一
+   alphaTest0.5+depthWrite=true成對(名牌depthWrite=false alphaTest0
+   保遠距fade),sync繪製前traverse守正材質(陰影/地面散布/ro19點擊/
+   出口牌排除);泡泡改bodyCover>0.3藏廢窄帶occlusion;cover門檻0.2。
    可回退 enabled=false(名牌與新擺放停用,DOM 名牌不復活)。 */
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=843';
+var V = '?v=844';
 var enabled = true;
-var NPC_H = 2.05, TAG_Y = 2.22; /* 2.22 固定頭頂偏移 */
+var NPC_H = 2.05, TAG_Y = 2.22; /* TAG_Y=螢幕名義頭頂偏移 */
+var PLATE_Y144 = 0.95, PLATE_Z144 = -1.67; /* v70.144 回退後實座標 */
+function platePos144(yOff) { /* 沿視線回退:yOff按比例降y退z,投影不變,等效深度=腳底 */
+  var k = yOff / TAG_Y;
+  return { y: +(PLATE_Y144 * k).toFixed(4), z: +(PLATE_Z144 * k).toFixed(4) };
+} /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
 
 /* ---- DOM 投影名牌全廢棄:CSS !important 蓋 bundle 每幀 inline 寫入 ---- */
@@ -162,11 +172,12 @@ function ensurePlate(R, w) {
   var pw = plateWidth(w.label);
   var plate = new THREE.Sprite(new THREE.SpriteMaterial({
     map: plateTex(w.label, w.color), transparent: true,
-    depthTest: true, depthWrite: false, opacity: 1 })); /* v70.143 真深度 */
+    depthTest: true, depthWrite: false, alphaTest: 0, opacity: 1 })); /* v70.144 牌不寫深度保fade */ /* v70.143 真深度 */
   plate.center.set(0.5, 0);
   plate.scale.set(pw, pw * 0.27, 1);
   plate.userData.__plateW = pw; plate.userData.__plateH = pw * 0.27;
-  plate.position.set(0, w.yOff === undefined ? TAG_Y : w.yOff, 0);
+  var pp144 = platePos144(w.yOff === undefined ? TAG_Y : w.yOff);
+  plate.position.set(0, pp144.y, pp144.z); /* v70.144 深度回退腳底 */
   plate.frustumCulled = false;
   plate.userData.__art132plate = 1; plate.userData.__art132 = 'nameplate';
   grp.add(plate); /* 牌掛本體群組,同移動 */
@@ -261,7 +272,7 @@ function collectOccluders137(R, bodySet) {
     if (!o.isSprite || !o.visible || bodySet.has(o)) return;
     if (o.userData && (o.userData.__art132plate || o.userData.__actorBody137)) return;
     var h = Math.abs(o.scale.y || 0), w = Math.abs(o.scale.x || 0);
-    if (h <= TAG_Y || o.renderOrder <= 6) return; /* v70.138 高>牌高2.22才可能遮泡泡 */
+    if (h <= 0.5 || o.renderOrder <= 6) return; /* v70.144 bodyCover收矮道具,地面層ro6排除 */ /* v70.138 高>牌高2.22才可能遮泡泡 */
     var tag = o.userData && (o.userData.__art126 || o.userData.__art128 ||
       o.userData.__art129 || o.userData.__art130 || o.userData.__art131 ||
       o.userData.__art132 || o.userData.__art133 || o.userData.__art134 ||
@@ -301,21 +312,26 @@ function pairedDecision141(R, w, e, hideAll, bodySet) {
     ? Math.hypot(w.x - R.player.pos.x, w.z - R.player.pos.z) : 999;
   var near = nearHyst138(e, d);
   var ready = bodyReady136(w);
-  var occludedBy = (w.src !== 'struct')
-    ? occlusionAt137(R, w.x, w.z, d, bodySet) : null;
+  /* v70.144 泡泡廢窄帶occlusion:本體覆蓋>0.3即藏,cover算一次共用 */
+  var cover144 = (w.src !== 'struct') ? coverCheck143(R, w, e, bodySet) : null;
+  var occludedBy = (cover144 && cover144.bodyCover143 > 0.3)
+    ? (cover144.coverBy143 || 'bodyCover144') : null;
   /* v70.143 真深度:遮擋交深度緩衝(建築寫深度),成對決策不再判遮藏人
      (判遮藏+穿牆必顯正是站屋頂/孤兒根源);occludedBy只供泡泡 */
   var pairVisible = ready && !hideAll && d < SHOW_D;
   return { d: d, near: near, ready: ready, occludedBy: occludedBy,
-    pairVisible: pairVisible };
+    cover144: cover144, pairVisible: pairVisible };
 }
 function applyPaired141(R, w, e, dec) {
   var ty = R.terrainY ? R.terrainY(w.x, w.z) : 0;
   e.yOff = (w.yOff === undefined ? TAG_Y : w.yOff);
   if (w.actor) e.grp.position.set(w.x, ty, w.z); /* 群組=本體座標最後寫入 */
   else if (w.sp) { e.grp.position.x = w.x; e.grp.position.z = w.z; e.grp.position.y = ty; }
-  if (w.src === 'struct') e.plate.position.set(w.x, ty + e.yOff, w.z);
-  else e.plate.position.set(0, e.yOff, 0);
+  var ppA144 = platePos144(e.yOff);
+  e.plateY144 = ppA144.y; e.plateZ144 = ppA144.z;
+  e.plateDepthEqZ144 = w.z; /* 回退量補回等效深度=腳底z */
+  if (w.src === 'struct') e.plate.position.set(w.x, ty + ppA144.y, w.z + ppA144.z);
+  else e.plate.position.set(0, ppA144.y, ppA144.z); /* v70.144 (0,0.95,-1.67) */
   e.near138 = dec.near;
   e.bodyRenderOrder = 100 + w.z; /* v70.143 腳底z排序,近距不置頂穿牆 */
   e.plate.renderOrder = e.bodyRenderOrder + 0.01; /* 同層,道具蓋本體必蓋牌 */
@@ -327,16 +343,24 @@ function applyPaired141(R, w, e, dec) {
   e.plate.visible = e.shown;
   if (e.plate.material) {
     e.plate.material.opacity = dec.near ? 1 : fadeOf(dec.d);
-    e.plate.material.depthTest = true; /* v70.143 真深度,牆後牌被牆擋 */
+    e.plate.material.depthTest = true;
+    e.plate.material.depthWrite = false; /* v70.144 牌不寫深度 */
+    if (e.plate.material.alphaTest !== 0) {
+      e.plate.material.alphaTest = 0; e.plate.material.needsUpdate = true; } /* v70.143 真深度,牆後牌被牆擋 */
   }
   if (w.sp) {
     w.sp.visible = dec.pairVisible; /* 本體與牌同一決策 */
     w.sp.renderOrder = e.bodyRenderOrder;
-    if (w.sp.material) w.sp.material.depthTest = true; /* v70.143 真深度 */
+    if (w.sp.material) { w.sp.material.depthTest = true;
+      w.sp.material.depthWrite = true; /* v70.144 本體寫深度成對 */
+      if (w.sp.material.alphaTest !== 0.5) {
+        w.sp.material.alphaTest = 0.5; w.sp.material.needsUpdate = true; } } /* v70.143 真深度 */
     if (w.actor && w.actor.sh) w.actor.sh.visible = dec.pairVisible;
   }
   e.bodyScreenVisible = dec.pairVisible && !dec.occludedBy && parentChainVisible(w.sp || e.plate); /* 泡泡用 */
+  e.bodyCover144 = dec.cover144 ? dec.cover144.bodyCover143 : null;
   if (w.actor) { w.actor.occludedBy = dec.occludedBy;
+    w.actor.bodyCover144 = e.bodyCover144; /* v70.144 泡泡bodyCover */
     w.actor.pairVisible143 = dec.pairVisible; /* v70.143 泡泡ready讀成對決策 */
     w.actor.bodyScreenVisible = dec.pairVisible && !dec.occludedBy; }
   if (w.sp && w.sp.userData) w.sp.userData.__occludedBy137 = dec.occludedBy;
@@ -496,7 +520,8 @@ function coverCheck143(R, w, e, bodySet) {
   var ty = R.terrainY ? R.terrainY(w.x, w.z) : 0;
   var bw = Math.abs((w.sp && w.sp.scale.x) || 1.2);
   var bodyR = screenRect143(R, w.x, ty, w.z, bw, NPC_H);
-  var plateR = screenRect143(R, w.x, ty + e.yOff, w.z,
+  var yOff144 = e.yOff === undefined ? (w.yOff === undefined ? TAG_Y : w.yOff) : e.yOff;
+  var plateR = screenRect143(R, w.x, ty + yOff144, w.z, /* 螢幕名義位置,回退後投影不變 */
     e.plate.userData.__plateW || 2, e.plate.userData.__plateH || 0.55);
   var occ = collectOccluders137(R, bodySet || new Set());
   var bodyCov = 0, plateCov = 0, by = null;
@@ -504,19 +529,18 @@ function coverCheck143(R, w, e, bodySet) {
     if (pr.z <= w.z) return; /* 只南側道具會蓋 */
     var pr2 = screenRect143(R, pr.x, ty, pr.z, pr.w, pr.h);
     var bc = rectOverlap143(bodyR, pr2), pc = rectOverlap143(plateR, pr2);
-    if (bc > bodyCov) bodyCov = bc;
-    if (pc > plateCov) { plateCov = pc; by = pr.key; }
+    if (bc > bodyCov) { bodyCov = bc; by = pr.key; }
+    if (pc > plateCov) plateCov = pc;
   });
   occ.rects.forEach(function (r) {
     if (r.z1 <= w.z) return;
     var rr = screenRect143(R, (r.x0 + r.x1) / 2, ty, r.z1, r.x1 - r.x0, r.h);
     var bc = rectOverlap143(bodyR, rr), pc = rectOverlap143(plateR, rr);
-    if (bc > bodyCov) bodyCov = bc;
-    if (pc > plateCov) { plateCov = pc; by = 'rect:' + r.key; }
+    if (bc > bodyCov) { bodyCov = bc; by = 'rect:' + r.key; }
+    if (pc > plateCov) plateCov = pc;
   });
   return { bodyCover143: bodyCov, plateCover143: plateCov, coverBy143: by,
-    coverMismatch143: Math.abs(bodyCov - plateCov) > 0.5 &&
-      ((bodyCov > 0.5) !== (plateCov > 0.5)) };
+    coverMismatch143: Math.abs(bodyCov - plateCov) > 0.2 }; /* v70.144 門檻0.2 */
 }
 /* v70.143 幀alpha:抽樣本體當前幀中心alpha,空白幀牌照顯示=孤兒要查到 */
 var frameAlphaCache143 = {};
@@ -556,6 +580,48 @@ function worldOf(o, fx, fz) {
 /* v70.141 同步搬進fix754 renderer.render鉤子preRender最後寫入
    (app更新後、繪製前同幀定案),廢art132自有RAF慢一幀;
    鉤子未就緒時500ms保底interval(hook就緒即停寫)。 */
+
+/* v70.144 道具/本體材質守正:sync繪製前traverse分類統一
+   alphaTest0.5+depthWrite=true成對(建立處分散art126-134/townrebuild/
+   app,interval新擺放也涵蓋);名牌alpha0/dw false;陰影/地面散布
+   (ro<=6)/ro19點擊/出口浮牌排除不寫深度 */
+var lastDepth144 = null;
+function setMat144(o, alpha, dw) {
+  var m = o.material; if (!m) return;
+  m.depthTest = true; m.depthWrite = dw;
+  if (m.alphaTest !== alpha) { m.alphaTest = alpha; m.needsUpdate = true; }
+}
+function applyDepth144(R, bodySet) {
+  var n = { props: 0, bodies: 0, plates: 0, excluded: 0 };
+  R.ZONE.group.traverse(function (o) {
+    if (!o.isSprite || !o.material) return;
+    var u = o.userData || {};
+    if (u.__art132plate) { setMat144(o, 0, false); n.plates++; return; }
+    var isBody = bodySet.has(o) || u.__actorBody137 ||
+      u.__npcFile === 'guard.webp' || u.__npcFile === 'maid.webp' ||
+      u.__npcFile === 'blacksmith.webp' ||
+      (u.__gateGuard && u.__gateGuardSign === undefined &&
+       u.__gateGuardShadow === undefined);
+    if (isBody) { setMat144(o, 0.5, true); n.bodies++; return; }
+    if (R.ZONE.id === 'prontera' && o.renderOrder === 19 &&
+        u.__z85 !== 'npc' && u.__z85 !== 'owner') { n.excluded++; return; } /* ro19點擊 */
+    if (u.__exitSign761 !== undefined || u.__gateGuardSign !== undefined ||
+        u.__gateGuardShadow !== undefined) { n.excluded++; return; } /* 浮牌/影 */
+    var tag = u.__art126 || u.__art128 || u.__art129 || u.__art130 ||
+      u.__art131 || u.__art132 || u.__art133 || u.__art134;
+    var isProp = (tag && tag !== 'shadow' && tag !== 'nameplate' &&
+        tag !== 'ground2' && tag !== 'central' && tag !== 'wild' &&
+        tag !== 'central-sample' && tag !== 'wild-sample' &&
+        tag !== 'new' && tag !== 'body-group141') ||
+      u.__z85 === 'sample126' || u.__z85 === 'stall' ||
+      u.__newZone761 === 'southWallL' || u.__newZone761 === 'southWallR' ||
+      u.__newZone761 === 'southGate';
+    if (isProp && o.renderOrder > 6) { setMat144(o, 0.5, true); n.props++; }
+    else n.excluded++;
+  });
+  lastDepth144 = n;
+  return n;
+}
 function sync141() {
   var R = window.__RO3__;
   if (!R || !R.ZONE || !R.ZONE.group) {
@@ -581,7 +647,8 @@ function sync141() {
     });
     var bodySet = new Set();
     want.forEach(function (w) { if (w.sp) bodySet.add(w.sp); });
-    removeOldPlates141(R, bodySet); /* v70.142 先登記再刪重複體,不誤刪正牌 */
+    removeOldPlates141(R, bodySet);
+    applyDepth144(R, bodySet); /* v70.144 繪製前材質守正 */ /* v70.142 先登記再刪重複體,不誤刪正牌 */
     var tpl139 = want.filter(function (w) { return w.src === 'template'; })
       .map(function (w) { return { file: w.npcFile, label: w.label,
         x: +w.x.toFixed(1), z: +w.z.toFixed(1) }; });
@@ -656,7 +723,15 @@ function sync141() {
           : (dec.occludedBy ? 'paired-hide-occluded' : 'paired-hide'))),
         screenBodyVisible: screenBody,
         screenPlateVisible: screenPlate,
-        cover143: w.src === 'struct' ? null : coverCheck143(R, w, e, bodySet),
+        cover143: dec.cover144,
+        plateY144: e.plateY144, plateZ144: e.plateZ144,
+        plateDepthEqZ144: e.plateDepthEqZ144,
+        plateDepthEqDelta144: +(e.plateDepthEqZ144 - w.z).toFixed(3),
+        bodyAlphaTest144: (w.sp && w.sp.material) ? (w.sp.material.alphaTest || 0) : null,
+        bodyDepthWrite144: (w.sp && w.sp.material) ? !!w.sp.material.depthWrite : null,
+        plateAlphaTest144: e.plate.material ? (e.plate.material.alphaTest || 0) : null,
+        plateDepthWrite144: e.plate.material ? !!e.plate.material.depthWrite : null,
+        bodyCover144: e.bodyCover144,
         frameAlpha143: frameAlpha143(w),
         pairVisible143: dec.pairVisible });
     });
@@ -698,6 +773,7 @@ function sync141() {
         return i.cover143 && i.cover143.coverMismatch143 && i.shown; }).length,
       frameBlank: inv.filter(function (i) {
         return i.frameAlpha143 === 0 && i.screenPlateVisible; }).length,
+      depth144: lastDepth144,
       error: null,
       unregisteredBodies: unregistered,
       unregisteredVisible: unregisteredVisible,
@@ -746,7 +822,7 @@ function prop132(parent, file, x, z, h, mirror) {
   var aspect = ASPECT132[file];
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
     map: tex('assets/sample132/' + file + '.webp'), transparent: true,
-    depthTest: true, depthWrite: false }));
+    depthTest: true, depthWrite: true, alphaTest: 0.5 })); /* v70.144 道具寫深度 */
   sp.center.set(0.5, 0.02); /* 腳底錨 */
   sp.scale.set((mirror ? -1 : 1) * h * aspect, h, 1);
   sp.position.set(x, 0, z);
@@ -803,7 +879,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.143',
+  version: '70.144',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

@@ -238,7 +238,7 @@ function addShadow(parent, x, z, w, d) {
 }
 function sprite131(parent, file, x, z, h, aspect) {
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: tex('assets/sample131/' + file), transparent: true, depthTest: true, depthWrite: false }));
+    map: tex('assets/sample131/' + file), transparent: true, depthTest: true, depthWrite: true, alphaTest: 0.5 })); /* v70.144 */
   sp.center.set(0.5, 0.02);
   sp.scale.set(h * aspect, h, 1);
   sp.position.set(x, 0, z);

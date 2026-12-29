@@ -1009,8 +1009,19 @@
           pickFolkTarget(f);
         } else {
           const step = Math.min(d, f.speed * dt);
-          f.x += (dx / d) * step;
-          f.z += (dz / d) * step;
+          /* v70.144 每步查路徑:下一步不淨空先滑軸,兩軸都擋就換目標
+             (居民/衛兵路線同查,不穿建築道具不站屋頂樹上;當前已在
+             不淨空處則照走逃出不凍結) */
+          const nx144 = f.x + (dx / d) * step, nz144 = f.z + (dz / d) * step;
+          if (folkSpotFree(nx144, nz144) || !folkSpotFree(f.x, f.z)) {
+            f.x = nx144; f.z = nz144;
+          } else if (folkSpotFree(nx144, f.z) && Math.abs(dx) > 0.01) {
+            f.x = nx144;
+          } else if (folkSpotFree(f.x, nz144) && Math.abs(dz) > 0.01) {
+            f.z = nz144;
+          } else {
+            pickFolkTarget(f); /* 擋住換目標,衛兵路線推進下一站折返 */
+          }
           window.__TPDBG__.mv++;
           if (f.sp && f.sp.parent) {
             f.sp.material.map = (Math.floor(now / 190) % 2) ? f.a1 : f.a0;
@@ -2020,7 +2031,7 @@
         for (var i = 0; i < acts.length; i++)
           if (acts[i].kind === 'owner' && acts[i].x === ox && acts[i].sp)
             return { x: acts[i].x, z: acts[i].z, y: 2.85,
-              ready: !!acts[i].bodyTexReady && acts[i].pairVisible143 !== false && !acts[i].occludedBy,
+              ready: !!acts[i].bodyTexReady && acts[i].pairVisible143 === true && !acts[i].occludedBy,
               occluded: !!acts[i].occludedBy }; /* v70.143 ready讀pairVisible */ /* v70.137 就緒+未被遮才泡泡,錨本體sp.position,高度牌頂2.77+0.08 */
       } catch (e) {}
       return null;
@@ -2047,11 +2058,11 @@
       if (!fa.__bubKey143) fa.__bubKey143 = 'f_actor_' + (fa.grp && fa.grp.uuid ? fa.grp.uuid : i + '_' + fa.sheet);
       cands.push({ key: fa.__bubKey143, x: fa.grp.position.x,
         z: fa.grp.position.z, y: 2.85,
-        ready: !!(fa.bodyTexReady && fa.pairVisible143 !== false && !fa.occludedBy),
+        ready: !!(fa.bodyTexReady && fa.pairVisible143 === true && !fa.occludedBy),
         line: FOLK_LINE[i % FOLK_LINE.length],
         getPos: (function (a2) { return function () {
           return a2 && a2.sp ? { x: a2.grp.position.x, z: a2.grp.position.z, y: 2.85,
-            ready: !!(a2.bodyTexReady && a2.pairVisible143 !== false && !a2.occludedBy),
+            ready: !!(a2.bodyTexReady && a2.pairVisible143 === true && !a2.occludedBy),
             occluded: !!a2.occludedBy } : null; }; })(fa) });
     });
 

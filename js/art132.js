@@ -30,7 +30,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=834';
+var V = '?v=835';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
@@ -65,27 +65,27 @@ function plateTex(label, color) {
   if (plateTexCache[key]) return plateTexCache[key];
   var c = document.createElement('canvas'); c.width = 640; c.height = 160;
   var g = c.getContext('2d');
-  g.fillStyle = 'rgba(24,30,22,0.58)';
+  g.fillStyle = 'rgba(24,30,22,0.45)'; /* v70.135 底更透,不成黑條 */
   var r = 34;
   g.beginPath();
   g.moveTo(10 + r, 18); g.arcTo(630, 18, 630, 142, r); g.arcTo(630, 142, 10, 142, r);
   g.arcTo(10, 142, 10, 18, r); g.arcTo(10, 18, 630, 18, r); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(217,180,90,0.85)'; g.lineWidth = 5; g.stroke();
-  g.font = '900 62px "Noto Sans TC","Microsoft YaHei",sans-serif';
+  g.font = '900 76px "Noto Sans TC","Microsoft YaHei",sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 10; g.strokeStyle = 'rgba(43,33,24,0.92)';
+  g.lineWidth = 6; /* v70.135 描邊變細不吃白字 */ g.strokeStyle = 'rgba(43,33,24,0.92)';
   g.strokeText(label, 320, 84);
   g.fillStyle = color;
   g.fillText(label, 320, 84);
   var t = new THREE.CanvasTexture(c);
-  t.anisotropy = 16; t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 16; t.generateMipmaps = false; /* v70.135 關mipmap縮小模糊,小字不被平均掉 */
+  t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
   if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
   plateTexCache[key] = t;
   return t;
 }
-function plateWidth(label) { /* v70.134 牌面收小:寬上限2.2,不再大膠囊浮頭 */
-  return Math.max(1.3, Math.min(2.2, 1.05 + label.length * 0.19));
+function plateWidth(label) { /* v70.135 牌面放大到字可讀:居民2字寬2.04,字高估算>=10px */
+  return Math.max(2.0, Math.min(2.6, 1.6 + label.length * 0.22));
 }
 
 /* registry: key -> {grp, plate, label, src, zone, getPos, bodyX, bodyZ, dist, shown} */
@@ -102,9 +102,10 @@ function ensurePlate(R, key, label, color, src) {
   var w = plateWidth(label);
   var plate = new THREE.Sprite(new THREE.SpriteMaterial({
     map: plateTex(label, color), transparent: true,
-    depthTest: true, depthWrite: false, opacity: 1 })); /* v70.134 不穿牆:本體被遮名牌同步被遮,不浮建築上 */
+    depthTest: true, depthWrite: false, opacity: 1 })); /* v70.135 近距<=8 syncPlate 切false站旁必顯,遠距true不穿牆 */
   plate.center.set(0.5, 0); /* 底錨貼頭頂偏移,不壓頭 */
-  plate.scale.set(w, w * 0.22, 1); /* v70.134 高比0.22 */
+  plate.scale.set(w, w * 0.27, 1); /* v70.135 高比0.27字可讀 */
+  plate.userData.__plateW = w; plate.userData.__plateH = w * 0.27;
   plate.position.set(0, 0, 0); /* group 原點=本體座標+頭頂偏移,水平偏移0 */
   plate.frustumCulled = false;
   plate.userData.__art132plate = 1; plate.userData.__art132 = 'nameplate';
@@ -135,7 +136,10 @@ function syncPlate(R, e, x, z, hideAll, yOff) {
   e.inScene = e.plate.parent === e.grp && inCurrentGroup(R, e.grp);
   e.shown = e.inScene && !hideAll && d < SHOW_D; /* v70.133 inScene 才算 shown,空殼不報喜 */
   e.plate.visible = e.shown;
-  if (e.plate.material) e.plate.material.opacity = d <= NEAR ? 1 : fadeOf(d);
+  if (e.plate.material) {
+    e.plate.material.opacity = d <= NEAR ? 1 : fadeOf(d);
+    e.plate.material.depthTest = d > NEAR; /* v70.135 站旁邊必顯示,遠距不穿牆浮建築 */
+  }
 }
 function inCurrentGroup(R, sp) {
   var o = sp;
@@ -185,7 +189,7 @@ function collectDesired(R) {
         label = '居民';
       }
       want['actor:' + a.kind + ':' + i + ':' + (a.sheet || a.single || '')] =
-        { label: label, color: color, src: src, x: a.sp.position.x, z: a.sp.position.z, sp: a.sp };
+        { label: label, color: color, src: src, x: a.sp.position.x, z: a.sp.position.z, sp: a.sp, actor: a };
     });
     STRUCT.forEach(function (s) {
       want['struct:' + s[0]] = { label: s[0], color: '#ffe9b0', src: 'struct', x: s[1], z: s[2], yOff: s[3] };
@@ -271,7 +275,16 @@ function plateTick() {
         plateX: +e.grp.position.x.toFixed(2), plateZ: +e.grp.position.z.toFixed(2),
         bodyWorld: bw, plateWorld: pw,
         horizontalDist: +Math.hypot(pw.x - bw.x, pw.z - bw.z).toFixed(3),
-        headOffset: e.yOff, dist: +e.dist.toFixed(2), inScene: !!e.inScene, shown: e.shown });
+        headOffset: e.yOff, dist: +e.dist.toFixed(2), inScene: !!e.inScene, shown: e.shown,
+        plateW: +(e.plate.userData.__plateW || 0).toFixed(2),
+        plateH: +(e.plate.userData.__plateH || 0).toFixed(3),
+        plateScreenPx: +(((e.plate.userData.__plateH || 0) / 16.5) *
+          ((window.innerHeight || 800))).toFixed(1),
+        fontScreenPx: +(((e.plate.userData.__plateH || 0) / 16.5) *
+          ((window.innerHeight || 800)) * 76 / 160).toFixed(1),
+        bodyOpacity: (w.sp && w.sp.material) ? +w.sp.material.opacity.toFixed(2) : null,
+        imgLoaded: w.actor ? !!(w.actor.img && w.actor.img.naturalWidth > 1) : null,
+        usingFallback: w.actor ? !!w.actor.usingFallback : null });
     });
     lastInventory = inv;
   } catch (err) { window.__ART132_ERR__ = String(err && err.message || err); }
@@ -362,7 +375,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.134',
+  version: '70.135',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

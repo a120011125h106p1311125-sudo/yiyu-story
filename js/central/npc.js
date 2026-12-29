@@ -7,12 +7,18 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=805', NPC_H = 2.05, CELL = NPC_H / 0.891;
+var V = '?v=835', NPC_H = 2.05, CELL = NPC_H / 0.891;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
+/* v70.135 全員保底單圖:sheet載入/解碼前先顯示本體,不再牌下沒本體 */
 var FALLBACK = { kapra:'kafra', blacksmith:'smith', 'woman-c':'woman',
-  'grocer-b':'merchant', 'daily-b':'man' };
+  'grocer-b':'merchant', 'daily-b':'man',
+  'resident-female':'woman', elaine:'elaine', 'resident-female-b':'woman2',
+  'elaine-b':'woman3', 'resident-male':'man', boy:'boy',
+  'resident-male-b':'man2', 'boy-b':'boy', grocer:'merchant',
+  elder:'elder', 'elder-b':'elder2', 'girl-c':'girl',
+  guardfix:'guard', guard2:'guard2' };
 var imgCache = {}, actors = [], built = false;
 
 function sheetImg(name){
@@ -20,9 +26,9 @@ function sheetImg(name){
   var img = new Image(); img.decoding = 'async';
   var tries = 0;
   img.onerror = function(){ if (++tries < 8) setTimeout(function(){
-    img.src = 'assets/char/npc/' + name + '_sheet.webp' + V + '&rt=' + tries; }, 1200*tries); };
+    img.src = 'assets/char/npc/small/' + name + '_sheet.webp' + V + '&rt=' + tries; }, 1200*tries); };
   imgCache[name] = img;
-  img.src = 'assets/char/npc/' + name + '_sheet.webp' + V;
+  img.src = 'assets/char/npc/small/' + name + '_sheet.webp' + V; /* v70.135 2048x1024衍生版,母檔4096保留 */
   return img;
 }
 function singleTex(name){
@@ -50,11 +56,17 @@ function makeActor(g, sheet, x, z, kind){
     t.anisotropy = 16; t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
-    t.repeat.set(1/8 - 4/4096, 1/4 - 4/2048);
+    t.repeat.set(1/8 - 4/4096, 1/4 - 4/2048); /* 分數內縮,2048衍生版同比例不變 */
     a.tex = t; a.img = img;
     img.addEventListener('load', function(){ t.needsUpdate = true; });
     if (img.complete && img.naturalWidth > 1) t.needsUpdate = true; // v70.104 回城重建:快取圖不再觸發load,手動上傳貼圖否則NPC全消失只剩標籤
-    if (FALLBACK[sheet]) a.fbTex = singleTex(FALLBACK[sheet]);
+    if (FALLBACK[sheet]) {
+      a.fbTex = singleTex(FALLBACK[sheet]);
+      /* v70.135 冷載入第一幀就掛保底本體+opacity1,sheet好再換多幀 */
+      sp.material.map = a.fbTex; sp.material.opacity = 1;
+      sp.material.needsUpdate = true; a.usingFallback = true;
+      var fh = NPC_H/0.951; sp.scale.set(fh*0.696, fh, 1);
+    }
   }
   actors.push(a); return a;
 }
@@ -160,9 +172,10 @@ function update(ctx){
       if (a.sp.material.map !== a.tex) { a.sp.material.map = a.tex; a.tex.needsUpdate = true; a.sp.material.needsUpdate = true; } // v70.104
       var frame = a.walking ? 4 + (Math.floor(a.walkDist/0.42)%4) : (Math.floor(now/340)%4);
       a.tex.offset.set(frame/8 + 2/4096, 1-(a.dir+1)/4 + 2/2048);
-      a.sp.material.opacity = 1;
+      a.sp.material.opacity = 1; a.usingFallback = false;
       a.sp.scale.set(CELL,CELL,1);
     } else if (a.fbTex) {
+      a.usingFallback = true;
       if (a.sp.material.map !== a.fbTex) { a.sp.material.map = a.fbTex; a.sp.material.needsUpdate = true; }
       a.sp.material.opacity = 1;
       var h = NPC_H/0.951; a.sp.scale.set(h*0.696,h,1);

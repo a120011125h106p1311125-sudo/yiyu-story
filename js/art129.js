@@ -75,6 +75,7 @@ var NPC_LABEL = { 'guard.webp': '守衛', 'maid.webp': '女僕', 'blacksmith.web
 var npcTags = []; /* {sp, el, label} */
 
 function srcOf(sp) {
+  if (sp.userData && sp.userData.__npcFile) return '/' + sp.userData.__npcFile; /* v70.135 不靠載入競態 */
   var img = sp.material && sp.material.map && sp.material.map.image;
   return (img && (img.src || img.currentSrc)) || '';
 }

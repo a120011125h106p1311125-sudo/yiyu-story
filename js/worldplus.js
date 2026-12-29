@@ -1969,7 +1969,7 @@
     if (slot.key !== key) {
       slot.key = key;
       slot.el.textContent = line;
-      slot.until = now + 2600;
+      slot.until = now + 3500; /* v70.135 顯示3.5秒 */
     }
     slot.on = true; slot.ent = ent; slot.el.__bubEnt = ent; /* v70.133 錨本體 */
     slot.el.style.left = sx + 'px';
@@ -2030,12 +2030,15 @@
       var d = Math.hypot(c.x - p.x, c.z - p.z);
       if (d < bd) { bd = d; best = c; }
     });
-    if (!best || bd > 4.6) return;
+    window.__BUBDEBUG135__ = { best: best && best.key, dist: +bd.toFixed(2),
+      coolLeft: (best && bubCool[best.key]) ? Math.max(0, bubCool[best.key] - now) : 0,
+      showing: bubPool.filter(function (b) { return b.on; }).length };
+    if (!best || bd > 6) return; /* v70.135 距離放寬6,貼身必出現 */
     if (bubCool[best.key] && now < bubCool[best.key]) return;
-    bubCool[best.key] = now + 15000;
     var s = null;
     try { s = R.toScreen(best.x, best.y, best.z); } catch (e) { s = null; }
-    if (!s || !s.visible) return;
+    if (!s || !s.visible) return; /* 投影不可見不燒冷卻 */
+    bubCool[best.key] = now + 9000; /* v70.135 成功顯示才寫冷卻9秒 */
     say(best, best.key, best.line, now, s.x, s.y - 6, true);
   }
 
@@ -2105,7 +2108,8 @@
     },
     lanterns: function () { return lanterns.length; },
     lamps: function () { return lamps.length; },
-    bubbles: function () { return bubPool.filter(function (b) { return b.on; }).length; }
+    bubbles: function () { return bubPool.filter(function (b) { return b.on; }).length; },
+    bubbleDebug: function () { return window.__BUBDEBUG135__ || null; }
   };
 
   function install() {

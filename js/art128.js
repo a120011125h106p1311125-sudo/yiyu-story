@@ -47,6 +47,7 @@ function sprite(parent, file, x, z, h, aspect, ground) {
   sp.renderOrder = ground ? 6 : 100 + z;
   sp.frustumCulled = false;
   sp.userData.__art128 = 'prop'; sp.userData.__z85 = 'sample126';
+  sp.userData.__npcFile = file; /* v70.135 建立時登記,不靠貼圖載入後src */
   parent.add(sp);
   if (!ground) addShadow(parent, x, z + 0.15, h * aspect * 0.82, h * aspect * 0.34);
   return sp;
@@ -96,10 +97,15 @@ function buildCentral(R) {
     sprite(grp, 'lamp.webp', p[0], p[1], 3.4, A.lamp);
     addCollider(R, 'art128-lamp' + i, p[0], p[1], 0.35);
   });
-  // NPC 三類模板推中央：守衛守四向大道口、女僕/鐵匠近攤位（同高 2.05，不取代功能 NPC）
-  [[4.2, -16.5, 'guard'], [-4.2, -16.5, 'guard'], [4.2, 16.5, 'guard'], [-4.2, 16.5, 'guard'],
-   [16.5, 4.2, 'guard'], [-16.5, -4.2, 'guard'],
-   [-11.2, 5.5, 'maid'], [11.2, -6.5, 'blacksmith'], [-6.2, 11.5, 'maid'], [6.8, -13.5, 'blacksmith']]
+  // v70.135 中央守衛只留巡邏一套:大道口站崗守衛改路牌裝飾(碰撞同步),不錯配
+  [[4.2, -16.5], [-4.2, -16.5], [4.2, 16.5], [-4.2, 16.5],
+   [16.5, 4.2], [-16.5, -4.2]]
+    .forEach(function (p, i) {
+      sprite(grp, 'signpost.webp', p[0], p[1], 2.6, A.signpost);
+      addCollider(R, 'art128-sign' + i, p[0], p[1], 0.35);
+    });
+  // 女僕/鐵匠模板近攤位（同高 2.05，不取代功能 NPC）
+  [[-11.2, 5.5, 'maid'], [11.2, -6.5, 'blacksmith'], [-6.2, 11.5, 'maid'], [6.8, -13.5, 'blacksmith']]
     .forEach(function (p) { sprite(grp, p[2] + '.webp', p[0], p[1], 2.05, A[p[2]]); });
 }
 
@@ -191,7 +197,7 @@ window.__ART128__ = {
   version: '70.128',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
-  scope: ['central:house x5+tree x7+stall x3+lamp x10+npc guard/maid/blacksmith x10',
+  scope: ['central:house x5+tree x7+stall x3+lamp x10+signpost decor x6+npc maid/blacksmith x4 (v70.135 guard one set)',
     'wild prt_fild08:clusters+ground scatter whole map (road/spawn clear)',
     'south small mobs:jelly squash+shadow (poring sheet art126)',
     'south gate npc:guard x2+maid+blacksmith']

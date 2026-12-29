@@ -448,7 +448,7 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.134') badge.textContent = 'v70.134';
+      if (badge.textContent !== 'v70.135') badge.textContent = 'v70.135';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
@@ -768,6 +768,14 @@
     }
     return HINT_POS758[name];
   }
+  /* v70.135 bubbleDebug:atmos未提供時讀全域除錯狀態+DOM顯示數 */
+  if (window.__ATMOS__ && !window.__ATMOS__.bubbleDebug) {
+    window.__ATMOS__.bubbleDebug = function () {
+      var d = window.__BUBDEBUG135__ || {};
+      return { best: d.best || null, dist: d.dist, coolLeft: d.coolLeft,
+        showing: document.querySelectorAll('.atm-bub.on').length };
+    };
+  }
   function hintTick758(R) {
     var hint = document.getElementById('plusHint');
     if (!hint || R.ZONE.id !== 'prontera') return;
@@ -778,7 +786,7 @@
     if (!name || !R.toScreen) return;
     var pos = hintBodyPos758(name);
     var d = Math.hypot(R.player.pos.x - pos[0], R.player.pos.z - pos[1]);
-    if (d > 6) { hint.style.display = 'none'; return; } // inline display 勝 townplus 每幀 class 重加
+    if (d > 11) { hint.style.display = 'none'; return; } /* v70.135 與nearNpc半徑11統一,無6-11空窗 */
     hint.style.display = '';
     var s = R.toScreen(pos[0], (R.terrainY ? R.terrainY(pos[0], pos[1]) : 0) + 2.85, pos[1]); // v70.134 提示降到牌頂上方(舊3.45浮到攤位屋頂)
     if (!isFinite(s.x) || !isFinite(s.y)) return;

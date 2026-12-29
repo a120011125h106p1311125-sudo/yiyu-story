@@ -53,6 +53,7 @@ function sampleSprite(parent, file, x, z, h, aspect) {
   sp.position.set(x, 0, z);
   sp.renderOrder = 100 + z; sp.frustumCulled = false;
   sp.userData.__art126 = 'sample'; sp.userData.__z85 = 'sample126';
+  sp.userData.__npcFile = file; /* v70.135 建立時登記,不靠貼圖載入後src */
   parent.add(sp);
   addShadow(parent, x, z + 0.15, h * aspect * 0.82, h * aspect * 0.34);
   return sp;
@@ -90,8 +91,9 @@ function buildCentralSample(R) {
   addRect(R, 'sample126-stall', 11.8, 14.2, 4.6, 5.9);
   sampleSprite(grp, 'lamp.webp', 10.8, 7.5, 3.4, 223 / 573);
   addCollider(R, 'sample126-lamp', 10.8, 7.5, 0.35);
-  // NPC 三類樣張（同高 2.05，站樣張區前排對照，不取代功能 NPC）
-  sampleSprite(grp, 'guard.webp', 11.0, 10.5, 2.05, 392 / 884);
+  // v70.135 中央守衛只留巡邏一套:樣張守衛改路牌裝飾,不再兩套錯配
+  sampleSprite(grp, 'signpost.webp', 11.0, 10.5, 2.6, 320 / 465);
+  addCollider(R, 'sample126-sign2', 11.0, 10.5, 0.35);
   sampleSprite(grp, 'maid.webp', 12.6, 10.5, 2.05, 361 / 728);
   sampleSprite(grp, 'blacksmith.webp', 14.2, 10.5, 2.05, 373 / 743);
 }

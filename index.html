@@ -3,7 +3,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>RO 2.5D · Three.js 打怪原型</title>
-<link rel="preconnect" href="https://lf-miaoda-compiled-static.feishucdn.com" crossorigin><link rel="preload" href="js/three.min.js.gz?v=622" as="fetch" crossorigin="anonymous"><link rel="preload" href="js/app.min.js?v=828" as="script"><link rel="preload" href="js/worldplus.min.js?v=834" as="script"><link rel="stylesheet" href="css/game.css?v=828"><link rel="stylesheet" href="css/ro-skin.css?v=788">
+<link rel="preconnect" href="https://lf-miaoda-compiled-static.feishucdn.com" crossorigin><link rel="preload" href="js/three.min.js.gz?v=622" as="fetch" crossorigin="anonymous"><link rel="preload" href="js/app.min.js?v=828" as="script"><link rel="preload" href="js/worldplus.min.js?v=835" as="script"><link rel="stylesheet" href="css/game.css?v=828"><link rel="stylesheet" href="css/ro-skin.css?v=788">
 <style id="firstFrame760">
 /* v70.79 第一幀前不露遊戲 UI/版號徽章：標題/大廳期 HUD、小地圖、
    右欄浮件全隱藏，fix754 進世界後加 body.world-on760 才顯示；
@@ -133,9 +133,9 @@ setTimeout(function(){try{if(window.__RO3__&&!window.__LOBBY_ON__)document.body.
 <div id="app"></div>
 
 <div id="charsel" style="display:none"></div>
-<div id="ver" style="display:none">v70.134 · 威望商店・副本難度・世界王・寵物・收集冊</div><!-- v70.79 版號只留左上徽章，左下重複小字隱藏 -->
+<div id="ver" style="display:none">v70.135 · 威望商店・副本難度・世界王・寵物・收集冊</div><!-- v70.79 版號只留左上徽章，左下重複小字隱藏 -->
 <!-- v70.79 核對用版號：左上 top:14 left:14，15px，不壓右欄小地圖/地點字/Lv/MVP；visfix.js 會再守一次防舊 index 快取，系統選單/大廳時隱藏 -->
-<div id="verBig" style="position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)">v70.134</div>
+<div id="verBig" style="position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)">v70.135</div>
 <link rel="preload" href="assets/map/south_full_sharp.webp?v=812" as="image" fetchpriority="high">
 <link rel="preload" href="assets/map/routea/grass_asym_seamless_sharp.webp?v=812" as="image" fetchpriority="high"><link rel="preload" href="assets/map/routea/brick_asym_seamless_sharp.webp?v=812" as="image"><!-- v70.124 預載實際使用的 sharp 地面,刪 tile_s 無用預載 -->
 <link rel="preload" href="assets/char/npc/guard2.webp?v=812" as="image">
@@ -235,25 +235,25 @@ window.__RETRY__=function(u,n){
 <script id="scMeta2" src="js/title.js?v=828"></script>
 <script id="scMeta3" src="js/deathpen.js?v=641"></script>
 <script id="scMeta4" src="js/metaui.js?v=787"></script>
-<script id="scWorld" src="js/worldplus.min.js?v=834" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/worldplus.min.js?v=834')"></script>
+<script id="scWorld" src="js/worldplus.min.js?v=835" onload="this.dataset.ok=1;window.__LN__=(window.__LN__|0)+1" onerror="window.__RETRY__('js/worldplus.min.js?v=835')"></script>
 <script src="js/mapart.js?v=787"></script>
 <script src="js/mobart.js?v=828"></script>
 <script src="js/propart.js?v=684"></script>
 <script src="js/preload.js?v=824"></script>
 <script src="js/lobbyart.js?v=690"></script>
 <script src="js/southart.js?v=763"></script>
-<script src="js/visfix.js?v=834"></script>
+<script src="js/visfix.js?v=835"></script>
 <script src="js/weaponfix.js?v=760"></script>
-<script src="js/townrebuild.js?v=834"></script><script src="js/central/core.js?v=829"></script><script src="js/central/collision.js?v=823"></script><script src="js/central/ground.js?v=823"></script><script src="js/central/buildings.js?v=823"></script><script src="js/central/npc.js?v=831"></script>
+<script src="js/townrebuild.js?v=835"></script><script src="js/central/core.js?v=829"></script><script src="js/central/collision.js?v=823"></script><script src="js/central/ground.js?v=823"></script><script src="js/central/buildings.js?v=823"></script><script src="js/central/npc.js?v=835"></script>
 <script src="js/jobscale.js?v=760"></script>
 <script src="js/fixpack.js?v=711"></script>
 <script src="js/saveio.js?v=738"></script>
 <script src="js/cloudsave.js?v=737"></script>
 <script src="js/mobname.js?v=829"></script>
-<script src="js/fix754.js?v=834"></script>
+<script src="js/fix754.js?v=835"></script>
 <script src="js/tutorial.js?v=787"></script>
 <script src="js/daily.js?v=787"></script>
-<script src="js/worldboss.js?v=787"></script><script src="js/hitfx.js?v=787"></script><script src="js/storypet.js?v=828"></script><script src="js/guildtrade.js?v=828"></script><script src="js/geffen.js?v=796"></script><script src="js/r4.js?v=829"></script><script src="js/art126.js?v=833"></script><script src="js/fix127.js?v=828"></script><script src="js/art128.js?v=833"></script><script src="js/art129.js?v=833"></script><script src="js/art130.js?v=833"></script><script src="js/art131.js?v=833"></script><script src="js/art132.js?v=834"></script><script src="js/art133.js?v=834"></script><script src="js/art134.js?v=834"></script>
+<script src="js/worldboss.js?v=787"></script><script src="js/hitfx.js?v=787"></script><script src="js/storypet.js?v=828"></script><script src="js/guildtrade.js?v=828"></script><script src="js/geffen.js?v=796"></script><script src="js/r4.js?v=829"></script><script src="js/art126.js?v=835"></script><script src="js/fix127.js?v=828"></script><script src="js/art128.js?v=835"></script><script src="js/art129.js?v=835"></script><script src="js/art130.js?v=833"></script><script src="js/art131.js?v=833"></script><script src="js/art132.js?v=835"></script><script src="js/art133.js?v=835"></script><script src="js/art134.js?v=835"></script>
 <script src="js/equipplus.js?v=739"></script>
 <script>
 /* v65：後期內容模組（威望商店・副本難度・世界王・寵物・收集冊）

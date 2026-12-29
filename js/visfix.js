@@ -524,7 +524,7 @@
         pet.userData.__scaleFix = true;
       }
       if (Math.abs(pet.scale.y - 1.18) > 0.02 || Math.abs(Math.abs(pet.scale.x) - 1.18) > 0.02) {
-        pet.scale.set(1.18, 1.18, 1); // v70.127 寵物波利縮小不遮人(原1.5比野外大)
+        pet.scale.set(1.18, 1.18, 1); // v70.128 寵物波利縮小不遮人(原1.5比野外大)
       }
       lockMap(pet.material);
       // v70.53 記住原始 canvas 本體，poring 圖未到/失敗時不掛空圖
@@ -738,6 +738,11 @@
       var bw3 = sp2 ? Math.abs(sp2.scale.x) : bh3;
       var barX3 = s.x + (geo3.cx - 0.5) * bw3 * ppu3;
       var barY3 = s.y - (geo3.top - anchor3) * bh3 * ppu3 - 2; // v70.125 血條底貼內容頂2px(舊6px浮空),名牌底上方18px
+      // v70.128 名牌血條同錨:名牌去重疊位移多少,血條跟多少,不分離
+      if (m.__tagX != null && m.__tagBaseX != null) {
+        barX3 += m.__tagX - m.__tagBaseX;
+        barY3 += m.__tagY - m.__tagBaseY;
+      }
       m.bar.style.display = 'block';
       m.bar.style.transform = 'translate(' + barX3 + 'px,' + barY3 + 'px) translate(-50%,-100%)';
       if (m.bar.firstChild && m.maxHp > 0)
@@ -775,7 +780,7 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.127') el.textContent = 'v70.127';
+    if (el.textContent !== 'v70.128') el.textContent = 'v70.128';
     var menu = document.querySelector('#sysMenu.on');
     el.style.display = (window.__LOBBY_ON__ || menu ||
       document.body.classList.contains('sys-open758')) ? 'none' : 'block';

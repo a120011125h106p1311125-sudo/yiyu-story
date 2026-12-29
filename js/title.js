@@ -225,7 +225,7 @@
     paintChip();
     setInterval(() => { sync(false); paintChip(); }, 2000);
     window.addEventListener('keydown', (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) {
+      var t128=e.target; if(t128&&(t128.tagName==='INPUT'||t128.tagName==='TEXTAREA'||t128.isContentEditable)) return; if (e.altKey || e.ctrlKey || e.metaKey) {
         if (e.altKey && (e.key === 't' || e.key === 'T')) { e.preventDefault(); toggle(); }
         return;
       }

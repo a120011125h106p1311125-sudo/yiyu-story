@@ -2805,13 +2805,24 @@ window.__boot = function () {
     return mobFollowPath(m, dt, speed, hopRate);
   }
 
+  // v70.128 出生安全怪不上路:南門磚路走廊(|x|<4.2)與出生圈(0,8)r12
+  // 主動怪/Lv>=5 巡邏遊蕩目標不進;教學波利(Lv<5被動)不受限
+  function southKeepOut128(m, x, z) {
+    if (ZONE.id !== 'prt_fild08' || !m.def) return false;
+    if (!((m.def.aggro > 0) || (m.def.lv || 0) >= 5)) return false;
+    return Math.abs(x) < 4.2 || Math.hypot(x, z - 8) < 12;
+  }
   function mobPickWander(m) {
     const r = mobRadius(m);
     if (ZONE.id !== MOB_AVOID_ZONE) {
-      const a = rand(0, 6.28), rr = rand(2, 7);
-      m.wander.set(clamp(m.home.x + Math.cos(a) * rr, -48, 48), 0,
-        clamp(m.home.z + Math.sin(a) * rr, -48, 48));
-      return;
+      for (let k = 0; k < 10; k++) {
+        const a = rand(0, 6.28), rr = rand(2, 7);
+        const x = clamp(m.home.x + Math.cos(a) * rr, -48, 48);
+        const z = clamp(m.home.z + Math.sin(a) * rr, -48, 48);
+        if (southKeepOut128(m, x, z)) continue;
+        m.wander.set(x, 0, z); return;
+      }
+      m.wander.copy(m.home); return;
     }
     for (let k = 0; k < 10; k++) {
       const a = rand(0, 6.28), rr = rand(2, 7);
@@ -2833,9 +2844,10 @@ window.__boot = function () {
       for (let i = 0; i < 3; i++) {
         const a = a0 + i * 2.0944;
         const rr = rand(3.2, 5.6);
-        m.ptPts.push(new THREE.Vector3(
-          clamp(m.home.x + Math.cos(a) * rr, -46, 46), 0,
-          clamp(m.home.z + Math.sin(a) * rr, -46, 46)));
+        let px128 = clamp(m.home.x + Math.cos(a) * rr, -46, 46);
+        let pz128 = clamp(m.home.z + Math.sin(a) * rr, -46, 46);
+        if (southKeepOut128(m, px128, pz128)) { px128 = m.home.x; pz128 = m.home.z; } // v70.128
+        m.ptPts.push(new THREE.Vector3(px128, 0, pz128));
       }
       m.ptIdx = 0; m.ptWait = 0;
     }
@@ -6757,19 +6769,19 @@ window.__boot = function () {
 
   /* ---------- 12.11 世界地圖 ---------- */
   const WMAP_POS = {
-    prontera: [50, 50],
-    prt_fild08: [50, 70],
-    pay_fild08: [24, 64],
-    ama_fild01: [12, 42],
-    gef_fild07: [30, 26],
-    moc_fild07: [68, 72],
-    xmas_fild01: [88, 62],
-    iz_dun03: [86, 38],
-    mag_dun02: [54, 14],
-    gl_knt02: [76, 18],
-    abbey02: [24, 12],
-    lhz_dun03: [44, 5],
-    c_tower4: [63, 5]
+    prontera: [50, 48], // v70.128 節點拉開防重疊(原頂排擠)
+    prt_fild08: [50, 74],
+    pay_fild08: [22, 68],
+    ama_fild01: [10, 44],
+    gef_fild07: [29, 27],
+    moc_fild07: [70, 76],
+    xmas_fild01: [90, 62],
+    iz_dun03: [89, 38],
+    mag_dun02: [54, 19],
+    gl_knt02: [80, 15],
+    abbey02: [17, 10],
+    lhz_dun03: [37, 6],
+    c_tower4: [64, 6]
   };
   function buildWorldMap() {
     const el = document.createElement('div');
@@ -10004,6 +10016,7 @@ window.__ART__ = (function () {
     btn.addEventListener('click', () => toggle());
 
     window.addEventListener('keydown', (e) => {
+      const t128=e.target; if(t128&&(t128.tagName==='INPUT'||t128.tagName==='TEXTAREA'||t128.isContentEditable)) return; // v70.128 輸入時熱鍵全停
       if (e.altKey && (e.key === 'a' || e.key === 'A' || e.code === 'KeyA')) {
         e.preventDefault();
         e.stopPropagation();
@@ -11019,6 +11032,7 @@ window.__ART__ = (function () {
     btn.addEventListener('click', () => toggleBag());
 
     window.addEventListener('keydown', (e) => {
+      const t128=e.target; if(t128&&(t128.tagName==='INPUT'||t128.tagName==='TEXTAREA'||t128.isContentEditable)) return; // v70.128 輸入時熱鍵全停
       if (e.altKey && (e.key === 'e' || e.key === 'E' || e.code === 'KeyE')) {
         e.preventDefault(); e.stopPropagation();
         toggleBag();
@@ -14074,7 +14088,8 @@ function makeFrame(dir, role, i, n) {
       // 還原的本機素材可能比 HUD／選角初始化更早載入，稍後再同步一次身分與名稱
       [500, 1500, 3200].forEach((ms) => setTimeout(() => { if (S.spec) syncIdentity(); }, ms + 2600));
       window.addEventListener('keydown', (e) => {
-        if (e.altKey && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); if (el && el.classList.contains('on')) close(); else open(); }
+        const t128=e.target; if(t128&&(t128.tagName==='INPUT'||t128.tagName==='TEXTAREA'||t128.isContentEditable)) return; // v70.128 輸入時熱鍵全停
+      if (e.altKey && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); if (el && el.classList.contains('on')) close(); else open(); }
       }, true);
     }
 
@@ -18574,7 +18589,8 @@ function makeFrame(dir, role, i, n) {
       document.body.appendChild(b);
       b.addEventListener('click', toggle);
       window.addEventListener('keydown', (e) => {
-        if (e.altKey && (e.key === 's' || e.key === 'S' || e.code === 'KeyS')) {
+        const t128=e.target; if(t128&&(t128.tagName==='INPUT'||t128.tagName==='TEXTAREA'||t128.isContentEditable)) return; // v70.128 輸入時熱鍵全停
+      if (e.altKey && (e.key === 's' || e.key === 'S' || e.code === 'KeyS')) {
           e.preventDefault();
           e.stopPropagation();
           toggle();
@@ -22217,6 +22233,7 @@ function makeFrame(dir, role, i, n) {
 
     /* ---------------- 快捷鍵 ---------------- */
     window.addEventListener('keydown', (e) => {
+      const t128=e.target; if(t128&&(t128.tagName==='INPUT'||t128.tagName==='TEXTAREA'||t128.isContentEditable)) return; // v70.128 輸入時熱鍵全停
       if (e.altKey && (e.code === 'KeyW' || e.key === 'w' || e.key === 'W')) {
         e.preventDefault(); e.stopPropagation();
         toggleStore();
@@ -25842,6 +25859,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     if (BGM.ctx && BGM.ctx.state === 'suspended') BGM.ctx.resume();
   });
   window.addEventListener('keydown', (e) => {
+    const t128=e.target; if(t128&&(t128.tagName==='INPUT'||t128.tagName==='TEXTAREA'||t128.isContentEditable)) return; // v70.128
     if (e.key === 'm' || e.key === 'M') {
       wmapEl.classList.toggle('on');
       if (wmapEl.classList.contains('on')) {

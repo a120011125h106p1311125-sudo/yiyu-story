@@ -654,7 +654,7 @@
     return true;
   }
   window.addEventListener('keydown', function (e) {
-    if (e.altKey && e.code === 'KeyT') { e.preventDefault(); open(); }
+    var t128=e.target; if(t128&&(t128.tagName==='INPUT'||t128.tagName==='TEXTAREA'||t128.isContentEditable)) return; if (e.altKey && e.code === 'KeyT') { e.preventDefault(); open(); }
   });
 
   load();

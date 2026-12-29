@@ -174,7 +174,7 @@
         return;
       }
       if (el.style.display !== 'block') el.style.display = 'block';
-      placed.push({ m: m, el: el, x: tagX, y: tagY,
+      placed.push({ m: m, el: el, x: tagX, y: tagY, baseX: tagX,
         w: Math.max(46, (el.offsetWidth || 70)), baseY: tagY });
     });
     var obstacles = [];
@@ -193,10 +193,12 @@
     }
     deoverlap(placed, obstacles);
     placed.forEach(function (t) {
-      if (Math.abs((t.m.__tagX || 0) - t.x) > 0.6 || Math.abs((t.m.__tagY || 0) - t.y) > 0.6) {
-        t.m.__tagX = t.x; t.m.__tagY = t.y;
-        t.el.style.transform = 'translate(' + t.x + 'px,' + t.y + 'px) translate(-50%,-100%)';
-      }
+      // v70.128 同錨點:基準(baseX/baseY)與去重疊後位置一併存給血條同步位移,
+      // 名牌每幀更新(原0.6px門檻造成與血條不同幀分離)
+      t.m.__tagBaseX = t.baseX != null ? t.baseX : t.x;
+      t.m.__tagBaseY = t.baseY;
+      t.m.__tagX = t.x; t.m.__tagY = t.y;
+      t.el.style.transform = 'translate(' + t.x + 'px,' + t.y + 'px) translate(-50%,-100%)';
     });
     // 清掉已移除怪物的名牌（換圖/重生換實體時不殘留）
     tick._prev = tick._prev || new Set();

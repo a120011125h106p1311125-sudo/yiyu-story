@@ -27,7 +27,7 @@
   // 原出怪表未配置地圖的 9 隻，依主題/等級補刷新點（不動數值/掉落）
   var EXTRA_SPAWNS = {
     // v70.11 出生點 (0,8) 附近必有波利（教學點擊）+ 毒蘑菇可遇
-    prt_fild08: [['poring', 3.5, 11], ['poring', -3.5, 11], ['poring', 5, 5], ['poring', -5, 5], ['poring', 0, 15], ['poring', 8, 16], ['mush', 15, 17], ['mush', -15, 17], ['mush', 17, 1] /* v70.127 毒蘑菇移出出生安全圈(距出生>16) */],
+    prt_fild08: [['poring', 3.5, 11], ['poring', -3.5, 11], ['poring', 5, 5], ['poring', -5, 5], ['poring', 4.8, 15] /* v70.128 離磚路 */, ['poring', 8, 16], ['mush', 15, 17], ['mush', -15, 17], ['mush', 17, 1] /* v70.127 毒蘑菇移出出生安全圈(距出生>16) */],
     gef_fild07: [['imp', -16, -14], ['imp', 18, 16]],
     ama_fild01: [['egg', 16, 14], ['egg', -18, -12]],
     xmas_fild01: [['bear', 18, 18], ['toy', -18, 14], ['toy', 20, -16]],
@@ -42,7 +42,7 @@
     lhz_dun03: [['lab_cub', -15, 13], ['lab_cub', 16, -14], ['lab_cub', -17, -15], ['ice_golemite', 18, 16], ['ice_golemite', -19, 18], ['ice_golemite', 20, -18]],
     moc_fild07: [['sand_hyena', -16, 13], ['sand_hyena', 17, -14], ['sand_hyena', -18, -16], ['sand_hyena', 19, 17]]
   };
-  EXTRA_SPAWNS.prt_fild08 = EXTRA_SPAWNS.prt_fild08.concat([['dewbug',2,10],['dewbug',-2,13],['dewbug',6,13],['dewbug',-6,9],['dewbug',1,17],['dewbug',-8,15],['mossling',9,9],['mossling',-10,11],['mossling',11,15],['mossling',-12,5],['mossling',13,3]]);
+  EXTRA_SPAWNS.prt_fild08 = EXTRA_SPAWNS.prt_fild08.concat([['dewbug',6.5,10],['dewbug',-6.5,13],['dewbug',6,13],['dewbug',-6,9],['dewbug',5.5,17],['dewbug',-8,15] /* v70.128 刷新離路 */,['mossling',9,9],['mossling',-10,11],['mossling',11,15],['mossling',-12,5],['mossling',13,3]]);
   EXTRA_SPAWNS.gef_fild07 = EXTRA_SPAWNS.gef_fild07.concat([['swamp_vine',-17,14],['swamp_vine',18,-15],['swamp_vine',-19,-17]]);
   EXTRA_SPAWNS.ama_fild01 = EXTRA_SPAWNS.ama_fild01.concat([['bamboo_tanuki',-15,13],['bamboo_tanuki',16,-14],['bamboo_tanuki',-17,-15],['bamboo_tanuki',18,16]]);
   EXTRA_SPAWNS.xmas_fild01 = EXTRA_SPAWNS.xmas_fild01.concat([['snowbell_rabbit',-15,13],['snowbell_rabbit',16,-14],['snowbell_rabbit',-17,-15],['snowbell_rabbit',18,16]]);

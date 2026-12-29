@@ -62,6 +62,7 @@
   /* ---------- 10. 被圍仍可移動脫困 ---------- */
   var keysDown = {};
   window.addEventListener('keydown', function (e) {
+    var t128=e.target; if(t128&&(t128.tagName==='INPUT'||t128.tagName==='TEXTAREA'||t128.isContentEditable)) return; // v70.128
     var k = (e.key || '').toLowerCase();
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) {
       keysDown[k] = true;
@@ -447,7 +448,7 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.127') badge.textContent = 'v70.127';
+      if (badge.textContent !== 'v70.128') badge.textContent = 'v70.128';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');

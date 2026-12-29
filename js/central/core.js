@@ -1,4 +1,4 @@
-/* CENTRAL CORE v70.127 普隆德拉中央獨立模組（主人定案：切出來獨立重做）
+/* CENTRAL CORE v70.128 普隆德拉中央獨立模組（主人定案：切出來獨立重做）
    模組化原則（主人原話：「到時候一個壞掉 修一個 其他就不會動到」）：
    - 地圖 ground.js / 房子 buildings.js / NPC npc.js / 碰撞 collision.js
      各自獨立檔案、各自註冊、各自 try/catch 隔離；修一個只動那個檔案。

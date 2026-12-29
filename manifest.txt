@@ -2800,7 +2800,7 @@ assets/ui/skills/skill-twoarrow.webp	4332	6	fa41dba02336
 assets/ui/skills/skill-wind.webp	4786	12	bdb94df71961
 css/game.css	91969	1446	fe7fa25ba069
 css/ro-skin.css	20779	794	d33fd52c1d7a
-index.html	26237	410	c7cf898f0b8f
+index.html	26324	411	c2e4ce0611aa
 js/_bundle_src.js	237482	5285	7da2de9983bf
 js/achieve.js	19780	379	f320340f7746
 js/aline.js	3873	30	63b908597ec6
@@ -2812,7 +2812,7 @@ js/art128.js	10423	205	f1d318a9f6f3
 js/art129.js	11673	260	66773ef8c262
 js/art130.js	13183	306	1c9ab494dadd
 js/art131.js	18174	386	b37f5a50d7bb
-js/art132.js	28557	577	c92e5af78055
+js/art132.js	28557	577	a8204b8f6e30
 js/art133.js	7213	166	7ce25fca16c4
 js/art134.js	5226	134	c82f12a313bd
 js/atmos.js	29399	731	a61772f7369d
@@ -2833,7 +2833,7 @@ js/central/buildings.js	18910	361	f8f2933ce12a
 js/central/collision.js	9345	195	a8bac30aac0d
 js/central/core.js	6621	132	b8777e16339d
 js/central/ground.js	4781	86	176ab39393fe
-js/central/npc.js	12843	250	08bc2a65adbb
+js/central/npc.js	12843	250	6a3f338428aa
 js/chatlog.js	8254	196	385ceace9f09
 js/cloudsave.js	11561	205	f133c96e9911
 js/codex.js	20102	470	19faa5da5442
@@ -2846,7 +2846,7 @@ js/fix127.js	3916	56	6d6481de08e5
 js/fix128.js	6437	111	507d595c1583
 js/fix129.js	9638	203	7eb17cdfe75b
 js/fix130.js	6248	156	b5a687dfaf77
-js/fix754.js	65572	1205	4d5a22976426
+js/fix754.js	65731	1205	852f5bf4b1e0
 js/fixpack.js	4404	106	6e05f212929f
 js/geffen.js	20007	413	3a3ab5e0b71d
 js/guide.js	6851	132	5633c31fc0ad
@@ -2867,7 +2867,7 @@ js/npcart.js	41431	757	143e96a1b8e6
 js/perf.js	2961	71	d7ac51a12298
 js/pet.js	8413	208	5a6e7677dcc6
 js/petplus.js	10399	201	c3e079e65064
-js/preload.js	5696	115	a9ba6e441c44
+js/preload.js	5696	115	6453a477a695
 js/propart.js	7000	170	742aa32a1cd4
 js/quests.js	27233	576	2a0e32bf6329
 js/r4.js	13012	313	a1d07b69d021
@@ -2887,13 +2887,14 @@ js/townplus.js.gz	19299	71	a64ce488758f
 js/townrebuild.js	29147	500	9e018e098aaf
 js/tutorial.js	9420	191	8e65ea8b2656
 js/uipolish.js	7166	163	d01335c6e6d0
-js/visfix.js	45204	803	8bb40024f618
+js/version.js	801	16	dacf03fc4f48
+js/visfix.js	45357	803	fc98998d0966
 js/weaponfix.js	2497	46	1de5d46ce4c4
 js/wildart.js	34524	874	e58c25dce67d
 js/wildart.js.gz	9157	39	cc24143f3eab
 js/worldboss.js	11467	250	f6348d1c9cff
 js/worldplus.js	202015	4755	b1d9dad47d0a
 js/worldplus.min.js	230562	0	0e23ac161bf0
-sw.js	4441	126	77dc186ed5d4
+sw.js	4451	126	c8334f5f3372
 vercel.json	5213	140	532a9a75de98
 yiyu_pkg/.gitignore	8	1	56537ebe0316

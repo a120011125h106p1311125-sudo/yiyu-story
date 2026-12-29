@@ -448,11 +448,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.138') badge.textContent = 'v70.138';
+      if (window.__VERSION__ && badge.textContent !== window.__VERSION__) badge.textContent = window.__VERSION__; /* v70.140 守單一來源,不寫死 */
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.127') loginEm.textContent = 'v70.127';
+    if (loginEm && window.__VERSION__ && loginEm.textContent !== window.__VERSION__) loginEm.textContent = window.__VERSION__; /* v70.140 登入列同單一來源 */
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {

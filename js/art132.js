@@ -37,7 +37,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=839';
+var V = '?v=840';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
@@ -559,7 +559,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.139',
+  version: '70.140',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

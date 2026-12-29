@@ -7,10 +7,19 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=837', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=838', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
+/* v70.138 guardfix走路幀重新置中(原frame5/6/7內容中心0.62-0.77偏右,
+   牌置中看似牌偏;母檔masters/guardfix_sheet_pre138.webp保留)。
+   下表=置中後small衍生實測視覺中心偏移(世界單位,dir列xframe),
+   inventory visualCenterOffset據此回報,不再量錨點恆0盲區。 */
+var GUARDFIX_VC138 = [
+  [0.004,0.004,0.009,0.004,0,0,0,0],
+  [0.004,0.004,0.004,0,0.126,0.004,0.004,0.004],
+  [0.004,0,0,0.004,0,0,0,0],
+  [0.004,0.004,0,0.009,0.004,0,0,0.004]];
 /* v70.135 全員保底單圖:sheet載入/解碼前先顯示本體,不再牌下沒本體 */
 var FALLBACK = { kapra:'kafra', blacksmith:'smith', 'woman-c':'woman',
   'grocer-b':'merchant', 'daily-b':'man',
@@ -84,7 +93,7 @@ function makeActor(g, sheet, x, z, kind){
   sh.position.set(x,0.06,z); sh.renderOrder = 4;
   sh.userData.__central = 1; sh.userData.__routeA = 1; grp.add(sh);
   var a = { sp:sp, sh:sh, grp:grp, sheet:sheet, kind:kind, x:x, z:z,
-            bodyScreenVisible:true, occludedBy:null,
+            bodyScreenVisible:true, occludedBy:null, visualCenterOffset:0, near138:undefined,
             dir:0, walkDist:0, walking:false, tex:null, fbTex:null,
             bodyTexReady:false, usingFallback:true, sheetEntry:null, fbEntry:null };
   if (sheet) {
@@ -204,6 +213,9 @@ function update(ctx){
     if (!a.single && a.sheetEntry && a.sheetEntry.ready) {
       if (a.sp.material.map !== a.tex) { a.sp.material.map = a.tex; a.tex.needsUpdate = true; a.sp.material.needsUpdate = true; }
       var frame = a.walking ? 4 + (Math.floor(a.walkDist/0.42)%4) : (Math.floor(now/340)%4);
+      a.frame138 = frame;
+      a.visualCenterOffset = a.sheet === 'guardfix'
+        ? GUARDFIX_VC138[a.dir][frame] : 0; /* v70.138 視覺中心偏移實測表 */
       a.tex.offset.set(frame/8 + 2/4096, 1-(a.dir+1)/4 + 2/2048);
       a.sp.material.opacity = 1; a.usingFallback = false; a.bodyTexReady = true;
       a.sp.scale.set(CELL,CELL,1);
@@ -217,13 +229,17 @@ function update(ctx){
       a.sp.material.opacity = 0; /* 未就緒不掛未載圖,不報喜 */
     }
     a.sp.visible = a.bodyTexReady; a.sh.visible = a.bodyTexReady;
-    /* v70.137 近距<=8本體與名牌同depthTest=false+renderOrder320+z
-       成對必顯(牌=本體+0.5,art132同公式);遠距同true+100+z,
-       被南側道具遮時art132同步藏牌泡(occludedBy/bodyScreenVisible) */
+    /* v70.137 近距本體與名牌同depthTest=false+renderOrder320+z
+       成對必顯(牌=本體+0.5,art132同公式);遠距同true+100+z自然遮擋。
+       v70.138 距離遲滯進7.5出8.5(與art132牌同門檻),邊界不閃;
+       遮擋判定只供泡泡(occludedBy/bodyScreenVisible),不藏名牌 */
     var d136 = pp ? Math.hypot(a.x - pp.x, a.z - pp.z) : 999;
     a.dist136 = d136;
-    if (a.sp.material) a.sp.material.depthTest = d136 > NEAR136;
-    a.sp.renderOrder = (d136 <= NEAR136 ? 320 : 100) + a.z;
+    if (a.near138 === undefined) a.near138 = d136 <= NEAR136;
+    else if (a.near138 && d136 > 8.5) a.near138 = false;
+    else if (!a.near138 && d136 < 7.5) a.near138 = true;
+    if (a.sp.material) a.sp.material.depthTest = !a.near138;
+    a.sp.renderOrder = (a.near138 ? 320 : 100) + a.z;
   });
 }
 C.register('npc', { build:build, update:update,

@@ -308,7 +308,7 @@ function ensureGuards(R){
     set:function(v){signCur=Math.abs(v)||1.9;}});
     sign.userData.__signTextLock=1;}catch(e){}
   }
-  /* v70.137 舊sign退場持久:art132統一牌取代,ensureGuards不再重顯雙牌 */
+  /* v70.138 舊sign退場持久:art132統一牌取代,ensureGuards不再重顯雙牌 */
   sign.center.set(0.5,0);sign.renderOrder=300-18.4;sign.visible=false;
   sign.scale.set(1.9,0.475,1);sign.position.set(gx,2.24,-18.4); // v70.91 名牌貼2.05頭頂
   if(sign.material){sign.material.opacity=0;sign.material.rotation=0;
@@ -355,7 +355,7 @@ function ensureNpcs(R){
  if(R.ZONE.id==='prontera'){
   R.ZONE.group.traverse(function(o){
    if(o.isSprite&&NPC_KEEP[o.renderOrder]){
-    /* v70.137 不重顯舊folk本體/舊牌:central actor+art132牌為單一權威;
+    /* v70.138 不重顯舊folk本體/舊牌:central actor+art132牌為單一權威;
        舊本體由central hideOldBodies隱藏,此處只守深度不復活 */
     if(o.userData&&(o.userData.__z85==='folk'||o.userData.__z85==='plate')){o.visible=false;return;}
     o.visible=true;

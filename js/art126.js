@@ -167,7 +167,7 @@ function depthAndShadow(R) {
   R.ZONE.group.traverse(function (o) {
     if (!o.isSprite || !o.visible) return;
     var tag = o.userData && o.userData.__z85;
-    /* v70.137 模板NPC本體豁免:近距成對政策(art132)不被140ms覆寫打回100+z */
+    /* v70.138 模板NPC本體豁免:近距成對政策(art132)不被140ms覆寫打回100+z */
     if (o.userData && (o.userData.__actorBody137 || o.userData.__art132plate ||
         /^(maid|blacksmith|guard)\.webp$/.test(o.userData.__npcFile || ''))) return;
     var body = tag === 'folk' || tag === 'sample126' || o.renderOrder === 19 ||

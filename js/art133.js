@@ -93,7 +93,7 @@ function unify(R) {
     }
     o.center.set(0.5, 0.02); /* 腳底錨統一 */
     if (!ground) {
-      /* v70.137 模板NPC renderOrder豁免:art132近距320+z成對不被700ms打回 */
+      /* v70.138 模板NPC renderOrder豁免:art132近距320+z成對不被700ms打回 */
       if (!isNpc) o.renderOrder = 100 + o.position.z;
       standing.push(o);
       if (o.material && o.material.color) {

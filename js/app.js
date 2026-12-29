@@ -3087,8 +3087,11 @@ window.__boot = function () {
 
     if (!player.dead && m.aggro && d > 16 && (!m.path || d > 20.5)) { m.aggro = false; m.state = 'return'; }
 
+    // v70.127 出生安全圈:南門出生(0,8)半徑12內 Lv>=5 主動怪不索敵/脫離仇恨(毒蘑菇Lv5打死Lv2)
+    const inSafe127 = ZONE.id === 'prt_fild08' && Math.hypot(player.pos.x, player.pos.z - 8) < 12 && m.def && (m.def.lv || 0) >= 5;
+    if (inSafe127 && m.aggro) { m.aggro = false; m.state = 'return'; }
     // 主動怪索敵
-    if (m.def && m.def.aggro > 0 && !m.aggro && !player.dead && d < m.aggroR && m.state === 'idle') {
+    if (!inSafe127 && m.def && m.def.aggro > 0 && !m.aggro && !player.dead && d < m.aggroR && m.state === 'idle') {
       m.aggro = true;
       m.alertT = 0.9;
       m.state = 'alert';
@@ -10278,7 +10281,7 @@ window.__ART__ = (function () {
   .ro-itip em{display:block;font-style:normal;color:#8a5a12;margin-top:2px}
   /* 鑲嵌模式提示條 */
   .ro-sock-bar{position:fixed;z-index:74;left:50%;top:16px;transform:translate(-50%,-8px);opacity:0;
-    padding:7px 16px;border:1px solid #6fa8dc;border-radius:16px;pointer-events:none;
+    padding:7px 12px 7px 16px;border:1px solid #6fa8dc;border-radius:16px;pointer-events:auto;
     background:linear-gradient(180deg,rgba(24,48,84,.95),rgba(14,30,54,.95));color:#d8ecff;font:12px/1.3 "Microsoft YaHei",sans-serif;
     letter-spacing:.6px;box-shadow:0 6px 20px rgba(0,0,0,.45);transition:.25s}
   .ro-sock-bar.on{opacity:1;transform:translate(-50%,0)}
@@ -10594,7 +10597,9 @@ window.__ART__ = (function () {
   /* ---------------- 鑲嵌模式 ---------------- */
   const bar = document.createElement('div');
   bar.className = 'ro-sock-bar';
-  bar.innerHTML = '請點擊欲鑲嵌的「有洞裝備」空菱形插槽<span style="opacity:.6">（按右鍵或 ESC 取消）</span>';
+  bar.innerHTML = '請點擊欲鑲嵌的「有洞裝備」空菱形插槽<span style="opacity:.6">（右鍵/ESC/✕ 取消）</span><button type="button" aria-label="取消鑲嵌" style="margin-left:10px;width:26px;height:26px;border-radius:50%;border:1px solid #9fd0ff;background:rgba(255,255,255,.16);color:#fff;font-size:14px;line-height:1;cursor:pointer;vertical-align:middle">✕</button>';
+  bar.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); stopSocket(); });
+  bar.addEventListener('pointerdown', (e) => e.stopPropagation());
   document.body.appendChild(bar);
 
   const cursorEl = document.createElement('div');
@@ -10613,7 +10618,7 @@ window.__ART__ = (function () {
   }
   function stopSocket() {
     hideTip(); // v70.100 鑲嵌提示Esc一併清
-    if (!SOCK.on) { bar.classList.remove('on'); cursorEl.classList.remove('on'); return; }
+    if (!SOCK.on) { bar.classList.remove('on'); cursorEl.classList.remove('on'); document.body.style.cursor = ''; return; }
     SOCK.on = false; SOCK.itemId = null;
     bar.classList.remove('on');
     cursorEl.classList.remove('on');
@@ -10630,6 +10635,10 @@ window.__ART__ = (function () {
   document.addEventListener('contextmenu', (e) => {
     if (SOCK.on) { e.preventDefault(); stopSocket(); }
   });
+  // v70.127 右鍵 pointerdown 先取消(canvas 可能吞 contextmenu);取消即還原游標可移動
+  document.addEventListener('pointerdown', (e) => {
+    if (SOCK.on && e.button === 2) { e.preventDefault(); stopSocket(); }
+  }, true);
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { stopSocket(); hideTip(); hideConfirm(); closeModal(); }
   }, true);

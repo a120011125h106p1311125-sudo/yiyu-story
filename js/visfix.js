@@ -523,8 +523,8 @@
         };
         pet.userData.__scaleFix = true;
       }
-      if (Math.abs(pet.scale.y - 1.5) > 0.02 || Math.abs(Math.abs(pet.scale.x) - 1.5) > 0.02) {
-        pet.scale.set(1.5, 1.5, 1);
+      if (Math.abs(pet.scale.y - 1.18) > 0.02 || Math.abs(Math.abs(pet.scale.x) - 1.18) > 0.02) {
+        pet.scale.set(1.18, 1.18, 1); // v70.127 寵物波利縮小不遮人(原1.5比野外大)
       }
       lockMap(pet.material);
       // v70.53 記住原始 canvas 本體，poring 圖未到/失敗時不掛空圖
@@ -775,7 +775,7 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.125') el.textContent = 'v70.125';
+    if (el.textContent !== 'v70.127') el.textContent = 'v70.127';
     var menu = document.querySelector('#sysMenu.on');
     el.style.display = (window.__LOBBY_ON__ || menu ||
       document.body.classList.contains('sys-open758')) ? 'none' : 'block';
@@ -784,7 +784,7 @@
       var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
     }
     var v = document.getElementById('ver');
-    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.125') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.125'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
+    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.127') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.127'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
   }
   try { ensureVersionBadge(); } catch (e) {}
   setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);

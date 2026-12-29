@@ -1423,3 +1423,24 @@
 
 /* v70.125 桌面快捷欄下移貼底,減少遮南出口;出口牌已抬高(townrebuild) */
 @media (min-width:821px){ body #hotbar{bottom:10px!important} }
+
+/* v70.126 美術第一層:UI收合/RO框風安全邊距/傷害數字粗描邊/小地圖紙面 */
+body #art126UiBtn{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(196px + env(safe-area-inset-top));z-index:87;
+  background:linear-gradient(180deg,#fdf6e3,#f3e2b8);color:#5a3d16;border:2px solid #b98a3e;border-radius:10px;
+  padding:3px 10px;font:700 12px 'Noto Sans TC','Microsoft JhengHei',sans-serif;cursor:pointer;
+  box-shadow:0 3px 8px rgba(60,40,10,.35)}
+body.art126-ui-collapsed #mvpRadar,body.art126-ui-collapsed #bountyChip,body.art126-ui-collapsed #bountyCard{display:none!important}
+body #mvpRadar,body #bountyChip{border:2px solid #b98a3e!important;border-radius:12px!important;
+  background:linear-gradient(180deg,rgba(253,246,227,.96),rgba(243,226,184,.96))!important;color:#5a3d16!important}
+body #mini.art126-paper canvas{border-radius:50%;background:#e9dcbc;box-shadow:0 0 0 3px #b98a3e,0 6px 14px rgba(60,40,10,.4)}
+body #mini .mini-name{color:#5a3d16!important;text-shadow:0 1px 0 #fdf6e3!important;font-weight:700}
+/* 傷害數字 RO 粗描邊彈跳(維持 v70.123 小尺寸不遮怪,只加描邊與彈跳曲線) */
+body .dmg{font-weight:900!important;-webkit-text-stroke:1px rgba(70,35,0,.92);
+  text-shadow:0 2px 0 rgba(70,35,0,.65),0 0 6px rgba(255,210,80,.35)!important}
+body .dmg.crit{color:#ffd23e!important;-webkit-text-stroke:1.3px rgba(120,20,0,.95)}
+body .dmg.hurt{color:#ff5a4d!important;-webkit-text-stroke:1px rgba(90,0,0,.9)}
+body .dmg.magic{color:#ffe066!important}
+body .dmg.heal{color:#63f08a!important;-webkit-text-stroke:1px rgba(10,60,25,.9)}
+@media (pointer:coarse) and (orientation:portrait){
+  body #art126UiBtn{top:calc(150px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
+}

@@ -146,7 +146,7 @@
     if (paused || !on) return;
 
     const p = R.player, pp = pet.position;
-    const dx = p.pos.x + 1.15 - pp.x, dz = p.pos.z + 0.55 - pp.z;
+    const dx = p.pos.x + 1.55 - pp.x, dz = p.pos.z + 0.95 - pp.z;
     const d = Math.hypot(dx, dz);
     if (d > 7) { pp.x = p.pos.x + 1.15; pp.z = p.pos.z + 0.55; }
     else if (d > 0.05) {

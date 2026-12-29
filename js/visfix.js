@@ -484,6 +484,39 @@
     }
   }
 
+  /* v70.147 寵物專屬貼圖快取(與怪物directTex共用快取分離) */
+  var petTexCache147 = {};
+  function petTex147(src) {
+    if (petTexCache147[src]) {
+      var c147 = petTexCache147[src];
+      if (!c147.__ready && c147.image && c147.image.complete &&
+          c147.image.naturalWidth > 1) {
+        c147.__ready = true; c147.needsUpdate = true; }
+      return c147;
+    }
+    var img147 = new Image(); img147.decoding = 'async';
+    var tex147 = new THREE.Texture(img147);
+    tex147.anisotropy = 4;
+    tex147.minFilter = THREE.LinearFilter;
+    tex147.magFilter = THREE.LinearFilter;
+    tex147.generateMipmaps = false;
+    if (THREE.SRGBColorSpace) tex147.colorSpace = THREE.SRGBColorSpace;
+    tex147.__ready = false; tex147.__petDedicated147 = true;
+    var origDispose147 = tex147.dispose && tex147.dispose.bind(tex147);
+    tex147.dispose = function () {
+      tex147.__disposed147 = true; /* 標記待重上傳,不真釋放專屬圖 */
+      if (origDispose147) origDispose147();
+      tex147.needsUpdate = true;
+    };
+    img147.onload = function () {
+      if (img147.naturalWidth > 1) {
+        tex147.__ready = true; tex147.needsUpdate = true; } };
+    img147.src = urlOf(src);
+    if (img147.complete && img147.naturalWidth > 1) {
+      tex147.__ready = true; tex147.needsUpdate = true; }
+    petTexCache147[src] = tex147;
+    return tex147;
+  }
   function fixPet() {
     if (typeof THREE === 'undefined') return 0;
     var R = window.__RO3__;
@@ -521,16 +554,20 @@
         };
         pet.userData.__scaleFix = true;
       }
-      if (Math.abs(pet.scale.y - 1.18) > 0.02 || Math.abs(Math.abs(pet.scale.x) - 1.18) > 0.02) {
-        pet.scale.set(1.18, 1.18, 1); // v70.128 寵物波利縮小不遮人(原1.5比野外大)
-      }
+      /* v70.147 scale單一權威:只留上方劫持恆1.5,刪1.18檢查
+         (舊版檢查呼叫set(1.18)被劫持回1.5,三處寫入打架) */
       lockMap(pet.material);
       // v70.53 記住原始 canvas 本體，poring 圖未到/失敗時不掛空圖
       if (!pet.userData.__origMap && texUsable(pet.material.map)) pet.userData.__origMap = pet.material.map;
       // v70.55 寵物波利 idle 四幀輪播（粉泡本體持續可見、會呼吸浮動）
       var petFrame = Math.floor(Date.now() / 300) % 4;
-      var petTex = directTex('assets/mob/poring/idle' + petFrame + '.webp');
-      if (!texReady(petTex)) petTex = directTex('assets/mob/poring/idle0.webp');
+      /* v70.147 寵物專屬貼圖不共用directTex快取:換圖teardown dispose
+         共用貼圖後同圖不重傳=透明本體chip還跟隨中;專屬實例+dispose
+         標記,被釋放下一輪needsUpdate重上傳 */
+      var petTex = petTex147('assets/mob/poring/idle' + petFrame + '.webp');
+      if (!texReady(petTex)) petTex = petTex147('assets/mob/poring/idle0.webp');
+      if (petTex && petTex.__disposed147) {
+        petTex.__disposed147 = false; petTex.needsUpdate = true; }
       if (!texReady(petTex) && !texUsable(pet.material.map)) {
         // v70.60 寵物保底本體：真圖未到掛 poring 保底剪影，不只剩泡泡/名牌
         var petFb = fallbackTex759('poring');

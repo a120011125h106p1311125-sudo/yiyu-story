@@ -68,7 +68,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=846';
+var V = '?v=847';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* TAG_Y=螢幕名義頭頂偏移 */
 /* v70.145 回退公式修正(v144退過頭:把地面等效南移1.67同時當Δz又降y,
@@ -84,7 +84,7 @@ function platePos145(yOff) {
 function plateCloseness145(pp) { /* 真算:相對腳底的視線深度 closeness */
   return +(((pp.y * 22.7) + (pp.z * 30.1)) / 37.7).toFixed(4);
 } /* 2.22 固定頭頂偏移 */
-var NEAR = 8, SHOW_D = 34, FADE_D = 18;
+var NEAR = 8, SHOW_D = 34, FADE_D = 26; /* v70.147 遠距牌淡出起點18->26 */
 
 /* ---- DOM 投影名牌全廢棄:CSS !important 蓋 bundle 每幀 inline 寫入 ---- */
 var css = document.createElement('style');
@@ -116,7 +116,7 @@ function plateTex(label, color) {
   if (plateTexCache[key]) return plateTexCache[key];
   var c = document.createElement('canvas'); c.width = 640; c.height = 160;
   var g = c.getContext('2d');
-  g.fillStyle = 'rgba(24,30,22,0.32)'; /* v70.146 底更透RO小字名牌,不成灰長條蓋本體 */
+  g.fillStyle = 'rgba(24,30,22,0.40)'; /* v70.147 底alpha0.32->0.40保小字可讀(寬1.4保留) */
   var r = 34;
   g.beginPath();
   g.moveTo(10 + r, 18); g.arcTo(630, 18, 630, 142, r); g.arcTo(630, 142, 10, 142, r);
@@ -216,8 +216,8 @@ function removePlate(key) {
   if (e.plate.material) e.plate.material.dispose();
   registry.delete(key);
 }
-function fadeOf(d) {
-  return d <= FADE_D ? 1 : Math.max(0.55, 1 - (d - FADE_D) / (SHOW_D - FADE_D) * 0.45);
+function fadeOf(d) { /* v70.147 淡出下限0.55->0.75:遠距本體實心牌小而淡=沒牌感 */ 
+  return d <= FADE_D ? 1 : Math.max(0.75, 1 - (d - FADE_D) / (SHOW_D - FADE_D) * 0.25);
 }
 function inCurrentGroup(R, sp) {
   var o = sp;
@@ -751,38 +751,52 @@ function sync141() {
             screenPxDelta = +Math.abs(ps.x - bs.x).toFixed(1);
         } catch (err2) {}
       }
-      /* v70.142 screenBody查實際visible+父鏈+opacity+貼圖可用,
-         不用pairVisible推導(同義反覆盲區) */
+      /* v70.147 像素差集同口徑:邏輯visible再扣像素覆蓋(bodyCover/
+         plateCover聯集>0.5=畫面被蓋不算可見),diff orphans/plateless
+         與實看逐一數同口徑,不再diff0實機有 */
+      var bodyCov147 = dec.cover144 ? dec.cover144.bodyCover143 : 0;
+      var plateCov147 = dec.cover144 ? dec.cover144.plateCover143 : 0;
       var screenBody = w.src === 'struct' ? null
         : !!(w.sp && w.sp.visible && parentChainVisible(w.sp) &&
              w.sp.material && (w.sp.material.opacity === undefined || w.sp.material.opacity > 0) &&
-             texUsable142(w.sp));
-      var screenPlate = !!(e.shown && parentChainVisible(e.plate));
-      /* v70.146 UI切/正確深度遮擋分標不混數:牌螢幕矩形交UI矩形=ui-cut,
-         bodyCover>0.3=depth-occluded(正確遮擋),其餘visible/hidden */
-      var occKind146 = !e.shown ? 'hidden'
-        : (e.occludedBy ? 'depth-occluded' : 'visible');
+             texUsable142(w.sp) && bodyCov147 <= 0.5);
+      var screenPlate = !!(e.shown && parentChainVisible(e.plate) &&
+        plateCov147 <= 0.5);
+      /* v70.147 UI切真分清:查真UI矩形(小地圖/等級條/雷達/職業/系統/
+         快捷欄/聊天/右側按鈕),刪#hud全螢幕容器(舊版每塊牌都標ui-cut
+         假分);牌矩形被UI聯集覆蓋>50%才標ui-cut;depth-occluded
+         (bodyCover>0.5正確遮擋)不被ui-cut覆寫,兩欄分開標 */
+      var uiCover147 = 0;
       if (e.shown && R.toScreen && typeof document !== 'undefined' &&
           document.getElementById) {
         try {
-          var ps146 = R.toScreen(w.x + (w.centerOff146 || 0),
+          var ps147 = R.toScreen(w.x + (w.centerOff146 || 0),
             ty + e.yOff + (e.plate.userData.__plateH || 0.4) / 2, w.z);
-          var px146 = R.toScreen(w.x + 1, ty + e.yOff, w.z);
-          var pp146 = Math.abs(px146.x - ps146.x);
-          var pr146 = { x0: ps146.x - (e.plate.userData.__plateW || 1.4) * pp146 / 2,
-            x1: ps146.x + (e.plate.userData.__plateW || 1.4) * pp146 / 2,
-            y0: ps146.y - (e.plate.userData.__plateH || 0.4) * pp146 / 2,
-            y1: ps146.y + (e.plate.userData.__plateH || 0.4) * pp146 / 2 };
-          ['hud', 'hotbar'].forEach(function (id146) {
-            var el146 = document.getElementById(id146);
-            if (!el146 || !el146.getBoundingClientRect) return;
-            var r146 = el146.getBoundingClientRect();
-            if (r146.width > 0 && pr146.x1 > r146.left && pr146.x0 < r146.right &&
-                pr146.y1 > r146.top && pr146.y0 < r146.bottom)
-              occKind146 = 'ui-cut';
+          var px147 = R.toScreen(w.x + 1, ty + e.yOff, w.z);
+          var pp147 = Math.abs(px147.x - ps147.x);
+          var pr147 = { x0: ps147.x - (e.plate.userData.__plateW || 1.4) * pp147 / 2,
+            x1: ps147.x + (e.plate.userData.__plateW || 1.4) * pp147 / 2,
+            y0: ps147.y - (e.plate.userData.__plateH || 0.4) * pp147 / 2,
+            y1: ps147.y + (e.plate.userData.__plateH || 0.4) * pp147 / 2 };
+          var uiRects147 = [];
+          ['mini', 'lvchip', 'mvpRadar', 'jobChip', 'sysBtn', 'hotbar',
+           'chatDock', 'bagBtn', 'skillBtn', 'statBtn', 'jobBtn', 'bgmBtn',
+           'petChip'].forEach(function (id147) {
+            var el147 = document.getElementById(id147);
+            if (!el147 || !el147.getBoundingClientRect) return;
+            var r147 = el147.getBoundingClientRect();
+            if (r147.width > 0 && r147.height > 0)
+              uiRects147.push({ x0: r147.left, x1: r147.right,
+                y0: r147.top, y1: r147.bottom });
           });
-        } catch (err146) {}
+          uiCover147 = unionCover145(pr147, uiRects147);
+        } catch (err147) {}
       }
+      var depthOcc147 = !!(e.shown && bodyCov147 > 0.5);
+      var uiCut147 = !!(e.shown && uiCover147 > 0.5);
+      var occKind146 = !e.shown ? 'hidden'
+        : (depthOcc147 ? 'depth-occluded'
+        : (uiCut147 ? 'ui-cut' : 'visible'));
       inv.push({ name: w.label, src: w.src, zone: zone,
         bodyX: +w.x.toFixed(2), bodyZ: +w.z.toFixed(2),
         plateX: +pw.x.toFixed(2), plateZ: +pw.z.toFixed(2),
@@ -844,6 +858,8 @@ function sync141() {
         plateAlphaTest144: e.plate.material ? (e.plate.material.alphaTest || 0) : null,
         plateDepthWrite144: e.plate.material ? !!e.plate.material.depthWrite : null,
         bodyCover144: e.bodyCover144, occlusionKind146: occKind146,
+        uiCover147: uiCover147, plateCover147: plateCov147,
+        depthOccluded147: depthOcc147, uiCut147: uiCut147,
         frameAlpha143: frameAlpha143(w),
         pairVisible143: dec.pairVisible });
     });
@@ -886,6 +902,9 @@ function sync141() {
         return i.occlusionKind146 === 'ui-cut'; }).length,
       depthOccluded146: inv.filter(function (i) {
         return i.occlusionKind146 === 'depth-occluded'; }).length,
+      uiCut147: inv.filter(function (i) { return i.uiCut147; }).length,
+      depthOccluded147: inv.filter(function (i) {
+        return i.depthOccluded147; }).length,
       coverMismatch: inv.filter(function (i) {
         return i.cover143 && i.cover143.coverMismatch143 && i.shown; }).length,
       frameBlank: inv.filter(function (i) {
@@ -996,7 +1015,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.146',
+  version: '70.147',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

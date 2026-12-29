@@ -581,6 +581,13 @@
         pet.material.needsUpdate = true;
         fixed++;
       }
+      /* v70.148 寵物保底:專屬貼圖每輪needsUpdate重上傳(GPU已dispose
+         但naturalWidth仍>1時chip查不到,本體透明;每輪重傳保底),
+         renderOrder提玩家層(100+z)之上+2,不被南側同層sprite蓋;
+         chip真值(min內嵌查貼圖/scale/螢幕)保留 */
+      if (pet.material.map && pet.material.map.__petDedicated147)
+        pet.material.map.needsUpdate = true;
+      pet.renderOrder = 100 + pet.position.z + 2;
     }
     // 離玩家太遠（換圖殘留位置）瞬移回身邊
     if (R.player && R.player.pos && window.__PET__.on) {

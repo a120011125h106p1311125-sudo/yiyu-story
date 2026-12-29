@@ -68,7 +68,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=847';
+var V = '?v=848';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* TAG_Y=螢幕名義頭頂偏移 */
 /* v70.145 回退公式修正(v144退過頭:把地面等效南移1.67同時當Δz又降y,
@@ -756,17 +756,11 @@ function sync141() {
          與實看逐一數同口徑,不再diff0實機有 */
       var bodyCov147 = dec.cover144 ? dec.cover144.bodyCover143 : 0;
       var plateCov147 = dec.cover144 ? dec.cover144.plateCover143 : 0;
-      var screenBody = w.src === 'struct' ? null
-        : !!(w.sp && w.sp.visible && parentChainVisible(w.sp) &&
-             w.sp.material && (w.sp.material.opacity === undefined || w.sp.material.opacity > 0) &&
-             texUsable142(w.sp) && bodyCov147 <= 0.5);
-      var screenPlate = !!(e.shown && parentChainVisible(e.plate) &&
-        plateCov147 <= 0.5);
       /* v70.147 UI切真分清:查真UI矩形(小地圖/等級條/雷達/職業/系統/
          快捷欄/聊天/右側按鈕),刪#hud全螢幕容器(舊版每塊牌都標ui-cut
          假分);牌矩形被UI聯集覆蓋>50%才標ui-cut;depth-occluded
          (bodyCover>0.5正確遮擋)不被ui-cut覆寫,兩欄分開標 */
-      var uiCover147 = 0;
+      var uiCover147 = 0, bodyUiCover148 = 0;
       if (e.shown && R.toScreen && typeof document !== 'undefined' &&
           document.getElementById) {
         try {
@@ -790,10 +784,26 @@ function sync141() {
                 y0: r147.top, y1: r147.bottom });
           });
           uiCover147 = unionCover145(pr147, uiRects147);
+          /* v70.148 本體UI覆蓋同算:本體矩形(寬1.0高NPC_H)被真UI
+             聯集覆蓋比例,供screenBody扣UI */
+          var bs148 = R.toScreen(w.x + (w.centerOff146 || 0),
+            ty + NPC_H / 2, w.z);
+          var br148 = { x0: bs148.x - 0.5 * pp147, x1: bs148.x + 0.5 * pp147,
+            y0: bs148.y - NPC_H * pp147 / 2, y1: bs148.y + NPC_H * pp147 / 2 };
+          bodyUiCover148 = unionCover145(br148, uiRects147);
         } catch (err147) {}
       }
+      /* v70.148 差集補扣UI:screenPlate/screenBody再扣uiCover>0.5
+         (牌/本體被小地圖等真UI蓋過半不算畫面可見),與實看同口徑;
+         ui-cut標示門檻降>0.3,半塊牌(切30-50%)也分標解釋 */
+      var screenBody = w.src === 'struct' ? null
+        : !!(w.sp && w.sp.visible && parentChainVisible(w.sp) &&
+             w.sp.material && (w.sp.material.opacity === undefined || w.sp.material.opacity > 0) &&
+             texUsable142(w.sp) && bodyCov147 <= 0.5 && bodyUiCover148 <= 0.5);
+      var screenPlate = !!(e.shown && parentChainVisible(e.plate) &&
+        plateCov147 <= 0.5 && uiCover147 <= 0.5);
       var depthOcc147 = !!(e.shown && bodyCov147 > 0.5);
-      var uiCut147 = !!(e.shown && uiCover147 > 0.5);
+      var uiCut147 = !!(e.shown && uiCover147 > 0.3);
       var occKind146 = !e.shown ? 'hidden'
         : (depthOcc147 ? 'depth-occluded'
         : (uiCut147 ? 'ui-cut' : 'visible'));
@@ -860,6 +870,16 @@ function sync141() {
         bodyCover144: e.bodyCover144, occlusionKind146: occKind146,
         uiCover147: uiCover147, plateCover147: plateCov147,
         depthOccluded147: depthOcc147, uiCut147: uiCut147,
+        /* v70.148 口徑定案:近距(near138,玩家站NPC旁)成對欄位;
+           一幀全場沒牌/孤兒以occKind分標解釋(ui-cut/depth-occluded),
+           設施牌structExcluded不計孤兒 */
+        bodyUiCover148: bodyUiCover148,
+        nearPair148: !!(e.near138 && screenBody && screenPlate),
+        explain148: w.src === 'struct' ? 'struct-not-orphan'
+          : (screenBody && screenPlate ? 'paired'
+          : (occKind146 === 'ui-cut' ? 'ui-cut'
+          : (occKind146 === 'depth-occluded' ? 'depth-occluded'
+          : occKind146))),
         frameAlpha143: frameAlpha143(w),
         pairVisible143: dec.pairVisible });
     });
@@ -905,6 +925,20 @@ function sync141() {
       uiCut147: inv.filter(function (i) { return i.uiCut147; }).length,
       depthOccluded147: inv.filter(function (i) {
         return i.depthOccluded147; }).length,
+      /* v70.148 口徑:近距成對數/近距總數;全場沒牌孤兒分標解釋計數,
+         設施牌不計孤兒(structExcluded已排除) */
+      nearTotal148: inv.filter(function (i) {
+        return i.near138 && !i.structExcluded; }).length,
+      nearPaired148: inv.filter(function (i) {
+        return i.nearPair148; }).length,
+      explain148: { paired: inv.filter(function (i) {
+          return i.explain148 === 'paired'; }).length,
+        uiCut: inv.filter(function (i) {
+          return i.explain148 === 'ui-cut'; }).length,
+        depthOccluded: inv.filter(function (i) {
+          return i.explain148 === 'depth-occluded'; }).length,
+        struct: inv.filter(function (i) {
+          return i.explain148 === 'struct-not-orphan'; }).length },
       coverMismatch: inv.filter(function (i) {
         return i.cover143 && i.cover143.coverMismatch143 && i.shown; }).length,
       frameBlank: inv.filter(function (i) {
@@ -1015,7 +1049,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.147',
+  version: '70.148',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

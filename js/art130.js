@@ -247,8 +247,7 @@ function tagTick() {
     });
   }
 }
-requestAnimationFrame(tagTick);
-
+/* v70.131 名牌單一權威 art131:本檔 tagTick 停寫(美術統一/盤點保留) */
 /* 名牌覆蓋盤點(自檢/報告用) */
 function inventory() {
   var R = window.__RO3__, tp = window.__TOWNPLUS__;

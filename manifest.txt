@@ -2682,6 +2682,13 @@ assets/sample129/lamp2.webp	23102	75	b4e38bd663d3
 assets/sample129/pine.webp	68652	275	a0f5998a13a3
 assets/sample129/stall2.webp	76266	304	f75a03bb4165
 assets/sample129/well.webp	38706	152	7a49cb4c52f4
+assets/sample131-masters/props-variant2-master.webp	533852	1773	7b23139be306
+assets/sample131/crates.webp	46826	162	ca87055efc6c
+assets/sample131/hedge.webp	43116	177	301e371c007d
+assets/sample131/house3.webp	91836	348	1b864767d8e1
+assets/sample131/lamp3.webp	25896	93	f5c91e28c0b5
+assets/sample131/stall3.webp	78644	310	9f40a5fa03d2
+assets/sample131/tree2.webp	77062	270	1c2a6b1e5727
 assets/ui/char_bg.webp	379852	1510	510d90fe5737
 assets/ui/emblem.webp	66102	268	00d23a78a15d
 assets/ui/icon-achieve.webp	19786	67	46b30df7bfa4
@@ -2748,7 +2755,7 @@ assets/ui/skills/skill-twoarrow.webp	4332	6	fa41dba02336
 assets/ui/skills/skill-wind.webp	4786	12	bdb94df71961
 css/game.css	91969	1446	fe7fa25ba069
 css/ro-skin.css	20779	794	d33fd52c1d7a
-index.html	26069	410	af8240b64e51
+index.html	26111	410	dc35f1f7ce67
 js/_bundle_src.js	237482	5285	7da2de9983bf
 js/achieve.js	19780	379	f320340f7746
 js/aline.js	3873	30	63b908597ec6
@@ -2757,8 +2764,9 @@ js/app.min.js	1211389	26741	30dc392d6138
 js/app.min.js.gz	341850	1296	d6db309fad6b
 js/art126.js	14664	299	22454f44eaba
 js/art128.js	9559	191	3e22f05e874e
-js/art129.js	10912	251	a8c54d5e3844
-js/art130.js	12836	303	b0e3fdcf87be
+js/art129.js	10983	251	7486099d94be
+js/art130.js	12892	302	1c28946aa450
+js/art131.js	17537	383	400fef86afab
 js/atmos.js	26708	689	56248c33baad
 js/atmos.js.gz	8705	31	e1d27ddef8ee
 js/audio.js	8342	199	a4e0cc525eee
@@ -2777,7 +2785,7 @@ js/central/buildings.js	18910	361	f8f2933ce12a
 js/central/collision.js	9345	195	a8bac30aac0d
 js/central/core.js	6621	132	b8777e16339d
 js/central/ground.js	4781	86	176ab39393fe
-js/central/npc.js	8043	173	8ad45d117ec6
+js/central/npc.js	8149	174	cb85e12594d1
 js/chatlog.js	8254	196	385ceace9f09
 js/cloudsave.js	11561	205	f133c96e9911
 js/codex.js	20102	470	19faa5da5442
@@ -2790,7 +2798,7 @@ js/fix127.js	3916	56	6d6481de08e5
 js/fix128.js	6437	111	507d595c1583
 js/fix129.js	9638	203	7eb17cdfe75b
 js/fix130.js	6248	156	b5a687dfaf77
-js/fix754.js	64398	1186	575f26b6674c
+js/fix754.js	64473	1186	432e51a93fc0
 js/fixpack.js	4404	106	6e05f212929f
 js/geffen.js	20007	413	3a3ab5e0b71d
 js/guide.js	6851	132	5633c31fc0ad
@@ -2831,7 +2839,7 @@ js/townplus.js.gz	19299	71	a64ce488758f
 js/townrebuild.js	28048	488	d7509befed8e
 js/tutorial.js	9420	191	8e65ea8b2656
 js/uipolish.js	7166	163	d01335c6e6d0
-js/visfix.js	45204	803	e3c73718dec7
+js/visfix.js	45204	803	73e20dbe5786
 js/weaponfix.js	2497	46	1de5d46ce4c4
 js/wildart.js	34524	874	e58c25dce67d
 js/wildart.js.gz	9157	39	cc24143f3eab

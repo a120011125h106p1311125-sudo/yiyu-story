@@ -229,8 +229,7 @@ function tagTick() {
     t.el.style.transform = 'translate(' + s.x + 'px,' + s.y + 'px) translate(-50%,-100%)';
   }
 }
-requestAnimationFrame(tagTick);
-
+/* v70.131 名牌單一權威 art131:本檔 tagTick 停寫,只登記模板NPC名牌 */
 function tick() {
   var R = window.__RO3__;
   if (!R || !R.ZONE || !R.ZONE.group || window.__LOBBY_ON__ || !enabled) return;
@@ -244,6 +243,7 @@ window.__ART129__ = {
   version: '70.129',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
+  tags: npcTags,
   scope: ['central/wild variant swap house2/pine/stall2/lamp2 + mirror/tint/scale jitter',
     'well central+south', 'avenue/road shoulder ground scatter',
     'contact shadow strengthen', 'template NPC nameplates 2.05 anchor']

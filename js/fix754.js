@@ -448,7 +448,7 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.130') badge.textContent = 'v70.130';
+      if (badge.textContent !== 'v70.131') badge.textContent = 'v70.131';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
@@ -708,7 +708,7 @@
     // 8) 互動提示/名牌/泡泡對位
     try { hintTick758(R); } catch (e) {}
     try { bubbleTick758(R); } catch (e) {}
-    try { plusTagTick759(R); } catch (e) {}
+    /* v70.131 plusTag 單一權威 art131:plusTagTick759 停寫(錨攤位錯位競寫根因) */
   }
   // 中央 NPC 名牌板 3.0x0.8 巨牌蓋 NPC 與玩家下半身 -> 2.0x0.53，
   // 位置貼本體頭頂上方；攤位 sprite 高封頂 2.05 不蓋玩家動線。
@@ -718,8 +718,8 @@
     R.ZONE.group.traverse(function (o) {
       if (!o.isSprite) return;
       if ((o.renderOrder === 38 || o.userData.__z85 === 'plate') && Math.abs(o.scale.y) < 1.5) {
-        o.scale.set(2.0, 0.53, 1);
-        o.position.y = (R.terrainY ? R.terrainY(o.position.x, o.position.z) : 0) + 2.28;
+        o.scale.set(2.0, 0.53, 1); o.center.set(0.5, 0);
+        o.position.y = (R.terrainY ? R.terrainY(o.position.x, o.position.z) : 0) + 2.22;
         n++;
       } else if ((o.renderOrder === 40 || o.userData.__z85 === 'stall') && Math.abs(o.scale.y) > 2.05) {
         var k = 2.05 / Math.abs(o.scale.y);

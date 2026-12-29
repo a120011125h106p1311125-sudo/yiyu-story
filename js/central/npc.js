@@ -107,7 +107,7 @@ function hideOldBodies(R, L){
         if (Math.abs(o.position.x-f.x)<1.2 && Math.abs(o.position.z-f.z)<1.2){
           if (Math.abs(o.scale.y) < 1.5) { // 名牌
             o.visible = window.__R4__ ? window.__R4__.plateVisible(f.x,f.z) : true;
-            o.position.set(f.x, NPC_H+0.16, f.z);
+            o.center.set(0.5,0); o.position.set(f.x, NPC_H+0.17, f.z);
             o.renderOrder = 300 + f.z;
             if (o.material) { o.material.depthTest = true; o.material.rotation = 0; }
             o.scale.set(Math.abs(o.scale.x)||2, Math.abs(o.scale.y)||0.53, 1);
@@ -122,6 +122,7 @@ function hideOldBodies(R, L){
   });
 }
 function tagOcclusion(R, L){
+  return; /* v70.131 近距必顯不被遮擋藏:停用藏牌,art131 單一權威 */
   var tp = window.__TOWNPLUS__, col = C.part('collision');
   if (!tp || !tp.npcsRaw || !col || !col.tallRects) return;
   var rects = col.tallRects(L).filter(function(c){

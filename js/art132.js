@@ -17,6 +17,9 @@
    有本體沒牌),靠renderOrder本體+0.5+遠距depthTest自然遮擋;
    遮擋判定只留DOM泡泡並收窄(建築實際footprint/道具覆蓋中心),
    距離遲滯進7.5出8.5不閃,守衛牌寬上限2.2;
+   v70.139 剩2本體沒牌兩候選一起修:模板收集改直接traverse場景
+   __npcFile本體不依賴art129 tags登記時機(樣張女僕/鐵匠競態永不
+   登記),bodyReady接受canvas保底(城門守衛真圖載完前也有牌)。
    切圖/離區 desired 集合外名牌立即移除不殘留。
    涵蓋中央:功能3(kapra/鐵匠/巴基力)+老闆3+居民12+衛兵2+
    模板13+設施3(委託板/旅館/副本入口);南門:模板4+城門守衛2。
@@ -34,7 +37,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=838';
+var V = '?v=839';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
@@ -149,7 +152,21 @@ function bodyReady136(w) {
   if (!w.sp) return true;
   var m = w.sp.material && w.sp.material.map;
   var im = m && m.image;
-  return !!(im && im.naturalWidth > 1 && (im.complete === undefined || im.complete));
+  /* v70.139 canvas保底也算就緒:城門守衛保底CanvasTexture的image是
+     canvas只有width無naturalWidth,舊判恆未就緒藏牌(本體被ensureGuards
+     強制顯示=恰2守衛沒牌);判法同townrebuild guardState */
+  return !!(im && ((im.naturalWidth > 1 &&
+    (im.complete === undefined || im.complete)) ||
+    (im.width > 1 && !im.src)));
+}
+function bodyTexKind139(w) {
+  if (w.actor) return w.actor.usingFallback ? 'actor-fallback' : 'actor-sheet';
+  if (!w.sp) return 'struct';
+  var m = w.sp.material && w.sp.material.map;
+  var im = m && m.image;
+  if (!im) return 'none';
+  if (im.width > 1 && !im.src) return 'canvas-fallback';
+  return im.naturalWidth > 1 ? 'image' : 'image-loading';
 }
 /* v70.138 遮擋判定只留DOM泡泡(名牌取消遮擋隱藏,靠自然深度):
    137判定過寬(tallRects碰撞體外擴+道具全寬全高)誤藏46%漫步區名牌。
@@ -305,20 +322,28 @@ function collectDesired(R) {
     });
   }
   if (zone === 'prontera' || zone === 'prt_fild08') {
-    var tags = (window.__ART129__ && window.__ART129__.tags) || [];
-    tags.forEach(function (t, i) {
-      if (!t.sp || !inCurrentGroup(R, t.sp)) return; /* 舊區殘留登記不建牌 */
-      var label = (t.el && t.el.textContent) || 'NPC';
-      want['template:' + i + ':' + label + ':' +
-        t.sp.position.x.toFixed(1) + ',' + t.sp.position.z.toFixed(1)] =
+    /* v70.139 模板收集改直接traverse場景__npcFile本體(建立時登記,
+       art126/128),不依賴art129 tags掃描時機:舊路徑buildCentral只等
+       grp128、跑完設旗永不重掃,grp126樣張女僕(12.6,10.5)/鐵匠
+       (14.2,10.5)晚建就永不登記=恰2本體沒牌(冷載入競態約一成)。
+       key=file+座標穩定,不隨登記順序/時機變。 */
+    var TPL_LABEL139 = { 'guard.webp': '守衛', 'maid.webp': '女僕',
+      'blacksmith.webp': '鐵匠' };
+    R.ZONE.group.traverse(function (sp) {
+      if (!sp.isSprite || !sp.userData) return;
+      var file = sp.userData.__npcFile;
+      if (!file || !TPL_LABEL139[file]) return;
+      var label = TPL_LABEL139[file];
+      want['template:' + file + ':' +
+        sp.position.x.toFixed(1) + ',' + sp.position.z.toFixed(1)] =
         { label: label, color: '#fff3d6', src: 'template', yOff: 2.12, /* 模板頭頂2.027+間隙0.09 */
-          x: t.sp.position.x, z: t.sp.position.z, sp: t.sp };
+          x: sp.position.x, z: sp.position.z, sp: sp, npcFile: file };
       /* 模板 NPC 本體統一:精確高2.05/腳底錨/暖午光 tint */
-      if (Math.abs(Math.abs(t.sp.scale.y) - NPC_H) > 0.01)
-        t.sp.scale.y = NPC_H;
-      t.sp.center.set(0.5, 0.02);
-      if (t.sp.material && t.sp.material.color)
-        t.sp.material.color.setRGB(1.0, 0.98, 0.93);
+      if (Math.abs(Math.abs(sp.scale.y) - NPC_H) > 0.01)
+        sp.scale.y = NPC_H;
+      sp.center.set(0.5, 0.02);
+      if (sp.material && sp.material.color)
+        sp.material.color.setRGB(1.0, 0.98, 0.93);
     });
   }
   if (zone === 'prt_fild08') {
@@ -373,6 +398,11 @@ function plateTick() {
     var inv = [];
     var bodySet137 = new Set();
     Object.keys(want).forEach(function (k2) { if (want[k2].sp) bodySet137.add(want[k2].sp); });
+    /* v70.139 inventory補模板筆數座標(中央應6/南門應4,少哪個座標即定因) */
+    var tpl139 = Object.keys(want).filter(function (k3) {
+      return want[k3].src === 'template'; }).map(function (k3) {
+      return { file: want[k3].npcFile, label: want[k3].label,
+        x: +want[k3].x.toFixed(1), z: +want[k3].z.toFixed(1) }; });
     Object.keys(want).forEach(function (key) {
       var w = want[key];
       var parent137 = (w.actor && w.actor.grp) ||
@@ -433,7 +463,12 @@ function plateTick() {
         bubbleAnchorDelta: w.actor ? +Math.hypot(
           w.actor.sp.position.x - w.x, w.actor.sp.position.z - w.z).toFixed(3) : 0,
         errors: window.__ART132_ERR__ || null,
-        usingFallback: w.actor ? !!w.actor.usingFallback : null });
+        usingFallback: w.actor ? !!w.actor.usingFallback : null,
+        /* v70.139 保底就緒狀態+模板筆數座標 */
+        bodyTexKind: bodyTexKind139(w),
+        fallbackReady: bodyTexKind139(w) === 'canvas-fallback' ? br136 : null,
+        npcFile: w.npcFile || null,
+        templateCount: tpl139.length, templateCoords: tpl139 });
     });
     lastInventory = inv;
   } catch (err) { window.__ART132_ERR__ = String(err && err.message || err); }
@@ -524,7 +559,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.138',
+  version: '70.139',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

@@ -356,8 +356,13 @@ function ensureNpcs(R){
   R.ZONE.group.traverse(function(o){
    if(o.isSprite&&NPC_KEEP[o.renderOrder]){
     /* v70.138 不重顯舊folk本體/舊牌:central actor+art132牌為單一權威;
-       舊本體由central hideOldBodies隱藏,此處只守深度不復活 */
+       舊本體由central hideOldBodies隱藏,此處只守深度不復活。
+       v70.139 舊本體無__z85標籤也擋:ro36舊folk/ro39舊老闆直接隱藏,
+       ro19 app功能本體保持透明(opacity=0,raycast點擊判定保留,同
+       hideOldBodies),不再每800ms被寫回visible+opacity=1閃現重疊本體 */
     if(o.userData&&(o.userData.__z85==='folk'||o.userData.__z85==='plate')){o.visible=false;return;}
+    if(o.renderOrder===36||o.renderOrder===39){o.visible=false;return;}
+    if(o.renderOrder===19){o.visible=true;if(o.material){o.material.opacity=0;o.material.depthWrite=false;}return;}
     o.visible=true;
     if(o.material){o.material.depthTest=true; // v70.95 中央本體正確遮擋(舊false=站屋頂)
      var im=o.material.map&&o.material.map.image;

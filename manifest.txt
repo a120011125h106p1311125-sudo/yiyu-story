@@ -2800,12 +2800,12 @@ assets/ui/skills/skill-twoarrow.webp	4332	6	fa41dba02336
 assets/ui/skills/skill-wind.webp	4786	12	bdb94df71961
 css/game.css	91969	1446	fe7fa25ba069
 css/ro-skin.css	20779	794	d33fd52c1d7a
-index.html	26450	411	fd084e297242
+index.html	26492	411	ff143c816a2d
 js/_bundle_src.js	237482	5285	7da2de9983bf
 js/achieve.js	19780	379	f320340f7746
 js/aline.js	3873	30	63b908597ec6
-js/app.js	1212169	26744	328c6e93fab3
-js/app.min.js	1212169	26744	328c6e93fab3
+js/app.js	1212402	26744	bb91400a7a8e
+js/app.min.js	1212402	26744	bb91400a7a8e
 js/app.min.js.gz	342023	1301	de4d8cff1c31
 js/art126.js	15914	311	7c1d02195ef1
 js/art128.js	10596	205	45e60a1da135
@@ -2830,7 +2830,7 @@ js/bundle.min.js	165770	0	e79b3353fa09
 js/bundle.min.js.gz	48511	200	2a283d694431
 js/central/README.md	1042	18	9081a2a5900a
 js/central/buildings.js	18910	361	f8f2933ce12a
-js/central/collision.js	9345	195	a8bac30aac0d
+js/central/collision.js	9556	196	2063ef311aad
 js/central/core.js	6721	132	0ff62be9de11
 js/central/ground.js	4781	86	176ab39393fe
 js/central/npc.js	14258	267	875a5dab1c81
@@ -2849,7 +2849,8 @@ js/fix130.js	6248	156	b5a687dfaf77
 js/fix152.js	11928	259	db07d5fdc85b
 js/fix154.js	10722	232	32256c6e79b6
 js/fix155.js	18246	413	2a44a6279beb
-js/fix754.js	66843	1219	486254a96356
+js/fix156.js	9238	222	a03982575914
+js/fix754.js	66906	1219	33a4cd7e54a8
 js/fixpack.js	4404	106	6e05f212929f
 js/geffen.js	20007	413	3a3ab5e0b71d
 js/guide.js	6851	132	5633c31fc0ad
@@ -2889,7 +2890,7 @@ js/townplus.js.gz	19299	71	a64ce488758f
 js/townrebuild.js	27806	482	aff9795861c8
 js/tutorial.js	9420	191	8e65ea8b2656
 js/uipolish.js	7166	163	d01335c6e6d0
-js/version.js	801	16	60082e281daa
+js/version.js	801	16	bc0ce45c4c7a
 js/visfix.js	49351	878	e12e903914b8
 js/weaponfix.js	2497	46	1de5d46ce4c4
 js/wildart.js	34524	874	e58c25dce67d
@@ -2897,6 +2898,6 @@ js/wildart.js.gz	9157	39	cc24143f3eab
 js/worldboss.js	11467	250	f6348d1c9cff
 js/worldplus.js	206601	4822	4d6774f96fcb
 js/worldplus.min.js	233720	0	f60333b3a647
-sw.js	4451	126	200f37081bed
+sw.js	5087	143	328d2a1f17ce
 vercel.json	5213	140	532a9a75de98
 yiyu_pkg/.gitignore	8	1	56537ebe0316

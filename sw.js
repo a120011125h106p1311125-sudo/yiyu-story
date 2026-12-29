@@ -4,7 +4,7 @@
    CacheStorage；之後每次開啟 js/css/貼圖直接本機讀，不再走 CDN。 */
 'use strict';
 
-var VER = '855'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
+var VER = '856'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
 var CACHE = 'ro3-cache-v' + VER;
 var HTML_CACHE = 'ro3-html-v' + VER;
 
@@ -100,7 +100,24 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  // 2) 靜態資源：先快取（秒開），背景悄悄更新
+  // 2) js/css：network-first（v70.156 冷載入必跑新版,不吃舊快取）,離線才吃快取
+  if (/\.(js|css)$/i.test(u.pathname)) {
+    e.respondWith((async function () {
+      var c = await caches.open(CACHE);
+      try {
+        var resN = await fetch(req, { cache: 'no-cache' });
+        if (resN && resN.ok) { c.put(req, resN.clone()); return resN; }
+        var hitN = await c.match(req, { ignoreSearch: true });
+        return hitN || resN;
+      } catch (err) {
+        var hitN2 = await c.match(req, { ignoreSearch: true });
+        if (hitN2) return hitN2;
+        throw err;
+      }
+    })());
+    return;
+  }
+  // 3) 其他靜態資源：先快取（秒開），背景悄悄更新
   if (isAsset(u)) {
     e.respondWith((async function () {
       var c = await caches.open(CACHE);

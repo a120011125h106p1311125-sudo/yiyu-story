@@ -10293,11 +10293,11 @@ window.__ART__ = (function () {
   .ro-itip b{display:block;color:#17335a}
   .ro-itip em{display:block;font-style:normal;color:#8a5a12;margin-top:2px}
   /* 鑲嵌模式提示條 */
-  .ro-sock-bar{position:fixed;z-index:450; /* v70.155 在背包 z400 之上,✕ 不被蓋 */left:50%;top:16px;transform:translate(-50%,-8px);opacity:0;
+  .ro-sock-bar{display:none;pointer-events:none;position:fixed;z-index:450; /* v70.156 預設隱藏不擋UI,.on才顯示;在背包 z400 之上 */left:50%;top:16px;transform:translate(-50%,-8px);opacity:0;
     padding:7px 12px 7px 16px;border:1px solid #6fa8dc;border-radius:16px;pointer-events:auto;
     background:linear-gradient(180deg,rgba(24,48,84,.95),rgba(14,30,54,.95));color:#d8ecff;font:12px/1.3 "Microsoft YaHei",sans-serif;
     letter-spacing:.6px;box-shadow:0 6px 20px rgba(0,0,0,.45);transition:.25s}
-  .ro-sock-bar.on{opacity:1;transform:translate(-50%,0)}
+  .ro-sock-bar.on{display:block;pointer-events:auto;opacity:1;transform:translate(-50%,0)}
   .ro-sock-bar b{color:#ffe08a}
   /* 魔法陣游標 */
   .ro-sock-cur{position:fixed;z-index:451;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;display:none}
@@ -10622,7 +10622,7 @@ window.__ART__ = (function () {
 
   function startSocket(id) {
     SOCK.on = true; SOCK.itemId = id;
-    bar.classList.add('on');
+    bar.style.display = ''; bar.classList.add('on');
     cursorEl.classList.add('on');
     document.body.style.cursor = 'none';
     markHoles(true);
@@ -10631,10 +10631,10 @@ window.__ART__ = (function () {
   }
   function stopSocket() {
     hideTip(); // v70.100 鑲嵌提示Esc一併清
-    if (!SOCK.on) { bar.classList.remove('on'); cursorEl.classList.remove('on'); document.body.style.cursor = ''; return; }
+    if (!SOCK.on) { bar.classList.remove('on'); bar.style.display = 'none'; cursorEl.classList.remove('on'); cursorEl.style.display = 'none'; document.body.style.cursor = ''; return; }
     SOCK.on = false; SOCK.itemId = null;
-    bar.classList.remove('on');
-    cursorEl.classList.remove('on');
+    bar.classList.remove('on'); bar.style.display = 'none';
+    cursorEl.classList.remove('on'); cursorEl.style.display = 'none';
     document.body.style.cursor = '';
     markHoles(false);
     renderBag();

@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=840', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=841', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
@@ -80,17 +80,20 @@ function makeActor(g, sheet, x, z, kind){
   var grp = new THREE.Group();
   grp.userData.__central = 1; grp.userData.__routeA = 1;
   grp.userData.__actor137 = kind; grp.frustumCulled = false;
+  /* v70.141 牌掛本體群組同移動:grp=本體座標,本體sprite(0,0,0)、
+     名牌(0,2.22,0)同為grp子物件,座標只寫grp一處,偏移結構上不可能 */
+  grp.position.set(x, 0, z);
   g.add(grp);
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
     transparent:true, depthWrite:false, depthTest:true, opacity:0 }));
   sp.center.set(0.5,0); sp.scale.set(CELL,CELL,1);
-  sp.position.set(x,0,z); sp.renderOrder = 100 + z; sp.frustumCulled = false;
+  sp.position.set(0,0,0); sp.renderOrder = 100 + z; sp.frustumCulled = false;
   sp.userData.__central = 1; sp.userData.__routeA = 1; sp.userData.__actorBody137 = kind;
   grp.add(sp);
   var sh = new THREE.Mesh(new THREE.CircleGeometry(0.55,20),
     new THREE.MeshBasicMaterial({color:0x2e3a2a,transparent:true,opacity:0.32,depthWrite:false}));
   sh.rotation.x = -Math.PI/2; sh.scale.set(1,0.62,1);
-  sh.position.set(x,0.06,z); sh.renderOrder = 4;
+  sh.position.set(0,0.06,0); sh.renderOrder = 4;
   sh.userData.__central = 1; sh.userData.__routeA = 1; grp.add(sh);
   var a = { sp:sp, sh:sh, grp:grp, sheet:sheet, kind:kind, x:x, z:z,
             bodyScreenVisible:true, occludedBy:null, visualCenterOffset:0, near138:undefined,
@@ -142,38 +145,29 @@ function ensureFolkActors(g){
   return folk;
 }
 function hideOldBodies(R, L){
+  /* v70.141 舊本體/舊牌源頭刪除(remove),不再visible=false輪流藏:
+     townplus居民/老闆/攤位sprite、ro21/38舊牌、ro39/40/30舊本體
+     建立後直接移除,覆寫者無從復活;app功能本體ro19透明保留
+     (raycast點擊判定還在),名牌由art132統一牌取代。 */
   var tp = window.__TOWNPLUS__;
+  function kill(o){ if (o && o.parent) o.parent.remove(o); }
   if (tp && tp.folkRaw) (tp.folkRaw()||[]).forEach(function(f){
-    if (f.sp) f.sp.visible = false;
-    if (f.sh) f.sh.visible = false;
+    kill(f.sp); kill(f.sh);
   });
   if (tp && tp.npcsRaw) (tp.npcsRaw()||[]).forEach(function(n){
-    if (n.sp) n.sp.visible = false;      // 攤位/建築舊 sprite（3D 版在 buildings）
-    if (n.ring) n.ring.visible = false;
+    kill(n.sp); kill(n.ring);
   });
-  // app 功能 NPC 本體：透明保留（點擊判定還在），名牌保留並對位
+  var dead141 = [];
   R.ZONE.group.traverse(function(o){
     if (!o.isSprite || o.userData.__central) return;
-    if (o.renderOrder === 39 || o.renderOrder === 40 || o.renderOrder === 30) { o.visible = false; return; }
-    if (o.renderOrder === 19 || o.renderOrder === 21 || o.renderOrder === 38) {
-      for (var i=0;i<L.funcNpc.length;i++){
-        var f=L.funcNpc[i];
-        if (Math.abs(o.position.x-f.x)<1.2 && Math.abs(o.position.z-f.z)<1.2){
-          if (Math.abs(o.scale.y) < 1.5) { // 名牌
-            o.visible = window.__R4__ ? window.__R4__.plateVisible(f.x,f.z) : true;
-            o.center.set(0.5,0); o.position.set(f.x, NPC_H+0.17, f.z);
-            o.renderOrder = 300 + f.z;
-            if (o.material) { o.material.depthTest = true; o.material.rotation = 0; }
-            o.scale.set(Math.abs(o.scale.x)||2, Math.abs(o.scale.y)||0.53, 1);
-          } else { // 本體透明（raycast 判定保留）
-            o.position.set(f.x, 0, f.z);
-            if (o.material) { o.material.opacity = 0; o.material.depthWrite = false; }
-          }
-          return;
-        }
-      }
+    if (o.userData.__art132plate) return;
+    if (o.renderOrder === 39 || o.renderOrder === 40 || o.renderOrder === 30 ||
+        o.renderOrder === 21 || o.renderOrder === 38) { dead141.push(o); return; }
+    if (o.renderOrder === 19) { /* app功能本體透明保留點擊判定 */
+      if (o.material) { o.material.opacity = 0; o.material.depthWrite = false; }
     }
   });
+  dead141.forEach(kill);
 }
 function tagOcclusion(R, L){
   return; /* v70.131 近距必顯不被遮擋藏:停用藏牌,art131 單一權威 */
@@ -206,8 +200,9 @@ function update(ctx){
   var now = Date.now();
   var pp = (R.player && R.player.pos) || null;
   actors.forEach(function(a){
-    a.sp.position.set(a.x, 0, a.z);
-    a.sh.position.set(a.x, 0.06, a.z);
+    a.grp.position.set(a.x, 0, a.z); /* v70.141 群組移動,本體/牌同座標 */
+    a.sp.position.set(0, 0, 0);
+    a.sh.position.set(0, 0.06, 0);
     /* v70.136 就緒才掛圖:sheet decode完成換多幀,否則保底decode完成
        顯示保底,兩者皆未就緒本體不顯示且bodyTexReady=false */
     if (!a.single && a.sheetEntry && a.sheetEntry.ready) {
@@ -238,7 +233,9 @@ function update(ctx){
     if (a.near138 === undefined) a.near138 = d136 <= NEAR136;
     else if (a.near138 && d136 > 8.5) a.near138 = false;
     else if (!a.near138 && d136 < 7.5) a.near138 = true;
-    if (a.sp.material) a.sp.material.depthTest = !a.near138;
+    /* v70.141 成對可見同一決策在art132繪製前鉤子最後寫入
+       (判遮本體牌同步藏/可見必顯/距離成對),此處只給近距遲滯
+       與renderOrder基準,不再各自寫depthTest賭自然深度 */
     a.sp.renderOrder = (a.near138 ? 320 : 100) + a.z;
   });
 }

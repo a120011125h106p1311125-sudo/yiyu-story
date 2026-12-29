@@ -257,25 +257,36 @@ function signTex(text,sub){
  signCache[text]=t;return t;
 }
 function ensureGuards(R){
+ /* v70.141 ensureGuards只補本體存在:不再寫visible/depthTest/
+    renderOrder/position打回art132成對決策(舊版800ms強制顯示=
+    本體穿牆可見而牌被擋);舊sign源頭刪除不建立。貼圖保底->真圖
+    與內容高scale仍在此換(不影響可見決策)。 */
  if(R.ZONE.id!=='prt_fild08')return;
- var guards=[];
- R.ZONE.group.traverse(function(o){if(o.userData&&o.userData.__gateGuard&&o.isSprite&&o.userData.__gateGuardSign===undefined)guards.push(o);});
+ var guards=[],signs=[];
+ R.ZONE.group.traverse(function(o){
+  if(o.userData&&o.userData.__gateGuardSign!==undefined){signs.push(o);return;}
+  if(o.userData&&o.userData.__gateGuard&&o.isSprite&&o.userData.__gateGuardShadow===undefined)guards.push(o);});
+ signs.forEach(function(o){disposeObj(o);}); /* 舊sign源頭刪除 */
  var gt=guardTexture(),gtB=guardTextureB();
+ function worldX141(o){var x=o.position.x,p=o.parent;
+  while(p&&p!==R.ZONE.group){x+=p.position.x;p=p.parent;}return x;}
  [-4.2,4.2].forEach(function(gx,gi){
   var want=(gi===0?guardReady():(guardImgB&&guardImgB.complete&&guardImgB.naturalWidth>1))?(gi===0?gt:gtB):guardFallbackTex();
-  var sp=guards[gi];
+  var sp=null;
+  guards.forEach(function(g){if(Math.abs(worldX141(g)-gx)<1.5)sp=g;});
   if(!sp){
    sp=new THREE.Sprite(new THREE.SpriteMaterial({map:want,transparent:true,depthWrite:false,depthTest:false,opacity:1}));
-   sp.userData.__gateGuard=1;sp.frustumCulled=false;R.ZONE.group.add(sp);
+   sp.userData.__gateGuard=1;sp.frustumCulled=false;
+   sp.center.set(0.5,0.02);sp.renderOrder=100-18.4;
+   sp.position.set(gx,0,-18.4);
+   R.ZONE.group.add(sp);guards.push(sp);
   }
-  sp.center.set(0.5,0.02);sp.renderOrder=100-18.4;sp.visible=true;sp.frustumCulled=false; // v70.85 依腳底z排序
-  var gh791=2.05/(want===guardFallbackTex()?0.853:0.958);sp.scale.set(gh791*0.696,gh791,1);sp.position.set(gx,0,-18.4); // v70.125 守衛內容高=玩家2.05;真圖佔比實測0.958,canvas保底佔比0.853舊版同scale只剩1.82略小
+  var gh791=2.05/(want===guardFallbackTex()?0.853:0.958);
+  sp.scale.set(gh791*0.696,gh791,1); /* 內容高=玩家2.05 */
   if(sp.material.map!==want){sp.material.map=want;sp.material.needsUpdate=true;}
-  sp.material.opacity=1;sp.material.depthTest=false;sp.material.depthWrite=false;
-  var sh=null,sign=null;
+  var sh=null;
   R.ZONE.group.traverse(function(o){
-   if(o.userData&&o.userData.__gateGuardShadow===gi)sh=o;
-   if(o.userData&&o.userData.__gateGuardSign===gi)sign=o;});
+   if(o.userData&&o.userData.__gateGuardShadow===gi)sh=o;});
   if(!sh){
    if(!shadowTex){
     var sc=document.createElement('canvas');sc.width=sc.height=128;var sg=sc.getContext('2d');
@@ -288,35 +299,10 @@ function ensureGuards(R){
    sh=new THREE.Mesh(new THREE.PlaneGeometry(1.45,0.85),
     new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:0.85,depthWrite:false}));
    sh.rotation.x=-Math.PI/2;sh.renderOrder=4;
-   sh.userData.__gateGuard=1;sh.userData.__gateGuardShadow=gi;R.ZONE.group.add(sh);
+   sh.userData.__gateGuard=1;sh.userData.__gateGuardShadow=gi;
+   sh.position.set(gx,0.06,-18.4);R.ZONE.group.add(sh);
   }
-  sh.visible=true;sh.position.set(gx,0.06,-18.4);
-  if(!sign){
-   sign=new THREE.Sprite(new THREE.SpriteMaterial({map:signTex('普隆德拉守衛'),
-    transparent:true,depthWrite:false,depthTest:false,opacity:0.94}));
-   sign.userData.__gateGuard=1;sign.userData.__gateGuardSign=gi;sign.frustumCulled=false;R.ZONE.group.add(sign);
-  }
-  /* v70.65 守衛名牌鏡像反字修復：名牌建立時 scale.x 為正、canvas
-     無鏡像，但未鎖正值——朝向翻面類寫入一旦把 scale.x 寫成負值，
-     文字即左右鏡像，ensureGuards 800ms 守正一次救不回期間畫面。
-     比照 npcart lockPlate 鎖定名牌 scale.x 只接受正值（本體 sprite
-     不鎖、朝向不變），貼圖 repeat/offset/rotation 一併守正。 */
-  if(!sign.userData.__signTextLock){
-   var signCur=Math.abs(sign.scale.x)||1.9;
-   try{Object.defineProperty(sign.scale,'x',{configurable:true,enumerable:true,
-    get:function(){return signCur;},
-    set:function(v){signCur=Math.abs(v)||1.9;}});
-    sign.userData.__signTextLock=1;}catch(e){}
-  }
-  /* v70.138 舊sign退場持久:art132統一牌取代,ensureGuards不再重顯雙牌 */
-  sign.center.set(0.5,0);sign.renderOrder=300-18.4;sign.visible=false;
-  sign.scale.set(1.9,0.475,1);sign.position.set(gx,2.24,-18.4); // v70.91 名牌貼2.05頭頂
-  if(sign.material){sign.material.opacity=0;sign.material.rotation=0;
-   var signMap=sign.material.map;
-   if(signMap){signMap.repeat.set(1,1);signMap.offset.set(0,0);
-    signMap.wrapS=signMap.wrapT=THREE.ClampToEdgeWrapping;}}
  });
- for(var i=2;i<guards.length;i++)disposeObj(guards[i]);
 }
 function guardState(R){
  var n=0,vis=0,texOk=0,realTex=0;
@@ -353,21 +339,17 @@ function ensureExit(R){
 }
 function ensureNpcs(R){
  if(R.ZONE.id==='prontera'){
+  /* v70.141 舊牌舊本體源頭刪除、覆寫者歸零:z85 folk/plate、
+     ro21/38舊牌、ro36舊folk、ro39舊老闆直接remove,不再
+     visible/opacity輪流藏復活;ro19 app功能本體透明保留點擊。 */
+  var dead141=[];
   R.ZONE.group.traverse(function(o){
-   if(o.isSprite&&NPC_KEEP[o.renderOrder]){
-    /* v70.138 不重顯舊folk本體/舊牌:central actor+art132牌為單一權威;
-       舊本體由central hideOldBodies隱藏,此處只守深度不復活。
-       v70.139 舊本體無__z85標籤也擋:ro36舊folk/ro39舊老闆直接隱藏,
-       ro19 app功能本體保持透明(opacity=0,raycast點擊判定保留,同
-       hideOldBodies),不再每800ms被寫回visible+opacity=1閃現重疊本體 */
-    if(o.userData&&(o.userData.__z85==='folk'||o.userData.__z85==='plate')){o.visible=false;return;}
-    if(o.renderOrder===36||o.renderOrder===39){o.visible=false;return;}
-    if(o.renderOrder===19){o.visible=true;if(o.material){o.material.opacity=0;o.material.depthWrite=false;}return;}
-    o.visible=true;
-    if(o.material){o.material.depthTest=true; // v70.95 中央本體正確遮擋(舊false=站屋頂)
-     var im=o.material.map&&o.material.map.image;
-     if(im&&((im.naturalWidth>1)||(im.width>1&&!im.src)))o.material.opacity=1;}
-   }});
+   if(!o.isSprite||!NPC_KEEP[o.renderOrder])return;
+   if(o.userData&&(o.userData.__z85==='folk'||o.userData.__z85==='plate')){dead141.push(o);return;}
+   if(o.renderOrder===36||o.renderOrder===39||o.renderOrder===21||o.renderOrder===38){dead141.push(o);return;}
+   if(o.renderOrder===19){if(o.material){o.material.opacity=0;o.material.depthWrite=false;}return;}
+  });
+  dead141.forEach(function(o){disposeObj(o);});
   try{
    var tp=window.__TOWNPLUS__,now=Date.now();
    if(tp&&tp.rebuild&&window.__QUEST__&&window.__SHOP__&&now-(ensureNpcs._t||0)>2000){

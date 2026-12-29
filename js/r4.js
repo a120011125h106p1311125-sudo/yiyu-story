@@ -193,6 +193,7 @@
 
   /* ---------- NPC sprite 名牌（吉芬/傳送牌/守衛等） ---------- */
   function syncPlateSprites() {
+    return; /* v70.141 舊牌源頭刪除、名牌單一權威art132成對決策,r4停寫visible */
     var R = window.__RO3__;
     if (!R || !R.ZONE || !R.ZONE.group) return;
     R.ZONE.group.children.forEach(function (o) {

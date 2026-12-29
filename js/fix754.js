@@ -582,6 +582,10 @@
   }
   var lastGuard758 = 0, lastPlate758 = 0;
   function preRender758() {
+    /* v70.141 名牌同步搬進繪製前鉤子最後寫入:art132 sync141
+       (成對可見同一決策/牌掛本體群組),廢art132自有RAF慢一幀;
+       先於early-return,大廳/世界地圖hideAll也成對藏 */
+    try { if (window.__ART132__ && window.__ART132__.sync141) window.__ART132__.sync141(); } catch (e) {}
     var R = window.__RO3__;
     if (!R || !R.player || !R.ZONE || window.__LOBBY_ON__ || window.__GPAUSE__) return;
     var p = R.player;
@@ -717,11 +721,8 @@
     var n = 0;
     R.ZONE.group.traverse(function (o) {
       if (!o.isSprite) return;
-      if ((o.renderOrder === 38 || o.userData.__z85 === 'plate') && Math.abs(o.scale.y) < 1.5) {
-        o.scale.set(2.0, 0.53, 1); o.center.set(0.5, 0);
-        o.position.y = (R.terrainY ? R.terrainY(o.position.x, o.position.z) : 0) + 2.22;
-        n++;
-      } else if ((o.renderOrder === 40 || o.userData.__z85 === 'stall') && Math.abs(o.scale.y) > 2.05) {
+      /* v70.141 舊牌ro38/z85 plate源頭刪除(art132),shrink停寫名牌 */
+      if ((o.renderOrder === 40 || o.userData.__z85 === 'stall') && Math.abs(o.scale.y) > 2.05) {
         var k = 2.05 / Math.abs(o.scale.y);
         o.scale.set(o.scale.x * k, 2.05, 1);
         n++;
@@ -763,7 +764,7 @@
         var acts = part && part.actors ? part.actors() : [];
         for (var i = 0; i < acts.length; i++)
           if (acts[i].kind === 'owner' && acts[i].x === ox && acts[i].sp)
-            return [acts[i].sp.position.x, acts[i].sp.position.z];
+            return [acts[i].x, acts[i].z]; /* v70.141 grp座標,sp local為0 */
       } catch (e) {}
     }
     return HINT_POS758[name];

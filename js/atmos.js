@@ -597,7 +597,7 @@
         var acts = part && part.actors ? part.actors() : [];
         for (var i = 0; i < acts.length; i++)
           if (acts[i].kind === 'owner' && acts[i].x === ox && acts[i].sp)
-            return { x: acts[i].sp.position.x, z: acts[i].sp.position.z, y: 2.85,
+            return { x: acts[i].x, z: acts[i].z, y: 2.85,
               ready: !!acts[i].bodyTexReady && acts[i].bodyScreenVisible !== false,
               occluded: !!acts[i].occludedBy }; /* v70.137 就緒+未被遮才泡泡,錨本體sp.position,高度牌頂2.77+0.08 */
       } catch (e) {}
@@ -620,14 +620,14 @@
       folkActs136 = (np136 && np136.actors ? np136.actors() : [])
         .filter(function (a) { return a.kind === 'folk' || a.kind === 'guard'; }); } catch (e) {}
     (T.folk ? T.folk() : []).forEach(function (f, i) {
-      /* v70.137 居民泡泡錨actor sp.position(不讀folk座標,免上一幀差) */
+      /* v70.137 居民泡泡錨actor grp.position(不讀folk座標,免上一幀差) */
       var fa = folkActs136[i];
-      cands.push({ key: 'f_' + i, x: fa ? fa.sp.position.x : f.x,
-        z: fa ? fa.sp.position.z : f.z, y: 2.85,
+      cands.push({ key: 'f_' + i, x: fa ? fa.grp.position.x : f.x,
+        z: fa ? fa.grp.position.z : f.z, y: 2.85,
         ready: !!(fa && fa.bodyTexReady && fa.bodyScreenVisible !== false),
         line: FOLK_LINE[i % FOLK_LINE.length],
         getPos: function () { var a2 = folkActs136[i];
-          return a2 && a2.sp ? { x: a2.sp.position.x, z: a2.sp.position.z, y: 2.85,
+          return a2 && a2.sp ? { x: a2.grp.position.x, z: a2.grp.position.z, y: 2.85,
             ready: !!(a2.bodyTexReady && a2.bodyScreenVisible !== false),
             occluded: !!a2.occludedBy } : null; } });
     });

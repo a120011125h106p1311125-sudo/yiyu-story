@@ -231,7 +231,7 @@ function tagTick() {
     });
   }
   /* 功能/守衛 3D 名牌板:守正可見與錨高(每6幀,避免全場景遍歷過重) */
-  if (frame130 % 6 === 0 && R.ZONE && R.ZONE.group) {
+  if (false && frame130 % 6 === 0 && R.ZONE && R.ZONE.group) { /* v70.141 舊牌源頭刪除停寫 */
     R.ZONE.group.traverse(function (o) {
       if (!o.isSprite || !o.userData) return;
       var u = o.userData;

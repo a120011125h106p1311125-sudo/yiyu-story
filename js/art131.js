@@ -162,6 +162,7 @@ function tagTick() {
 
 /* 3D 名牌板:preRender 最終守正(底錨貼頭頂、近距必顯),render 前最後寫入 */
 function plateGuard(R) {
+  return; /* v70.141 舊牌源頭刪除、名牌單一權威art132成對決策,停寫 */
   if (!R || !R.ZONE || !R.ZONE.group) return;
   R.ZONE.group.traverse(function (o) {
     if (!o.isSprite || !o.userData) return;
@@ -298,7 +299,7 @@ function rotateGroup(R, grp, zoneId) {
   });
   /* 依位置排序保證輪替穩定,不受 traverse 順序影響 */
   props.sort(function (a, b) {
-    return (a.sp.position.z - b.sp.position.z) || (a.sp.position.x - b.sp.position.x);
+    return ((a.grp?a.grp.position.z:a.sp.position.z) - (b.grp?b.grp.position.z:b.sp.position.z)) || ((a.grp?a.grp.position.x:a.sp.position.x) - (b.grp?b.grp.position.x:b.sp.position.x)); /* v70.141 grp座標 */
   });
   props.forEach(function (p) {
     var cat = ROTATE[p.cat];

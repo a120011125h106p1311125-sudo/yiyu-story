@@ -929,10 +929,10 @@
 
   // v58.2：避開中央水池與副本入口，避免居民「站在水面上」
   function folkSpotFree(x, z, routeOk145) { /* v70.145 routeOk=衛兵路線豁免箱子 */
-    if (Math.hypot(x, z - 1) < 5.4) return false;              // v70.93 噴泉(圓心0,1)+邊距,不站池邊
+    if (Math.hypot(x, z - 1) < 5.6) return false;              // v70.146 噴泉統一圓心(0,1)r5.6(推擠同公式),不進水
     if (Math.abs(x) < 2.9 && z > 14.2 && z < 19.0) return false; // 副本入口石拱+台階
     // v70.93 路線A全物件 footprint+邊距:攤位/旅館/商店/委託板/箱子/燈/樹
-    var rects = [[3.4,7.4,10.1,13.0],[5.6,9.6,-4.0,-0.4],[-12.0,-8.0,-5.1,0.7],
+    var rects = [[3.4,7.4,10.1,14.5],[5.6,9.6,-4.0,1.1],[-12.0,-8.0,-5.1,0.7], /* v70.146 攤棚rect南擴1.5,居民不貼攤棚後 */
                  [-13.6,-8.8,6.5,11.9],[-7.0,-3.8,10.9,13.1]];
     for (var i = 0; i < rects.length; i++) {
       var r = rects[i];
@@ -952,11 +952,12 @@
        舊表漏樹(±5.9,20.4)/燈(±4.4,20)/長椅(±4.6,8.6)居民走進樹冠站樹上) */
     var L145 = window.__CENTRAL__ && window.__CENTRAL__.layout;
     if (L145) {
-      var sets145 = [[L145.trees, 1.2], [L145.lamps, 0.9], [L145.benches, 1.0]];
+      var sets145 = [[L145.trees, 2.2], [L145.lamps, 0.9], [L145.benches, 1.0]]; /* v70.146 樹淨空按視覺冠幅r2.2xscale(舊1.2只查腳底頭在冠下) */
       for (var s145 = 0; s145 < sets145.length; s145++) {
         var arr145 = sets145[s145][0] || [], r145 = sets145[s145][1];
         for (var k145 = 0; k145 < arr145.length; k145++)
-          if (Math.hypot(x - arr145[k145][0], z - arr145[k145][1]) < r145)
+          if (Math.hypot(x - arr145[k145][0], z - arr145[k145][1]) <
+              r145 * (s145 === 0 ? (arr145[k145][2] || 1) : 1))
             return false;
       }
     }
@@ -969,6 +970,11 @@
       [-13.5,-13.5],[7.6,-6.5],
       [-7.5,6.8],[7.5,8.8],[-13.0,14.5],[6.2,-11.0],[13.0,-8.5],[-13.5,-11.5],[13.5,17.5],[-6.2,17.5],
       [17.5,-10.5],[-17.5,-10.5],[17.5,12.5],[-17.5,12.5],[-10.5,-17.5],[10.5,-17.5]];
+    /* v70.146 art樹冠淨空r2.2(樹冠寬約4.8,舊circs143一律1.2頭藏冠) */
+    var trees146 = [[13.5,-4.5],[-13.5,-4.5],[13.5,10.5],[-13.5,6.5],
+      [-8.5,-13.5],[8.5,14.5],[-20.5,2.5],[20.5,-3.5]];
+    for (var j3 = 0; j3 < trees146.length; j3++)
+      if (Math.hypot(x - trees146[j3][0], z - trees146[j3][1]) < 2.2) return false;
     for (var j2 = 0; j2 < circs143.length; j2++)
       if (Math.hypot(x - circs143[j2][0], z - circs143[j2][1]) < 1.2) return false;
     if (Math.abs(x) > 15.5 || z < -12 || z > 22) return false; // 不走進外圍房屋列
@@ -998,6 +1004,13 @@
       let x = A[0] + rand(-0.9, 0.9), z = A[1] + rand(-0.9, 0.9), guard2 = 0;
       const farFromFolk = () => folk.every((f) => Math.hypot(f.x - x, f.z - z) > 2.1);
       while ((!folkSpotFree(x, z) || !farFromFolk()) && guard2++ < 60) { x = rand(-14, 14); z = rand(-10, 20); }
+      /* v70.146 重抽失敗回安全錨,不接受任意點(舊版60次後任意落=進噴水池/樹冠入口) */
+      if (!folkSpotFree(x, z)) {
+        var safe146 = [[-7.2,6.8],[3.4,8.6],[-3.2,8.2],[9.4,4.6],[0,9]];
+        for (var s146 = 0; s146 < safe146.length; s146++)
+          if (folkSpotFree(safe146[s146][0], safe146[s146][1])) {
+            x = safe146[s146][0]; z = safe146[s146][1]; break; }
+      }
       addFolk(x, z, st, rand(0.9, 1.5));
     }
     // 2 位衛兵沿固定路線巡邏
@@ -1056,11 +1069,13 @@
           }
         }
       }
-      const rad = Math.hypot(f.x, f.z);
-      if (rad < 4.8) {
-        const k2 = rad < 0.01 ? 1 : (4.8 / rad);
-        f.x = rad < 0.01 ? 4.8 : f.x * k2;
-        f.z = rad < 0.01 ? 0 : f.z * k2;
+      /* v70.146 噴水池推擠統一圓心(0,1)r5.6與folkSpotFree同公式
+         (舊圓心(0,0)r4.8差1單位把人推進池緣水面) */
+      const rad = Math.hypot(f.x, f.z - 1);
+      if (rad < 5.6) {
+        const k2 = rad < 0.01 ? 1 : (5.6 / rad);
+        f.x = rad < 0.01 ? 0 : f.x * k2;
+        f.z = rad < 0.01 ? 6.6 : 1 + (f.z - 1) * k2;
         f.wait = 0;
         pickFolkTarget(f);
       }

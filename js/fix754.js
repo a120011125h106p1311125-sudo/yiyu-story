@@ -769,7 +769,7 @@
         var acts = part && part.actors ? part.actors() : [];
         for (var i = 0; i < acts.length; i++)
           if (acts[i].kind === 'owner' && acts[i].x === ox && acts[i].sp)
-            return [acts[i].x, acts[i].z]; /* v70.141 grp座標,sp local為0 */
+            return [acts[i].x, acts[i].z, acts[i]]; /* v70.141 grp座標;v70.146 附actor查bodyCover */
       } catch (e) {}
     }
     return HINT_POS758[name];
@@ -791,10 +791,14 @@
     Object.keys(HINT_POS758).forEach(function (k) { if (txt.indexOf(k) >= 0) name = k; });
     if (!name || !R.toScreen) return;
     var pos = hintBodyPos758(name);
+    /* v70.146 泡泡與名牌同政策:本體被遮(bodyCover>0.3/occludedBy)
+       hint同步藏,不再牌被蓋泡泡浮棚頂隔棚離身 */
+    if (pos[2] && ((pos[2].bodyCover144 || 0) > 0.3 || pos[2].occludedBy)) {
+      hint.style.display = 'none'; return; }
     var d = Math.hypot(R.player.pos.x - pos[0], R.player.pos.z - pos[1]);
     if (d > 11) { hint.style.display = 'none'; return; } /* v70.135 與nearNpc半徑11統一,無6-11空窗 */
     hint.style.display = '';
-    var s = R.toScreen(pos[0], (R.terrainY ? R.terrainY(pos[0], pos[1]) : 0) + 2.85, pos[1]); // v70.134 提示降到牌頂上方(舊3.45浮到攤位屋頂)
+    var s = R.toScreen(pos[0], (R.terrainY ? R.terrainY(pos[0], pos[1]) : 0) + 2.4, pos[1]); // v70.146 錨老闆頭頂y+2.4貼商人(舊2.85投影落攤棚頂上方隔棚浮空)
     if (!isFinite(s.x) || !isFinite(s.y)) return;
     hint.style.left = s.x + 'px';
     hint.style.top = s.y + 'px';

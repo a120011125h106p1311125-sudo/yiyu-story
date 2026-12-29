@@ -494,10 +494,8 @@
     // 遍歷 group 把寵物材質 dispose,之後本體透明只剩名牌(A 既有
     // 寵物進南門/中央消失)。改掛 scene(同玩家,不被 teardown 碰),
     // 材質 needsUpdate 重上傳。
-    if (R.scene && pet.parent !== R.scene) {
-      try { R.scene.add(pet); fixed++; } catch (e) {}
-      if (pet.material) pet.material.needsUpdate = true;
-    }
+    /* v70.146 寵物parent/renderOrder單一權威pet.js(scene+100+z),
+       visfix不再移parent/寫renderOrder24與pet.js/art126拉鋸蓋本體 */
     if (!isFinite(pet.position.x) || !isFinite(pet.position.y) || !isFinite(pet.position.z)) {
       if (R.player && R.player.pos) pet.position.set(R.player.pos.x + 1.15, R.player.pos.y, R.player.pos.z + 0.55);
       fixed++;
@@ -547,7 +545,6 @@
         fixed++;
       }
     }
-    pet.renderOrder = 24;
     // 離玩家太遠（換圖殘留位置）瞬移回身邊
     if (R.player && R.player.pos && window.__PET__.on) {
       var dx = R.player.pos.x + 1.15 - pet.position.x;

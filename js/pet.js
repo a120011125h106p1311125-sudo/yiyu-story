@@ -115,9 +115,9 @@
     pet = new THREE.Sprite(new THREE.SpriteMaterial({ map: art(), transparent: true, depthWrite: false, depthTest: false }));
     pet.center.set(.5, 0);
     pet.scale.set(1.05, 1.05, 1);
-    pet.renderOrder = 24;
+    pet.renderOrder = 100 + R.player.pos.z; /* v70.146 單一權威:parent固定scene+renderOrder100+z只此處寫 */
     pet.visible = on;
-    R.ZONE.group.add(pet);
+    (R.scene || R.ZONE.group).add(pet); /* v70.146 不掛ZONE.group,換圖teardown不dispose */
     pet.position.set(R.player.pos.x + 1.3, R.terrainY(R.player.pos.x, R.player.pos.z), R.player.pos.z + 0.5);
   }
 
@@ -129,7 +129,7 @@
     if (!pet) spawnPet();
     if (!pet) return;
 
-    if (pet.parent !== R.ZONE.group) { R.ZONE.group.add(pet); }
+    if (R.scene && pet.parent !== R.scene) { R.scene.add(pet); } /* v70.146 parent固定scene,不再與visfix拉鋸 */
     // v70.54 本體守衛：位置 NaN 拉回玩家身邊、map 不可用時還原 canvas 本體
     if (!isFinite(pet.position.x) || !isFinite(pet.position.y) || !isFinite(pet.position.z)) {
       pet.position.set(R.player.pos.x + 1.15, R.player.pos.y, R.player.pos.z + 0.55);
@@ -142,6 +142,17 @@
     }
     const paused = !!(window.__GPAUSE__ || window.__LOBBY_ON__);
     pet.visible = on && !paused;
+    pet.renderOrder = 100 + pet.position.z; /* v70.146 單一寫入,不被道具100+z蓋掉 */
+    /* v70.146 chip讀本體可見真值:跟隨中必有本體在玩家身邊 */
+    if (chip) {
+      const bodyOk146 = !!(on && pet.visible && pet.parent &&
+        pet.material && pet.material.map && pet.material.map.image &&
+        (pet.material.map.image.naturalWidth > 1 || pet.material.map.image.width > 1));
+      const txt146 = bodyOk146 ? '跟隨中' : (on ? '召喚中' : '已召回');
+      const span146 = chip.querySelector('span:last-child');
+      if (span146 && span146.textContent !== txt146) span146.textContent = txt146;
+      chip.classList.toggle('off', !bodyOk146);
+    }
     if (tag) tag.style.display = 'none';
     if (paused || !on) return;
 

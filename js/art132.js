@@ -62,11 +62,13 @@
    Δz=-0.481*yOff+沿視線微前置closeness+0.05,一般牌約(0,1.45,-1.02)真算
    plateCloseness145;alphaTest0.5->0.35減mipmap侵蝕;出口牌收編真深度100+z;
    泡泡cover聯集+NPC/玩家occluder+樹rect半寬1.4scale;設施錨南移0.1。
+   v70.146 站位批:名牌縮小RO小字試樣(寬下限2.0->1.4,底更透,字放大補可讀);
+   模板量人物中心(alpha質心實測)牌對中心;inventory附座標+UI切/正確深度遮擋分標。
    可回退 enabled=false(名牌與新擺放停用,DOM 名牌不復活)。 */
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=845';
+var V = '?v=846';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* TAG_Y=螢幕名義頭頂偏移 */
 /* v70.145 回退公式修正(v144退過頭:把地面等效南移1.67同時當Δz又降y,
@@ -114,15 +116,20 @@ function plateTex(label, color) {
   if (plateTexCache[key]) return plateTexCache[key];
   var c = document.createElement('canvas'); c.width = 640; c.height = 160;
   var g = c.getContext('2d');
-  g.fillStyle = 'rgba(24,30,22,0.45)'; /* v70.135 底更透,不成黑條 */
+  g.fillStyle = 'rgba(24,30,22,0.32)'; /* v70.146 底更透RO小字名牌,不成灰長條蓋本體 */
   var r = 34;
   g.beginPath();
   g.moveTo(10 + r, 18); g.arcTo(630, 18, 630, 142, r); g.arcTo(630, 142, 10, 142, r);
   g.arcTo(10, 142, 10, 18, r); g.arcTo(10, 18, 630, 18, r); g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(217,180,90,0.85)'; g.lineWidth = 5; g.stroke();
-  g.font = '900 76px "Noto Sans TC","Microsoft YaHei",sans-serif';
+  g.strokeStyle = 'rgba(217,180,90,0.55)'; g.lineWidth = 4; g.stroke();
+  /* v70.146 牌縮小字放大補可讀:基準92px,長名量寬縮到580內不溢出 */
+  var fs146 = 92;
+  g.font = '900 ' + fs146 + 'px "Noto Sans TC","Microsoft YaHei",sans-serif';
+  var mw146 = (g.measureText ? (g.measureText(label) || {}).width : 0) || 0;
+  if (mw146 > 580) { fs146 = Math.max(56, Math.floor(fs146 * 580 / mw146));
+    g.font = '900 ' + fs146 + 'px "Noto Sans TC","Microsoft YaHei",sans-serif'; }
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 6; /* v70.135 描邊變細不吃白字 */ g.strokeStyle = 'rgba(43,33,24,0.92)';
+  g.lineWidth = 7; /* 描邊保小字可讀 */ g.strokeStyle = 'rgba(43,33,24,0.92)';
   g.strokeText(label, 320, 84);
   g.fillStyle = color;
   g.fillText(label, 320, 84);
@@ -130,14 +137,16 @@ function plateTex(label, color) {
   t.anisotropy = 16; t.generateMipmaps = false; /* v70.135 關mipmap縮小模糊,小字不被平均掉 */
   t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
   if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  t.__plateFont146 = fs146;
   plateTexCache[key] = t;
   return t;
 }
-function plateWidth(label) { /* v70.135 牌面放大到字可讀:居民2字寬2.04,字高估算>=10px */
-  /* v70.138 守衛6字牌寬上限2.2(原2.6近本體2倍寬放大偏感),字高仍>=10px */
-  var cap = label === '普隆德拉守衛' ? 2.2 : 2.6;
-  return Math.max(2.0, Math.min(cap, 1.6 + label.length * 0.22));
+function plateWidth(label) { /* v70.146 RO小字名牌試樣:寬下限2.0->1.4貼本體置中不蓋本體
+     (舊2.04寬灰長條近本體寬);字92px放大+牌高比0.34補可讀,實看定寬 */
+  var cap = label === '普隆德拉守衛' ? 2.2 : 2.2;
+  return Math.max(1.4, Math.min(cap, 1.05 + label.length * 0.17));
 }
+var PLATE_H_RATIO146 = 0.34; /* 牌高=寬x0.34(舊0.27),縮寬不縮字高 */
 /* v70.138 距離遲滯:進近距<7.5、出近距>8.5,邊界8附近不閃;
    holder=牌entry/模板userData/actor,本體與牌各自同規則同門檻 */
 function nearHyst138(holder, d) {
@@ -174,8 +183,9 @@ function ensurePlate(R, w) {
       e.plate.material.map = plateTex(w.label, w.color);
       e.plate.material.needsUpdate = true;
       var nw = plateWidth(w.label);
-      e.plate.scale.set(nw, nw * 0.27, 1);
-      e.plate.userData.__plateW = nw; e.plate.userData.__plateH = nw * 0.27;
+      e.plate.scale.set(nw, nw * PLATE_H_RATIO146, 1);
+      e.plate.userData.__plateW = nw; e.plate.userData.__plateH = nw * PLATE_H_RATIO146;
+      e.plate.userData.__plateFont146 = (e.plate.material.map && e.plate.material.map.__plateFont146) || 92;
     }
     e.src = w.src; e.zone = R.ZONE.id;
     return e;
@@ -186,8 +196,9 @@ function ensurePlate(R, w) {
     map: plateTex(w.label, w.color), transparent: true,
     depthTest: true, depthWrite: false, alphaTest: 0, opacity: 1 })); /* v70.144 牌不寫深度保fade */ /* v70.143 真深度 */
   plate.center.set(0.5, 0);
-  plate.scale.set(pw, pw * 0.27, 1);
-  plate.userData.__plateW = pw; plate.userData.__plateH = pw * 0.27;
+  plate.scale.set(pw, pw * PLATE_H_RATIO146, 1);
+  plate.userData.__plateW = pw; plate.userData.__plateH = pw * PLATE_H_RATIO146;
+  plate.userData.__plateFont146 = (plate.material.map && plate.material.map.__plateFont146) || 92;
   var pp145 = platePos145(w.yOff === undefined ? TAG_Y : w.yOff);
   plate.position.set(0, pp145.y, pp145.z); /* v70.144 深度回退腳底 */
   plate.frustumCulled = false;
@@ -356,7 +367,7 @@ function applyPaired141(R, w, e, dec) {
   e.plateCloseness145 = plateCloseness145(ppA145); /* v70.145 真算不寫死 */
   e.plateDepthEqZ144 = +(w.z + e.plateCloseness145 * 37.7 / 30.1).toFixed(4);
   if (w.src === 'struct') e.plate.position.set(w.x, ty + ppA145.y, w.z + ppA145.z);
-  else e.plate.position.set(0, ppA145.y, ppA145.z); /* v70.145 約(0,1.45,-1.02) */
+  else e.plate.position.set(w.centerOff146 || 0, ppA145.y, ppA145.z); /* v70.146 牌對人物中心 */
   e.near138 = dec.near;
   e.bodyRenderOrder = 100 + w.z; /* v70.143 腳底z排序,近距不置頂穿牆 */
   e.plate.renderOrder = e.bodyRenderOrder + 0.01; /* 同層,道具蓋本體必蓋牌 */
@@ -483,6 +494,12 @@ function collectDesired(R) {
        座標讀grp(包後sp local為0,重複收集不漂移) */
     var TPL_LABEL139 = { 'guard.webp': '守衛', 'maid.webp': '女僕',
       'blacksmith.webp': '鐵匠' };
+    /* v70.146 模板人物中心實測(sample126母檔alpha質心/bbox):
+       maid361x728質心x0.5108寬1.017->+0.011;blacksmith373x743質心
+       0.5373寬1.029->+0.038;guard392x884質心0.5147寬0.909->+0.013。
+       bbox中心皆0.50,牌對質心不對圖檔中心,東側偏移不再放大。 */
+    var TPL_CENTER146 = { 'maid.webp': 0.011, 'blacksmith.webp': 0.038,
+      'guard.webp': 0.013 };
     var tpls = [];
     R.ZONE.group.traverse(function (sp) {
       if (!sp.isSprite || !sp.userData) return;
@@ -493,7 +510,7 @@ function collectDesired(R) {
     tpls.forEach(function (t) {
       var grp = bodyGroup141(t.sp);
       want.push({ label: TPL_LABEL139[t.file], color: '#fff3d6',
-        src: 'template', yOff: 2.12,
+        src: 'template', yOff: 2.12, centerOff146: TPL_CENTER146[t.file] || 0,
         x: grp.position.x, z: grp.position.z, sp: t.sp, npcFile: t.file });
       if (Math.abs(Math.abs(t.sp.scale.y) - NPC_H) > 0.01)
         t.sp.scale.y = NPC_H;
@@ -741,6 +758,31 @@ function sync141() {
              w.sp.material && (w.sp.material.opacity === undefined || w.sp.material.opacity > 0) &&
              texUsable142(w.sp));
       var screenPlate = !!(e.shown && parentChainVisible(e.plate));
+      /* v70.146 UI切/正確深度遮擋分標不混數:牌螢幕矩形交UI矩形=ui-cut,
+         bodyCover>0.3=depth-occluded(正確遮擋),其餘visible/hidden */
+      var occKind146 = !e.shown ? 'hidden'
+        : (e.occludedBy ? 'depth-occluded' : 'visible');
+      if (e.shown && R.toScreen && typeof document !== 'undefined' &&
+          document.getElementById) {
+        try {
+          var ps146 = R.toScreen(w.x + (w.centerOff146 || 0),
+            ty + e.yOff + (e.plate.userData.__plateH || 0.4) / 2, w.z);
+          var px146 = R.toScreen(w.x + 1, ty + e.yOff, w.z);
+          var pp146 = Math.abs(px146.x - ps146.x);
+          var pr146 = { x0: ps146.x - (e.plate.userData.__plateW || 1.4) * pp146 / 2,
+            x1: ps146.x + (e.plate.userData.__plateW || 1.4) * pp146 / 2,
+            y0: ps146.y - (e.plate.userData.__plateH || 0.4) * pp146 / 2,
+            y1: ps146.y + (e.plate.userData.__plateH || 0.4) * pp146 / 2 };
+          ['hud', 'hotbar'].forEach(function (id146) {
+            var el146 = document.getElementById(id146);
+            if (!el146 || !el146.getBoundingClientRect) return;
+            var r146 = el146.getBoundingClientRect();
+            if (r146.width > 0 && pr146.x1 > r146.left && pr146.x0 < r146.right &&
+                pr146.y1 > r146.top && pr146.y0 < r146.bottom)
+              occKind146 = 'ui-cut';
+          });
+        } catch (err146) {}
+      }
       inv.push({ name: w.label, src: w.src, zone: zone,
         bodyX: +w.x.toFixed(2), bodyZ: +w.z.toFixed(2),
         plateX: +pw.x.toFixed(2), plateZ: +pw.z.toFixed(2),
@@ -753,7 +795,7 @@ function sync141() {
         plateScreenPx: +(((e.plate.userData.__plateH || 0) / 16.5) *
           ((window.innerHeight || 800))).toFixed(1),
         fontScreenPx: +(((e.plate.userData.__plateH || 0) / 16.5) *
-          ((window.innerHeight || 800)) * 76 / 160).toFixed(1),
+          ((window.innerHeight || 800)) * ((e.plate.userData.__plateFont146 || 92) / 160)).toFixed(1),
         bodyOpacity: (w.sp && w.sp.material && w.sp.material.opacity !== undefined) ? +w.sp.material.opacity.toFixed(2) : null,
         imgLoaded: w.actor ? !!(w.actor.img && w.actor.img.naturalWidth > 1) : null,
         bodyTexReady: dec.ready,
@@ -767,8 +809,11 @@ function sync141() {
         occludedBy: e.occludedBy, bodyScreenVisible: e.bodyScreenVisible,
         bubbleOccludedBy: e.occludedBy, plateOccludedBy: e.occludedBy,
         near138: !!e.near138,
-        visualCenterOffset: w.actor && w.actor.visualCenterOffset !== undefined
-          ? +w.actor.visualCenterOffset.toFixed(3) : 0,
+        visualCenterOffset: w.centerOff146 !== undefined ? w.centerOff146
+          : (w.actor && w.actor.visualCenterOffset !== undefined
+          ? +w.actor.visualCenterOffset.toFixed(3) : 0),
+        plateCenterOff146: w.centerOff146 || 0,
+        coord146: [+w.x.toFixed(2), +w.z.toFixed(2)],
         playerDist: +e.dist.toFixed(2),
         bubbleAnchorDelta: w.actor ? +Math.hypot(
           e.grp.position.x - w.x, e.grp.position.z - w.z).toFixed(3) : 0,
@@ -798,7 +843,7 @@ function sync141() {
         bodyDepthWrite144: (w.sp && w.sp.material) ? !!w.sp.material.depthWrite : null,
         plateAlphaTest144: e.plate.material ? (e.plate.material.alphaTest || 0) : null,
         plateDepthWrite144: e.plate.material ? !!e.plate.material.depthWrite : null,
-        bodyCover144: e.bodyCover144,
+        bodyCover144: e.bodyCover144, occlusionKind146: occKind146,
         frameAlpha143: frameAlpha143(w),
         pairVisible143: dec.pairVisible });
     });
@@ -836,6 +881,11 @@ function sync141() {
       structPlates: inv.filter(function (i) { return i.structExcluded; })
         .map(function (i) { return { name: i.name, x: i.bodyX, z: i.bodyZ,
           yOff: i.headOffset, shown: i.screenPlateVisible }; }),
+      registered146: inv.length, /* 登記本體+設施牌總數附座標逐一數 */
+      uiCut146: inv.filter(function (i) {
+        return i.occlusionKind146 === 'ui-cut'; }).length,
+      depthOccluded146: inv.filter(function (i) {
+        return i.occlusionKind146 === 'depth-occluded'; }).length,
       coverMismatch: inv.filter(function (i) {
         return i.cover143 && i.cover143.coverMismatch143 && i.shown; }).length,
       frameBlank: inv.filter(function (i) {
@@ -946,7 +996,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.145',
+  version: '70.146',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

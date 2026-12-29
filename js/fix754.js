@@ -582,12 +582,14 @@
   }
   var lastGuard758 = 0, lastPlate758 = 0;
   function preRender758() {
-    /* v70.141 名牌同步搬進繪製前鉤子最後寫入:art132 sync141
-       (成對可見同一決策/牌掛本體群組),廢art132自有RAF慢一幀;
-       先於early-return,大廳/世界地圖hideAll也成對藏 */
-    try { if (window.__ART132__ && window.__ART132__.sync141) window.__ART132__.sync141(); } catch (e) {}
+    /* v70.142 名牌同步移preRender758尾真最後寫入(舊版在函式頭,
+       後面separate/ensureNpcs/shrink/hint/bubble仍可覆寫);
+       early-return路徑也先同步,大廳/世界地圖hideAll成對藏 */
+    var syncLast142 = function () {
+      try { if (window.__ART132__ && window.__ART132__.sync141) window.__ART132__.sync141(); } catch (e) {}
+    };
     var R = window.__RO3__;
-    if (!R || !R.player || !R.ZONE || window.__LOBBY_ON__ || window.__GPAUSE__) return;
+    if (!R || !R.player || !R.ZONE || window.__LOBBY_ON__ || window.__GPAUSE__) { syncLast142(); return; }
     var p = R.player;
     // 1) 分離（app 移動後、繪製前；sprite 同步在 separateTick 內）
     try { separateTick(); } catch (e) {}
@@ -713,6 +715,7 @@
     try { hintTick758(R); } catch (e) {}
     try { bubbleTick758(R); } catch (e) {}
     /* v70.131 plusTag 單一權威 art131:plusTagTick759 停寫(錨攤位錯位競寫根因) */
+    syncLast142(); /* v70.142 繪製前最後寫入:成對可見/刪重複體定案 */
   }
   // 中央 NPC 名牌板 3.0x0.8 巨牌蓋 NPC 與玩家下半身 -> 2.0x0.53，
   // 位置貼本體頭頂上方；攤位 sprite 高封頂 2.05 不蓋玩家動線。

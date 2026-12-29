@@ -164,9 +164,22 @@
     return true;
   }
   // v70.45 輕量動畫：只更新已註冊 sprite 的幀 offset，不 traverse 全場
+  /* v70.142 central actor 為唯一本體權威:prontera 且 central npc
+     actors 存在時停補建/停功能老闆居民守正,不再復活重複本體
+     (功能3+老闆3重複體無牌=剩幾個本體沒牌根源);裝飾分支保留。
+     註:npcart 目前停載,此為防再載入/雙保險。 */
+  function centralActors142() {
+    try {
+      var C = window.__CENTRAL__;
+      var part = C && C.part ? C.part('npc') : null;
+      var acts = (part && part.actors) ? (part.actors() || []) : [];
+      return acts.length > 0;
+    } catch (e) { return false; }
+  }
   function animTick() {
     var R = window.__RO3__;
     if (!R || !R.ZONE || R.ZONE.id !== 'prontera') return;
+    if (centralActors142()) return; /* v70.142 不守正重複體visible/opacity */
     for (var i = animReg.length - 1; i >= 0; i--) {
       var o = animReg[i];
       if (!o.parent) { animReg.splice(i, 1); continue; }
@@ -537,13 +550,14 @@
   function swapAll() {
     var R = window.__RO3__;
     if (!R || !R.ZONE || !R.ZONE.group || R.ZONE.id !== 'prontera') return 0;
-    try { assignFolkByRole(); } catch (e) {}
+    var central142 = centralActors142();
+    if (!central142) try { assignFolkByRole(); } catch (e) {}
     try {
       var tp = window.__TOWNPLUS__;
       if (tp && tp.npcsRaw) tp.npcsRaw().forEach(function (n) { n.tagY = 2.4; }); // v70.54 名牌貼2.05高本體頭頂，不浮空壓頭
     } catch (e) {}
     var swapped = 0, seenOwner98 = {}, seenFunc98 = {};
-    try { ensureBodies(R); } catch (e) {}
+    if (!central142) try { ensureBodies(R); } catch (e) {} /* v70.142 中央停補建 */
     // v70.49 中央整圖已含建築/裝飾，不再疊舊拼貼裝飾與建築列
     R.ZONE.group.traverse(function (o) {
       // v70.42 副本入口白圈過大：縮小淡化
@@ -571,6 +585,7 @@
       if (!o.isSprite || !o.material) return;
       // 功能 NPC：renderOrder 19、固定座標
       if (o.renderOrder === 19 || o.renderOrder === 21 || o.renderOrder === 38 || o.userData.__z85 === 'npc' || o.userData.__z85 === 'plate') { // v70.14/v70.85 38=名牌已處理，仍每幀守正（舊版改38後不再進分支，轉向翻面無人修正）
+        if (central142) return; /* v70.142 功能本體停守正不復活ro19,art132源頭刪重複體 */
         for (var i = 0; i < FUNC.length; i++) {
           var f = FUNC[i];
           if ((Math.abs(o.position.x - f.x) < 0.6 && Math.abs(o.position.z - f.z) < 0.6) ||
@@ -632,6 +647,7 @@
       if (o.renderOrder === 30 && o.isSprite) { o.visible = false; return; } // v70.97 直立影子sprite=只露腿/頭半透明碎片,隱藏
       // v70.40 攤位老闆接新圖 + 尺寸統一
       if (o.renderOrder === 39 || o.userData.__z85 === 'owner') {
+        if (central142) return; /* v70.142 老闆停守正 */
         for (var oi = 0; oi < OWNERS.length; oi++) {
           var ow = OWNERS[oi];
           if (Math.abs(o.position.x - ow.x) < 0.6 && Math.abs(o.position.z - ow.z) < 1.8) {
@@ -669,6 +685,7 @@
       }
       // 居民/衛兵：renderOrder 36，依身高分組分配變體
       if (o.renderOrder === 36 || o.userData.__z85 === 'folk') {
+        if (central142) return; /* v70.142 居民停守正 */
         if (o.userData.__npcartRole) return; // v70.13 已依角色分配
         var key = Math.abs(o.scale.y).toFixed(2);
         var list = VARIANTS[key];
@@ -753,5 +770,5 @@
     // 舊版每 160ms 全場 traverse + visfix 每幀，雲端 CPU 被餓死貼圖不上傳
     try { animTick(); } catch (e) {}
   })();
-  window.__NPCART__ = { version: '70.98', swapAll: swapAll, applySheet: applySheet };
+  window.__NPCART__ = { version: '70.142', swapAll: swapAll, applySheet: applySheet, centralActors142: centralActors142 };
 })();

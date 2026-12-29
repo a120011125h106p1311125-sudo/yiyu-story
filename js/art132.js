@@ -42,11 +42,16 @@
    設施牌標struct排除差集;registry Map以本體物件為key,label
    變更重建貼圖;inventory報畫面可見差集(父鏈visible/螢幕px差/
    遮擋決策/未登記本體/舊牌殘留)。
+   v70.142 剩幾個本體沒牌:補建者每秒復活功能3+老闆3重複本體
+   不在registry無牌,判遮藏正牌重複體還站著;npcart中央停補建,
+   本檔繪製前源頭刪__z85 npc/owner/folk重複體雙保險(ro19點擊
+   opacity0保留),sync移preRender尾,差集改真差集(場景traverse
+   可見人形/未登記納__z85/screenBody查實際visible+opacity+貼圖)。
    可回退 enabled=false(名牌與新擺放停用,DOM 名牌不復活)。 */
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=841';
+var V = '?v=842';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
@@ -117,7 +122,7 @@ function nearHyst138(holder, d) {
 /* v70.141 registry: Map 以本體 sprite 物件為 key(設施牌以字串),
    label 變更重建貼圖;folk重建/數量變化不再key換人牌字不換 */
 var registry = new Map();
-var lastInventory = [], lastDiff141 = null, oldPlateRemoved141 = 0;
+var lastInventory = [], lastDiff141 = null, oldPlateRemoved141 = 0, duplicateRemoved142 = 0;
 function bodyGroup141(sp) {
   /* 模板/城門守衛包一個grp同規格:grp=本體座標,sp local(0,0,0) */
   var grp = sp.userData.__bodyGrp141;
@@ -329,21 +334,42 @@ function applyPaired141(R, w, e, dec) {
 }
 /* v70.141 舊牌源頭刪除:ro21/38、城門sign、geffen npctag、z85 plate
    直接remove,不再opacity=0輪流藏等定時器復活 */
-function removeOldPlates141(R) {
-  var dead = [];
+function texUsable142(sp) {
+  var m = sp && sp.material && sp.material.map;
+  var im = m && m.image;
+  return !!(im && ((im.naturalWidth > 1 &&
+    (im.complete === undefined || im.complete)) ||
+    (im.width > 1 && !im.src)));
+}
+function removeOldPlates141(R, bodySet) {
+  var dead = [], dup142 = 0;
   R.ZONE.group.traverse(function (o) {
     if (!o.isSprite || !o.userData || o.userData.__art132plate) return;
+    if (bodySet && bodySet.has(o)) return; /* 登記本體不刪 */
     var u = o.userData;
+    /* v70.142 ro19功能點擊體保留opacity0(不刪不復活);已被補建者
+       改成__z85 npc/owner的走下方重複體刪除 */
+    if (R.ZONE.id === 'prontera' && o.renderOrder === 19 &&
+        u.__z85 !== 'npc' && u.__z85 !== 'owner') {
+      if (o.material) { o.material.opacity = 0; o.material.depthWrite = false; }
+      return;
+    }
     var isPlate = u.__z85 === 'plate' || u.__gateGuardSign !== undefined ||
       (typeof u.geffenProp === 'string' && u.geffenProp.indexOf('npctag') === 0) ||
       ((o.renderOrder === 21 || o.renderOrder === 38) && Math.abs(o.scale.y) < 1.5);
-    if (isPlate) dead.push(o);
+    /* v70.142 重複本體源頭刪雙保險:prontera未登記__z85 npc/owner/folk
+       (補建者interval再建也上不了畫面,sync在繪製前最後) */
+    var isDup142 = R.ZONE.id === 'prontera' &&
+      (u.__z85 === 'npc' || u.__z85 === 'owner' || u.__z85 === 'folk') &&
+      !u.__actorBody137 && !u.__npcFile;
+    if (isPlate || isDup142) { dead.push(o); if (isDup142) dup142++; }
   });
   dead.forEach(function (o) {
     if (o.parent) o.parent.remove(o);
     if (o.material && o.material.dispose) o.material.dispose();
     oldPlateRemoved141++;
   });
+  duplicateRemoved142 += dup142;
   return dead.length;
 }
 function countOldPlateResidual141(R) {
@@ -463,7 +489,6 @@ function sync141() {
     return;
   }
   try {
-    removeOldPlates141(R);
     var want = collectDesired(R);
     var wantKeys = new Set(want.map(function (w) {
       return w.sp || ('struct:' + w.label); }));
@@ -472,6 +497,7 @@ function sync141() {
     });
     var bodySet = new Set();
     want.forEach(function (w) { if (w.sp) bodySet.add(w.sp); });
+    removeOldPlates141(R, bodySet); /* v70.142 先登記再刪重複體,不誤刪正牌 */
     var tpl139 = want.filter(function (w) { return w.src === 'template'; })
       .map(function (w) { return { file: w.npcFile, label: w.label,
         x: +w.x.toFixed(1), z: +w.z.toFixed(1) }; });
@@ -491,9 +517,12 @@ function sync141() {
             screenPxDelta = +Math.abs(ps.x - bs.x).toFixed(1);
         } catch (err2) {}
       }
+      /* v70.142 screenBody查實際visible+父鏈+opacity+貼圖可用,
+         不用pairVisible推導(同義反覆盲區) */
       var screenBody = w.src === 'struct' ? null
-        : !!(dec.pairVisible && parentChainVisible(w.sp) &&
-             (w.sp.material && (w.sp.material.opacity === undefined || w.sp.material.opacity > 0)));
+        : !!(w.sp && w.sp.visible && parentChainVisible(w.sp) &&
+             w.sp.material && (w.sp.material.opacity === undefined || w.sp.material.opacity > 0) &&
+             texUsable142(w.sp));
       var screenPlate = !!(e.shown && parentChainVisible(e.plate));
       inv.push({ name: w.label, src: w.src, zone: zone,
         bodyX: +w.x.toFixed(2), bodyZ: +w.z.toFixed(2),
@@ -544,25 +573,40 @@ function sync141() {
         screenBodyVisible: screenBody,
         screenPlateVisible: screenPlate });
     });
-    /* 未登記NPC本體/舊牌殘留:差集定義=畫面可見本體vs畫面可見牌 */
-    var unregistered = 0;
+    /* v70.142 真差集:場景traverse可見人形本體vs可見牌;未登記納
+       __z85 npc/owner/folk及人形標記(scale.y約2.05且有NPC標記),
+       ro19 opacity0點擊體不算畫面本體 */
+    var unregistered = 0, unregisteredVisible = 0, sceneBodies142 = 0;
     R.ZONE.group.traverse(function (o) {
-      if (!o.isSprite || !o.userData) return;
-      var isNpcBody = o.userData.__actorBody137 || o.userData.__npcFile ||
-        (o.userData.__gateGuard && o.userData.__gateGuardSign === undefined &&
-         o.userData.__gateGuardShadow === undefined);
-      if (isNpcBody && !bodySet.has(o)) unregistered++;
+      if (!o.isSprite || !o.userData || o.userData.__art132plate) return;
+      var u = o.userData;
+      var humanoid142 = Math.abs(Math.abs(o.scale.y || 0) - NPC_H) < 0.45 &&
+        (u.__z85 === 'npc' || u.__z85 === 'owner' || u.__z85 === 'folk' ||
+         u.__npcart !== undefined || o.renderOrder === 36 || o.renderOrder === 39);
+      var isNpcBody = u.__actorBody137 || u.__npcFile || humanoid142 ||
+        u.__z85 === 'npc' || u.__z85 === 'owner' || u.__z85 === 'folk' ||
+        (u.__gateGuard && u.__gateGuardSign === undefined &&
+         u.__gateGuardShadow === undefined);
+      if (!isNpcBody) return;
+      var vis142 = !!(o.visible && parentChainVisible(o) && o.material &&
+        (o.material.opacity === undefined || o.material.opacity > 0) &&
+        texUsable142(o));
+      if (vis142) sceneBodies142++;
+      if (!bodySet.has(o)) { unregistered++; if (vis142) unregisteredVisible++; }
     });
-    var bodies141 = inv.filter(function (i) { return i.screenBodyVisible; }).length;
+    var regBodies141 = inv.filter(function (i) { return i.screenBodyVisible; }).length;
     var plates141 = inv.filter(function (i) {
       return !i.structExcluded && i.screenPlateVisible; }).length;
-    lastDiff141 = { zone: zone, bodies: bodies141, plates: plates141,
+    lastDiff141 = { zone: zone, bodies: sceneBodies142, plates: plates141,
+      registeredBodies: regBodies141, sceneBodies: sceneBodies142,
       orphans: inv.filter(function (i) {
         return !i.structExcluded && i.screenPlateVisible && !i.screenBodyVisible; }).length,
       plateless: inv.filter(function (i) {
-        return i.screenBodyVisible && !i.screenPlateVisible; }).length,
+        return i.screenBodyVisible && !i.screenPlateVisible; }).length + unregisteredVisible,
       struct: inv.filter(function (i) { return i.structExcluded; }).length,
       unregisteredBodies: unregistered,
+      unregisteredVisible: unregisteredVisible,
+      duplicateRemoved: duplicateRemoved142,
       oldPlateResidual: countOldPlateResidual141(R),
       oldPlateRemoved: oldPlateRemoved141 };
     inv.forEach(function (i) {
@@ -662,7 +706,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.141',
+  version: '70.142',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },
@@ -675,7 +719,7 @@ window.__ART132__ = {
   TAG_Y: TAG_Y, NEAR: NEAR, SHOW_D: SHOW_D,
   scope: ['nameplates in-scene 3D plates on NPC body group, DOM projection abolished',
     'horizontalDist 0, headOffset 2.22, near hysteresis 7.5/8.5 paired must-show, plate no occlusion-hide (natural depth), bubble occlusion narrowed, plate renderOrder=body+0.5, guard plate width<=2.2',
-    'v70.141 preRender-hook sync, plate in body group, paired visibility decision, old plates source-removed, struct excluded from screen diff, registry Map by body object',
+    'v70.142 duplicate npc/owner/folk bodies source-removed preRender-last, true screen diff (scene traverse, unregistered __z85, actual visible/opacity/texture), ro19 click body opacity0 kept',
     'art fourth variants house4/tree3/stall4/lamp4 rotate (art131 ROTATE)',
     'bench/planter/cart/signpost2 new placement central+south with colliders/shadows']
 };

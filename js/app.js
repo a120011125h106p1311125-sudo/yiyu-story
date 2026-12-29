@@ -25780,7 +25780,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
         const u = o.userData || {};
         if (u.__z85) o.renderOrder = (u.__z85 === 'plate' ? 300 : 100) + o.position.z;
         else if (u.geffenProp) o.renderOrder = (/tag/.test(u.geffenProp) ? 300 : 100) + o.position.z;
-        else if (u.__gateGuard) o.renderOrder = (u.__gateGuardSign !== undefined ? 300 : 100) + o.position.z;
+        else if (u.__gateGuard) { const gd136 = Math.hypot(o.position.x - player.pos.x, o.position.z - player.pos.z); o.renderOrder = (u.__gateGuardSign !== undefined ? 300 : (gd136 <= 8 ? 320 : 100)) + o.position.z; if (u.__gateGuardSign === undefined && o.material) o.material.depthTest = gd136 > 8; } /* v70.136 城門守衛近距與名牌成對必顯 */
         else if (u.__exitSign761) o.renderOrder = 300 + o.position.z;
       }
     } else if (player.sprite.renderOrder !== 40) player.sprite.renderOrder = 40;

@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=835', NPC_H = 2.05, CELL = NPC_H / 0.891;
+var V = '?v=836', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
@@ -19,25 +19,52 @@ var FALLBACK = { kapra:'kafra', blacksmith:'smith', 'woman-c':'woman',
   'resident-male-b':'man2', 'boy-b':'boy', grocer:'merchant',
   elder:'elder', 'elder-b':'elder2', 'girl-c':'girl',
   guardfix:'guard', guard2:'guard2' };
-var imgCache = {}, actors = [], built = false;
+var imgCache = {}, fbCache = {}, actors = [], built = false;
 
-function sheetImg(name){
+/* v70.136 本體就緒真值:圖下載+decode()完成才算ready,未就緒不掛圖
+   不設opacity1(舊版掛未就緒貼圖=本體隱形、名牌孤兒)。 */
+function markReady(entry){
+  var done = function(){ entry.ready = true;
+    if (entry.tex) entry.tex.needsUpdate = true; };
+  if (entry.img.decode) entry.img.decode().then(done, done);
+  else done();
+}
+function sheetEntry(name){
   if (imgCache[name]) return imgCache[name];
   var img = new Image(); img.decoding = 'async';
+  var entry = { img: img, ready: false, tex: null };
   var tries = 0;
+  img.onload = function(){ markReady(entry); };
   img.onerror = function(){ if (++tries < 8) setTimeout(function(){
     img.src = 'assets/char/npc/small/' + name + '_sheet.webp' + V + '&rt=' + tries; }, 1200*tries); };
-  imgCache[name] = img;
-  img.src = 'assets/char/npc/small/' + name + '_sheet.webp' + V; /* v70.135 2048x1024衍生版,母檔4096保留 */
-  return img;
+  imgCache[name] = entry;
+  img.src = 'assets/char/npc/small/' + name + '_sheet.webp' + V; /* 2048衍生版,母檔保留 */
+  if (img.complete && img.naturalWidth > 1) markReady(entry); /* 快取圖不觸發load */
+  return entry;
 }
-function singleTex(name){
-  var t = new THREE.TextureLoader().load('assets/char/npc/' + name + '.webp' + V);
+/* v70.136 保底小衍生512高(母檔保留、顯示尺寸不變),模組載入即高優先
+   預載全部16張合計約0.61MB,進中央前先就緒,冷載入本體必出現 */
+var FB_PRELOAD136 = ['kafra','smith','woman','merchant','man','woman2',
+  'elaine','woman3','boy','man2','elder','elder2','girl','guard','guard2','valkyrie'];
+function fbEntry(name){
+  if (fbCache[name]) return fbCache[name];
+  var img = new Image(); img.decoding = 'async';
+  if ('fetchPriority' in img) img.fetchPriority = 'high';
+  var t = new THREE.Texture(img);
   t.anisotropy = 16; t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  var entry = { img: img, ready: false, tex: t };
+  var tries = 0;
+  img.onload = function(){ markReady(entry); };
+  img.onerror = function(){ if (++tries < 8) setTimeout(function(){
+    img.src = 'assets/char/npc/smallfb/' + name + '.webp' + V + '&rt=' + tries; }, 1200*tries); };
+  fbCache[name] = entry;
+  img.src = 'assets/char/npc/smallfb/' + name + '.webp' + V;
+  if (img.complete && img.naturalWidth > 1) markReady(entry);
+  return entry;
 }
+FB_PRELOAD136.forEach(fbEntry); /* 進中央前優先預載保底本體 */
 function makeActor(g, sheet, x, z, kind){
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
     transparent:true, depthWrite:false, depthTest:true, opacity:0 }));
@@ -49,22 +76,20 @@ function makeActor(g, sheet, x, z, kind){
   sh.rotation.x = -Math.PI/2; sh.scale.set(1,0.62,1);
   sh.position.set(x,0.06,z); sh.renderOrder = 4; g.add(sh);
   var a = { sp:sp, sh:sh, sheet:sheet, kind:kind, x:x, z:z,
-            dir:0, walkDist:0, walking:false, tex:null, fbTex:null };
+            dir:0, walkDist:0, walking:false, tex:null, fbTex:null,
+            bodyTexReady:false, usingFallback:true, sheetEntry:null, fbEntry:null };
   if (sheet) {
-    var img = sheetImg(sheet);
-    var t = new THREE.Texture(img);
+    var se = sheetEntry(sheet);
+    var t = new THREE.Texture(se.img);
     t.anisotropy = 16; t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
     t.repeat.set(1/8 - 4/4096, 1/4 - 4/2048); /* 分數內縮,2048衍生版同比例不變 */
-    a.tex = t; a.img = img;
-    img.addEventListener('load', function(){ t.needsUpdate = true; });
-    if (img.complete && img.naturalWidth > 1) t.needsUpdate = true; // v70.104 回城重建:快取圖不再觸發load,手動上傳貼圖否則NPC全消失只剩標籤
+    a.tex = t; a.img = se.img; a.sheetEntry = se;
     if (FALLBACK[sheet]) {
-      a.fbTex = singleTex(FALLBACK[sheet]);
-      /* v70.135 冷載入第一幀就掛保底本體+opacity1,sheet好再換多幀 */
-      sp.material.map = a.fbTex; sp.material.opacity = 1;
-      sp.material.needsUpdate = true; a.usingFallback = true;
+      a.fbEntry = fbEntry(FALLBACK[sheet]); a.fbTex = a.fbEntry.tex;
+      /* v70.136 保底decode完成才掛(update統一處理),未就緒opacity0
+         且bodyTexReady=false,名牌泡泡同步不顯示,不再孤兒牌 */
       var fh = NPC_H/0.951; sp.scale.set(fh*0.696, fh, 1);
     }
   }
@@ -74,10 +99,9 @@ function build(g, ctx){
   var L = ctx.layout; actors = []; built = true;
   L.funcNpc.forEach(function(f){
     if (f.sheet) makeActor(g, f.sheet, f.x, f.z, 'func');
-    else { // 巴基力單圖（內容佔比0.859）
+    else { // 巴基力單圖（內容佔比0.859）v70.136 小衍生+decode就緒才掛
       var a = makeActor(g, null, f.x, f.z, 'func');
-      a.sp.material.map = singleTex(f.single);
-      a.sp.material.opacity = 1; a.sp.material.needsUpdate = true;
+      a.fbEntry = fbEntry(f.single); a.fbTex = a.fbEntry.tex;
       var h = NPC_H/0.859; a.sp.scale.set(h*0.696, h, 1); a.single = true;
     }
   });
@@ -162,26 +186,39 @@ function update(ctx){
     a.x=f.x; a.z=f.z;
   });
   var now = Date.now();
+  var pp = (R.player && R.player.pos) || null;
   actors.forEach(function(a){
-    a.sp.visible = true; a.sh.visible = true;
     a.sp.position.set(a.x, 0, a.z);
     a.sh.position.set(a.x, 0.06, a.z);
-    a.sp.renderOrder = 100 + a.z;
-    if (a.single) return;
-    if (a.img && a.img.naturalWidth > 1) {
-      if (a.sp.material.map !== a.tex) { a.sp.material.map = a.tex; a.tex.needsUpdate = true; a.sp.material.needsUpdate = true; } // v70.104
+    /* v70.136 就緒才掛圖:sheet decode完成換多幀,否則保底decode完成
+       顯示保底,兩者皆未就緒本體不顯示且bodyTexReady=false */
+    if (!a.single && a.sheetEntry && a.sheetEntry.ready) {
+      if (a.sp.material.map !== a.tex) { a.sp.material.map = a.tex; a.tex.needsUpdate = true; a.sp.material.needsUpdate = true; }
       var frame = a.walking ? 4 + (Math.floor(a.walkDist/0.42)%4) : (Math.floor(now/340)%4);
       a.tex.offset.set(frame/8 + 2/4096, 1-(a.dir+1)/4 + 2/2048);
-      a.sp.material.opacity = 1; a.usingFallback = false;
+      a.sp.material.opacity = 1; a.usingFallback = false; a.bodyTexReady = true;
       a.sp.scale.set(CELL,CELL,1);
-    } else if (a.fbTex) {
-      a.usingFallback = true;
-      if (a.sp.material.map !== a.fbTex) { a.sp.material.map = a.fbTex; a.sp.material.needsUpdate = true; }
+    } else if (a.fbEntry && a.fbEntry.ready) {
+      a.usingFallback = true; a.bodyTexReady = true;
+      if (a.sp.material.map !== a.fbTex) { a.sp.material.map = a.fbTex; a.fbTex.needsUpdate = true; a.sp.material.needsUpdate = true; }
       a.sp.material.opacity = 1;
-      var h = NPC_H/0.951; a.sp.scale.set(h*0.696,h,1);
+      var h = a.single ? NPC_H/0.859 : NPC_H/0.951; a.sp.scale.set(h*0.696,h,1);
+    } else {
+      a.bodyTexReady = false; a.usingFallback = true;
+      a.sp.material.opacity = 0; /* 未就緒不掛未載圖,不報喜 */
     }
+    a.sp.visible = a.bodyTexReady; a.sh.visible = a.bodyTexReady;
+    /* v70.136 近距<=8本體與名牌同depthTest=false+renderOrder320+z
+       成對必顯(牌400+z在上);遠距同true+100+z成對被遮 */
+    var d136 = pp ? Math.hypot(a.x - pp.x, a.z - pp.z) : 999;
+    a.dist136 = d136;
+    if (a.sp.material) a.sp.material.depthTest = d136 > NEAR136;
+    a.sp.renderOrder = (d136 <= NEAR136 ? 320 : 100) + a.z;
   });
 }
 C.register('npc', { build:build, update:update,
-  actors:function(){ return actors; } });
+  actors:function(){ return actors; },
+  fbPreload136: FB_PRELOAD136,
+  fbReady136: function(){ return FB_PRELOAD136.filter(function(n){
+    return fbCache[n] && fbCache[n].ready; }).length; } });
 })();

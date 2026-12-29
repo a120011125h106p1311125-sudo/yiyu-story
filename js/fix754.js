@@ -448,7 +448,7 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.135') badge.textContent = 'v70.135';
+      if (badge.textContent !== 'v70.136') badge.textContent = 'v70.136';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
@@ -806,7 +806,10 @@
          無本體錨的泡泡直接隱藏,不漂移 */
       var ent = el.__bubEnt;
       var pos = ent && ent.getPos ? ent.getPos() : null;
-      if (!pos) { el.style.display = 'none'; return; }
+      /* v70.136 本體未就緒或玩家已走遠(>8成對被遮)泡泡同步隱藏貼NPC */
+      if (!pos || pos.ready === false ||
+          Math.hypot(R.player.pos.x - pos.x, R.player.pos.z - pos.z) > 8) {
+        el.style.display = 'none'; return; }
       var s = R.toScreen(pos.x, pos.y || 2.55, pos.z);
       if (isFinite(s.x) && isFinite(s.y)) {
         el.style.display = '';

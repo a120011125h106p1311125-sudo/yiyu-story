@@ -30,7 +30,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=835';
+var V = '?v=836';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
@@ -125,7 +125,16 @@ function removePlate(key) {
 function fadeOf(d) {
   return d <= FADE_D ? 1 : Math.max(0.55, 1 - (d - FADE_D) / (SHOW_D - FADE_D) * 0.45);
 }
-function syncPlate(R, e, x, z, hideAll, yOff) {
+/* v70.136 本體貼圖就緒真值:central actor讀bodyTexReady(decode完成),
+   模板/城門讀材質貼圖image是否載入;設施牌無本體恆就緒 */
+function bodyReady136(w) {
+  if (w.actor) return !!w.actor.bodyTexReady;
+  if (!w.sp) return true;
+  var m = w.sp.material && w.sp.material.map;
+  var im = m && m.image;
+  return !!(im && im.naturalWidth > 1 && (im.complete === undefined || im.complete));
+}
+function syncPlate(R, e, x, z, hideAll, yOff, bodyReady) {
   var ty = R.terrainY ? R.terrainY(x, z) : 0;
   e.yOff = (yOff === undefined ? TAG_Y : yOff);
   e.grp.position.set(x, ty + e.yOff, z); /* 與本體同 x/z,水平距離恆0 */
@@ -134,7 +143,8 @@ function syncPlate(R, e, x, z, hideAll, yOff) {
     ? Math.hypot(x - R.player.pos.x, z - R.player.pos.z) : 0;
   e.bodyX = x; e.bodyZ = z; e.dist = d;
   e.inScene = e.plate.parent === e.grp && inCurrentGroup(R, e.grp);
-  e.shown = e.inScene && !hideAll && d < SHOW_D; /* v70.133 inScene 才算 shown,空殼不報喜 */
+  e.bodyTexReady = bodyReady !== false;
+  e.shown = e.inScene && !hideAll && d < SHOW_D && e.bodyTexReady; /* v70.136 本體未就緒牌同步不顯示,不孤兒 */
   e.plate.visible = e.shown;
   if (e.plate.material) {
     e.plate.material.opacity = d <= NEAR ? 1 : fadeOf(d);
@@ -266,7 +276,17 @@ function plateTick() {
       var w = want[key];
       var e = ensurePlate(R, key, w.label, w.color, w.src);
       e.zone = zone;
-      syncPlate(R, e, w.x, w.z, hideAll, w.yOff);
+      var br136 = bodyReady136(w);
+      /* v70.136 模板/城門本體近距與牌同depthTest=false+320+z成對必顯,
+         遠距同true+100+z成對被遮(central本體在npc.js同政策) */
+      if (w.sp && !w.actor && w.sp.material) {
+        var pd136 = (R.player && R.player.pos)
+          ? Math.hypot(w.x - R.player.pos.x, w.z - R.player.pos.z) : 999;
+        w.sp.material.depthTest = pd136 > NEAR;
+        w.sp.renderOrder = (pd136 <= NEAR ? 320 : 100) + w.z;
+        w.sp.visible = br136;
+      }
+      syncPlate(R, e, w.x, w.z, hideAll, w.yOff, br136);
       /* v70.134 inventory 說實話:bodyWorld 取本體 sprite 世界座標,
          plateWorld 取名牌群組世界座標,水平距以兩者對照,不只報錨點自洽 */
       var bw = worldOf(w.sp, w.x, w.z), pw = worldOf(e.grp, e.grp.position.x, e.grp.position.z);
@@ -284,6 +304,7 @@ function plateTick() {
           ((window.innerHeight || 800)) * 76 / 160).toFixed(1),
         bodyOpacity: (w.sp && w.sp.material) ? +w.sp.material.opacity.toFixed(2) : null,
         imgLoaded: w.actor ? !!(w.actor.img && w.actor.img.naturalWidth > 1) : null,
+        bodyTexReady: br136,
         usingFallback: w.actor ? !!w.actor.usingFallback : null });
     });
     lastInventory = inv;
@@ -375,7 +396,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.135',
+  version: '70.136',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

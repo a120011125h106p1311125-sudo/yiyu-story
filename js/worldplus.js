@@ -2003,7 +2003,7 @@
         var acts = part && part.actors ? part.actors() : [];
         for (var i = 0; i < acts.length; i++)
           if (acts[i].kind === 'owner' && acts[i].x === ox && acts[i].sp)
-            return { x: acts[i].sp.position.x, z: acts[i].sp.position.z, y: 2.85 };
+            return { x: acts[i].sp.position.x, z: acts[i].sp.position.z, y: 2.85, ready: !!acts[i].bodyTexReady }; /* v70.136 本體就緒才泡泡 */
       } catch (e) {}
       return null;
     }
@@ -2011,6 +2011,7 @@
     (T.npcs ? T.npcs() : []).forEach(function (n) {
       var bp = ownerBody134(n.id);
       cands.push({ key: 'n_' + n.id, x: bp ? bp.x : n.x, z: bp ? bp.z : n.z, y: 2.85,
+        ready: bp ? bp.ready : (OWNER_X134[n.id] === undefined),
         line: NPC_LINE[n.id] || '你好呀。',
         getPos: function () {
           var b = ownerBody134(n.id);
@@ -2018,19 +2019,26 @@
           var m = (T.npcs() || []).filter(function (q) { return q.id === n.id; })[0];
           return m ? { x: m.x, z: m.z, y: 2.85 } : null; } });
     });
+    var folkActs136 = [];
+    try { var np136 = window.__CENTRAL__ && window.__CENTRAL__.part('npc');
+      folkActs136 = (np136 && np136.actors ? np136.actors() : [])
+        .filter(function (a) { return a.kind === 'folk' || a.kind === 'guard'; }); } catch (e) {}
     (T.folk ? T.folk() : []).forEach(function (f, i) {
       cands.push({ key: 'f_' + i + '_' + (f.x | 0) + '_' + (f.z | 0), x: f.x, z: f.z, y: 2.85,
+        ready: !!(folkActs136[i] && folkActs136[i].bodyTexReady), /* v70.136 未就緒不選 */
         line: FOLK_LINE[i % FOLK_LINE.length],
         getPos: function () { var m = (T.folk() || [])[i];
-          return m ? { x: m.x, z: m.z, y: 2.85 } : null; } });
+          return m ? { x: m.x, z: m.z, y: 2.85,
+            ready: !!(folkActs136[i] && folkActs136[i].bodyTexReady) } : null; } });
     });
 
     var best = null, bd = 1e9;
     cands.forEach(function (c) {
+      if (!c.ready) return; /* v70.136 泡泡只選本體就緒者 */
       var d = Math.hypot(c.x - p.x, c.z - p.z);
       if (d < bd) { bd = d; best = c; }
     });
-    window.__BUBDEBUG135__ = { best: best && best.key, dist: +bd.toFixed(2),
+    window.__BUBDEBUG135__ = { best: best && best.key, ready: !!(best && best.ready), dist: +bd.toFixed(2),
       coolLeft: (best && bubCool[best.key]) ? Math.max(0, bubCool[best.key] - now) : 0,
       showing: bubPool.filter(function (b) { return b.on; }).length };
     if (!best || bd > 6) return; /* v70.135 距離放寬6,貼身必出現 */

@@ -1,4 +1,4 @@
-/* FIX152 v70.153 毛毛接手第三輪:根本做法換掉名牌/寵物呈現層
+/* FIX152 v70.154 毛毛接手第三輪:根本做法換掉名牌/寵物呈現層
    前兩輪(150牌置頂/151幾何遮擋)仍孤兒牌屋頂+巴基力沒牌+
    居民站噴水池+寵物無本體。根源:居民漫步+模板散佈在建築/樹/
    攤棚遮擋帶,3D牌與本體深度/遮擋判定永遠有一邊被吃;
@@ -68,13 +68,18 @@ function texReadySp(sp) {
     (im.width > 1 && !im.src)));
 }
 
+function wander154(i) {
+  var s = FOLK_SPOTS[i % FOLK_SPOTS.length], t = Date.now() / 1000;
+  return [s[0] + Math.sin(t * 0.35 + i * 1.7) * 0.9,
+          s[1] + Math.cos(t * 0.28 + i * 2.3) * 0.7];
+}
 function freeze152(R) {
   if (!R.ZONE || R.ZONE.id !== 'prontera') return;
   /* 居民/衛兵:folk記錄+actor座標每幀釘固定站位,不漫步不進噴水池 */
   var tp = window.__TOWNPLUS__;
   if (tp && tp.folkRaw) {
     (tp.folkRaw() || []).forEach(function (f, i) {
-      var s = FOLK_SPOTS[i % FOLK_SPOTS.length];
+      var s = wander154(i); /* v70.154 開闊區小範圍漫步(半徑<=1,不進遮擋帶) */
       f.x = s[0]; f.z = s[1]; f.tx = s[0]; f.tz = s[1]; f.wait = 999;
     });
   }
@@ -83,11 +88,11 @@ function freeze152(R) {
   var actors = (npcPart && npcPart.actors) ? (npcPart.actors() || []) : [];
   var mine = actors.filter(function (a) { return a.kind === 'folk' || a.kind === 'guard'; });
   mine.forEach(function (a, i) {
-    var s = FOLK_SPOTS[i % FOLK_SPOTS.length];
+    var s = wander154(i); /* v70.154 同步漫步座標,牌本體成對 */
     a.x = s[0]; a.z = s[1]; a.walking = false;
     if (a.grp) a.grp.position.set(s[0], 0, s[1]);
   });
-  actors.forEach(function (a) { /* v70.153 本體必顯置頂,與DOM牌成對 */
+  actors.forEach(function (a) { /* v70.154 本體必顯置頂,與DOM牌成對 */
     if (a.bodyTexReady && a.sp) { a.sp.visible = true;
       if (a.sp.material) { a.sp.material.opacity = 1; a.sp.material.depthTest = false; }
       a.sp.renderOrder = 800 + a.z; }
@@ -102,7 +107,7 @@ function freeze152(R) {
       var s = TPL_SPOTS[i % TPL_SPOTS.length];
       var grp = sp.parent;
       if (grp && grp !== R.ZONE.group) {
-        /* v70.153 grp父層可能有偏移,local=目標-父層世界座標 */
+        /* v70.154 grp父層可能有偏移,local=目標-父層世界座標 */
         var pw = { x: 0, z: 0 };
         try { if (grp.parent && grp.parent.getWorldPosition && window.THREE)
           pw = grp.parent.getWorldPosition(new THREE.Vector3()); } catch (e) {}
@@ -196,7 +201,7 @@ function update152() {
     if (!seen.has(key)) el.style.display = 'none';
   });
   /* 寵物DOM本體:跟隨中必可見,錨玩家旁世界偏移投影 */
-  var petOn = !hideAll; /* v70.153 chip初始不與stored off同步,__PET__.on=false卻顯示跟隨中=寵物永遠不見根源;DOM寵物無條件顯示並同步chip */
+  var petOn = !hideAll; /* v70.154 chip初始不與stored off同步,__PET__.on=false卻顯示跟隨中=寵物永遠不見根源;DOM寵物無條件顯示並同步chip */
   if (petOn) { var chip153 = document.getElementById('petChip');
     if (chip153) { chip153.classList.remove('off');
       var cs153 = chip153.querySelector('span:last-child');
@@ -208,7 +213,7 @@ function update152() {
     var bs1 = R.toScreen(bx + 1, bty, bz);
     var pxPer = Math.max(20, Math.abs(bs1.x - bs.x));
     var frame = Math.floor(Date.now() / 300) % 4;
-    var src = 'assets/mob/poring/idle' + frame + '.webp?v=853';
+    var src = 'assets/mob/poring/idle' + frame + '.webp?v=854';
     if (petImg.getAttribute('src') !== src) petImg.setAttribute('src', src);
     petImg.style.width = Math.max(52, Math.round(pxPer * 1.25)) + 'px';
     petEl.style.display = 'block';

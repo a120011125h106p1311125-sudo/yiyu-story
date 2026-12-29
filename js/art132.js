@@ -68,7 +68,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=853';
+var V = '?v=854';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* TAG_Y=螢幕名義頭頂偏移 */
 /* v70.145 回退公式修正(v144退過頭:把地面等效南移1.67同時當Δz又降y,
@@ -404,7 +404,7 @@ function applyPaired141(R, w, e, dec) {
   e.occludedBy = dec.occludedBy;
   /* v70.151 成對藏:幾何遮擋(屋/樹後)本體+牌同藏,三單位內必成對顯;
      cover只剩>0.75極端才藏(噴水池/攤棚蓋下半身不藏牌=巴基力/老闆有牌) */
-  var geoHide151 = false; /* v70.153 DOM牌時代:幾何藏本體=牌在人不在孤兒根源,固定開闊站位+本體置頂成對必顯 */
+  var geoHide151 = false; /* v70.154 DOM牌時代:幾何藏本體=牌在人不在孤兒根源,固定開闊站位+本體置頂成對必顯 */
   e.geoHide151 = geoHide151;
   e.shown = dec.pairVisible && e.inScene && !geoHide151 &&
     (dec.d < 3 || !dec.cover144 || dec.cover144.bodyCover143 <= 0.75);
@@ -417,9 +417,9 @@ function applyPaired141(R, w, e, dec) {
       e.plate.material.alphaTest = 0; e.plate.material.needsUpdate = true; } /* v70.143 真深度,牆後牌被牆擋 */
   }
   if (w.sp) {
-    w.sp.visible = dec.pairVisible; /* v70.153 本體必顯與DOM牌成對 */
-    w.sp.renderOrder = 800 + w.z; /* v70.153 本體置頂不被樹/攤深度吃 */
-    if (w.sp.material) { w.sp.material.depthTest = false; /* v70.153 */ w.sp.material.opacity = 1;
+    w.sp.visible = dec.pairVisible; /* v70.154 本體必顯與DOM牌成對 */
+    w.sp.renderOrder = 800 + w.z; /* v70.154 本體置頂不被樹/攤深度吃 */
+    if (w.sp.material) { w.sp.material.depthTest = false; /* v70.154 */ w.sp.material.opacity = 1;
       w.sp.material.depthWrite = true; /* v70.144 本體寫深度成對 */
       if (w.sp.material.alphaTest !== 0.35) {
         w.sp.material.alphaTest = 0.35; w.sp.material.needsUpdate = true; } } /* v70.145 切邊降門檻減mipmap侵蝕 */
@@ -725,7 +725,7 @@ function applyDepth144(R, bodySet) {
       u.__npcFile === 'blacksmith.webp' ||
       (u.__gateGuard && u.__gateGuardSign === undefined &&
        u.__gateGuardShadow === undefined);
-    if (isBody) { setMat144(o, 0.35, false); o.material.depthTest=false; o.renderOrder=800+o.position.z; n.bodies++; return; } /* v70.153 本體置頂成對 */
+    if (isBody) { setMat144(o, 0.35, false); o.material.depthTest=false; o.renderOrder=800+o.position.z; n.bodies++; return; } /* v70.154 本體置頂成對 */
     if (R.ZONE.id === 'prontera' && o.renderOrder === 19 &&
         u.__z85 !== 'npc' && u.__z85 !== 'owner') { n.excluded++; return; } /* ro19點擊 */
     if (u.__exitSign761 !== undefined) { /* v70.145 出口牌收編真深度不穿牆 */

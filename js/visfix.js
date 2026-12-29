@@ -527,8 +527,10 @@
     // 遍歷 group 把寵物材質 dispose,之後本體透明只剩名牌(A 既有
     // 寵物進南門/中央消失)。改掛 scene(同玩家,不被 teardown 碰),
     // 材質 needsUpdate 重上傳。
-    /* v70.146 寵物parent/renderOrder單一權威pet.js(scene+100+z),
-       visfix不再移parent/寫renderOrder24與pet.js/art126拉鋸蓋本體 */
+    /* v70.150 毛毛接手:換圖teardown後寵物掛舊zone group被移除=跟隨中無本體根源;
+       每輪確保掛回scene(同玩家),不在場景就補回 */
+    if (R.scene && pet.parent !== R.scene) { try { R.scene.add(pet); fixed++; } catch(e){} }
+    else if (!R.scene && R.ZONE && R.ZONE.group && pet.parent !== R.ZONE.group) { try { R.ZONE.group.add(pet); fixed++; } catch(e){} }
     if (!isFinite(pet.position.x) || !isFinite(pet.position.y) || !isFinite(pet.position.z)) {
       if (R.player && R.player.pos) pet.position.set(R.player.pos.x + 1.15, R.player.pos.y, R.player.pos.z + 0.55);
       fixed++;
@@ -591,7 +593,7 @@
     if (R.player && R.player.pos && window.__PET__.on) {
       var dx = R.player.pos.x + 1.15 - pet.position.x;
       var dz = R.player.pos.z + 0.55 - pet.position.z;
-      if (Math.hypot(dx, dz) > 7) {
+      if (Math.hypot(dx, dz) > 3.5) { /* v70.150 貼身 */
         pet.position.x = R.player.pos.x + 1.15;
         pet.position.z = R.player.pos.z + 0.55;
         fixed++;

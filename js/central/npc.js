@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=849', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=850', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
@@ -196,6 +196,9 @@ function update(ctx){
     a.walking = d > 0.004;
     if (a.walking) a.dir = Math.abs(dx)>Math.abs(dz) ? (dx>0?3:2) : (dz>0?0:1);
     a.x=f.x; a.z=f.z;
+    /* v70.150 毛毛接手:居民落點淨空(視覺夾擠)不站噴水池/屋內 */
+    var fd=Math.hypot(a.x-0,a.z-1); if(fd<3.4){var fa=Math.atan2(a.z-1,a.x);a.x=Math.cos(fa)*3.4;a.z=1+Math.sin(fa)*3.4;}
+    (L.houses||[]).forEach(function(h){var hw=h[3]/2+0.6,hd=h[4]/2+0.6; if(Math.abs(a.x-h[0])<hw&&Math.abs(a.z-h[1])<hd){a.z=h[1]+hd+0.4;}});
   });
   var now = Date.now();
   var pp = (R.player && R.player.pos) || null;

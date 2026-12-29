@@ -68,7 +68,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=848';
+var V = '?v=850';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* TAG_Y=螢幕名義頭頂偏移 */
 /* v70.145 回退公式修正(v144退過頭:把地面等效南移1.67同時當Δz又降y,
@@ -370,16 +370,16 @@ function applyPaired141(R, w, e, dec) {
   else e.plate.position.set(w.centerOff146 || 0, ppA145.y, ppA145.z); /* v70.146 牌對人物中心 */
   e.near138 = dec.near;
   e.bodyRenderOrder = 100 + w.z; /* v70.143 腳底z排序,近距不置頂穿牆 */
-  e.plate.renderOrder = e.bodyRenderOrder + 0.01; /* 同層,道具蓋本體必蓋牌 */
+  e.plate.renderOrder = 900 + w.z; /* v70.150 毛毛接手:牌置頂不被攤棚/樹深度吃掉(舊牌回退北移1.03進攤棚深度,本體南側可見牌被棚蓋=沒牌根源) */
   e.bodyX = w.x; e.bodyZ = w.z; e.dist = dec.d;
   e.inScene = e.plate.parent === e.grp && inCurrentGroup(R, e.grp);
   e.bodyTexReady = dec.ready;
   e.occludedBy = dec.occludedBy;
-  e.shown = dec.pairVisible && e.inScene;
+  e.shown = dec.pairVisible && e.inScene && (dec.near || !dec.cover144 || dec.cover144.bodyCover143 <= 0.5); /* v70.150 本體被蓋過半藏牌防孤兒,近距必成對 */
   e.plate.visible = e.shown;
   if (e.plate.material) {
     e.plate.material.opacity = dec.near ? 1 : fadeOf(dec.d);
-    e.plate.material.depthTest = true;
+    e.plate.material.depthTest = false; /* v70.150 */
     e.plate.material.depthWrite = false; /* v70.144 牌不寫深度 */
     if (e.plate.material.alphaTest !== 0) {
       e.plate.material.alphaTest = 0; e.plate.material.needsUpdate = true; } /* v70.143 真深度,牆後牌被牆擋 */
@@ -676,7 +676,7 @@ function applyDepth144(R, bodySet) {
   R.ZONE.group.traverse(function (o) {
     if (!o.isSprite || !o.material) return;
     var u = o.userData || {};
-    if (u.__art132plate) { setMat144(o, 0, false); n.plates++; return; }
+    if (u.__art132plate) { setMat144(o, 0, false); o.material.depthTest=false; o.renderOrder=900+o.position.z; n.plates++; return; }
     var isBody = bodySet.has(o) || u.__actorBody137 ||
       u.__npcFile === 'guard.webp' || u.__npcFile === 'maid.webp' ||
       u.__npcFile === 'blacksmith.webp' ||

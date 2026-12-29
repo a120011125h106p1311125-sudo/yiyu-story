@@ -1992,17 +1992,37 @@
     if (!T) return;
     var p = R.player.pos;
 
+    /* v70.134 泡泡錨老闆本體:townplus npcs 是攤位座標表(偏-1.35壓攤棚),
+       merchant/daily/clerk 改取 central owner actor sp.position 即時本體位 */
+    var OWNER_X134 = { merchant: 5.4, daily: 7.6, clerk: -8.8 };
+    function ownerBody134(id) {
+      var ox = OWNER_X134[id];
+      if (ox === undefined) return null;
+      try {
+        var part = window.__CENTRAL__ && window.__CENTRAL__.part('npc');
+        var acts = part && part.actors ? part.actors() : [];
+        for (var i = 0; i < acts.length; i++)
+          if (acts[i].kind === 'owner' && acts[i].x === ox && acts[i].sp)
+            return { x: acts[i].sp.position.x, z: acts[i].sp.position.z, y: 2.85 };
+      } catch (e) {}
+      return null;
+    }
     var cands = [];
     (T.npcs ? T.npcs() : []).forEach(function (n) {
-      cands.push({ key: 'n_' + n.id, x: n.x, z: n.z, y: 2.5, line: NPC_LINE[n.id] || '你好呀。',
-        getPos: function () { var m = (T.npcs() || []).filter(function (q) { return q.id === n.id; })[0];
-          return m ? { x: m.x, z: m.z, y: 2.5 } : null; } });
+      var bp = ownerBody134(n.id);
+      cands.push({ key: 'n_' + n.id, x: bp ? bp.x : n.x, z: bp ? bp.z : n.z, y: 2.85,
+        line: NPC_LINE[n.id] || '你好呀。',
+        getPos: function () {
+          var b = ownerBody134(n.id);
+          if (b) return b;
+          var m = (T.npcs() || []).filter(function (q) { return q.id === n.id; })[0];
+          return m ? { x: m.x, z: m.z, y: 2.85 } : null; } });
     });
     (T.folk ? T.folk() : []).forEach(function (f, i) {
-      cands.push({ key: 'f_' + i + '_' + (f.x | 0) + '_' + (f.z | 0), x: f.x, z: f.z, y: 2.15,
+      cands.push({ key: 'f_' + i + '_' + (f.x | 0) + '_' + (f.z | 0), x: f.x, z: f.z, y: 2.85,
         line: FOLK_LINE[i % FOLK_LINE.length],
         getPos: function () { var m = (T.folk() || [])[i];
-          return m ? { x: m.x, z: m.z, y: 2.15 } : null; } });
+          return m ? { x: m.x, z: m.z, y: 2.85 } : null; } });
     });
 
     var best = null, bd = 1e9;

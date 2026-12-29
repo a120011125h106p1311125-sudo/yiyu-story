@@ -101,16 +101,22 @@ function unify(R) {
       }
     }
   });
-  /* 擺放檢查:站立道具同點重疊外移(離大道/磚路方向),破救回後疊圖 */
+  /* 擺放檢查:站立道具同點重疊外移(離大道/磚路方向),破救回後疊圖。
+     v70.134 外移排除 NPC(guard/maid/blacksmith 不離崗不跳移),
+     且每件只移一次(once 守衛),不再每700ms連續搬移看似漂浮 */
   var moved = 0;
+  function isNpcSprite(o) { var f = srcFile(o);
+    return f === 'guard.webp' || f === 'maid.webp' || f === 'blacksmith.webp'; }
   for (var i = 0; i < standing.length; i++) {
     for (var j = i + 1; j < standing.length; j++) {
       var a = standing[i], b = standing[j];
+      if (isNpcSprite(b) || b.userData.__art133moved) continue;
       if (Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) < 0.7) {
         var dir = b.position.x >= 0 ? 1 : -1;
         b.position.x += dir * 1.8;
         b.position.z += (hash(b.position.x, b.position.z) - 0.5) * 1.2;
         b.renderOrder = 100 + b.position.z;
+        b.userData.__art133moved = 1;
         moved++;
       }
     }
@@ -149,7 +155,7 @@ function tick() {
 }
 setInterval(tick, 700);
 window.__ART133__ = {
-  version: '70.133',
+  version: '70.134',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

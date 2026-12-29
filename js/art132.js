@@ -30,7 +30,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=832';
+var V = '?v=834';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
@@ -84,8 +84,8 @@ function plateTex(label, color) {
   plateTexCache[key] = t;
   return t;
 }
-function plateWidth(label) {
-  return Math.max(1.9, Math.min(3.1, 1.35 + label.length * 0.27));
+function plateWidth(label) { /* v70.134 牌面收小:寬上限2.2,不再大膠囊浮頭 */
+  return Math.max(1.3, Math.min(2.2, 1.05 + label.length * 0.19));
 }
 
 /* registry: key -> {grp, plate, label, src, zone, getPos, bodyX, bodyZ, dist, shown} */
@@ -102,9 +102,9 @@ function ensurePlate(R, key, label, color, src) {
   var w = plateWidth(label);
   var plate = new THREE.Sprite(new THREE.SpriteMaterial({
     map: plateTex(label, color), transparent: true,
-    depthTest: false, depthWrite: false, opacity: 1 }));
+    depthTest: true, depthWrite: false, opacity: 1 })); /* v70.134 不穿牆:本體被遮名牌同步被遮,不浮建築上 */
   plate.center.set(0.5, 0); /* 底錨貼頭頂偏移,不壓頭 */
-  plate.scale.set(w, w * 0.25, 1);
+  plate.scale.set(w, w * 0.22, 1); /* v70.134 高比0.22 */
   plate.position.set(0, 0, 0); /* group 原點=本體座標+頭頂偏移,水平偏移0 */
   plate.frustumCulled = false;
   plate.userData.__art132plate = 1; plate.userData.__art132 = 'nameplate';
@@ -124,9 +124,10 @@ function removePlate(key) {
 function fadeOf(d) {
   return d <= FADE_D ? 1 : Math.max(0.55, 1 - (d - FADE_D) / (SHOW_D - FADE_D) * 0.45);
 }
-function syncPlate(R, e, x, z, hideAll) {
+function syncPlate(R, e, x, z, hideAll, yOff) {
   var ty = R.terrainY ? R.terrainY(x, z) : 0;
-  e.grp.position.set(x, ty + TAG_Y, z); /* 與本體同 x/z,水平距離恆0 */
+  e.yOff = (yOff === undefined ? TAG_Y : yOff);
+  e.grp.position.set(x, ty + e.yOff, z); /* 與本體同 x/z,水平距離恆0 */
   e.plate.renderOrder = 400 + z;
   var d = (R.player && R.player.pos)
     ? Math.hypot(x - R.player.pos.x, z - R.player.pos.z) : 0;
@@ -159,7 +160,9 @@ function retireOldPlates(R) {
 
 var FUNC_LABEL = { kapra: '卡普拉職員', blacksmith: '忽克連鐵匠' };
 var OWNER_LABEL = { '-8.8': '委託人艾蓮', '5.4': '雜貨商人', '7.6': '每日商人' };
-var STRUCT = [['委託板', -5.4, 12.0], ['旅館', -7.6, -2.2], ['副本入口', 0, 16.5]];
+/* v70.134 設施牌移正錨實際建築:委託板屋頂頂2.9/旅館建築中心(-10,-2.2)屋簷上/
+   副本入口拱門屋頂4.62上;舊旅館牌偏建築中心2.4、委託板牌壓板面、入口牌懸拱門內 */
+var STRUCT = [['委託板', -5.4, 12.0, 2.98], ['旅館', -10.0, -2.2, 4.85], ['副本入口', 0, 16.5, 4.78]];
 
 function collectDesired(R) {
   var want = {}; /* key -> {label,color,src,x,z} */
@@ -182,10 +185,10 @@ function collectDesired(R) {
         label = '居民';
       }
       want['actor:' + a.kind + ':' + i + ':' + (a.sheet || a.single || '')] =
-        { label: label, color: color, src: src, x: a.sp.position.x, z: a.sp.position.z };
+        { label: label, color: color, src: src, x: a.sp.position.x, z: a.sp.position.z, sp: a.sp };
     });
     STRUCT.forEach(function (s) {
-      want['struct:' + s[0]] = { label: s[0], color: '#ffe9b0', src: 'struct', x: s[1], z: s[2] };
+      want['struct:' + s[0]] = { label: s[0], color: '#ffe9b0', src: 'struct', x: s[1], z: s[2], yOff: s[3] };
     });
   }
   if (zone === 'prontera' || zone === 'prt_fild08') {
@@ -195,8 +198,8 @@ function collectDesired(R) {
       var label = (t.el && t.el.textContent) || 'NPC';
       want['template:' + i + ':' + label + ':' +
         t.sp.position.x.toFixed(1) + ',' + t.sp.position.z.toFixed(1)] =
-        { label: label, color: '#fff3d6', src: 'template',
-          x: t.sp.position.x, z: t.sp.position.z };
+        { label: label, color: '#fff3d6', src: 'template', yOff: 2.12, /* 模板頭頂2.027+間隙0.09 */
+          x: t.sp.position.x, z: t.sp.position.z, sp: t.sp };
       /* 模板 NPC 本體統一:精確高2.05/腳底錨/暖午光 tint */
       if (Math.abs(Math.abs(t.sp.scale.y) - NPC_H) > 0.01)
         t.sp.scale.y = NPC_H;
@@ -214,12 +217,23 @@ function collectDesired(R) {
     });
     guards.forEach(function (sp, i) {
       want['gateGuard:' + i] = { label: '普隆德拉守衛', color: '#bfe3ff',
-        src: 'gateGuard', x: sp.position.x, z: sp.position.z };
+        src: 'gateGuard', x: sp.position.x, z: sp.position.z, sp: sp };
     });
   }
   return want;
 }
 
+function worldOf(o, fx, fz) {
+  try {
+    if (o && o.getWorldPosition && window.THREE && THREE.Vector3) {
+      var v = o.getWorldPosition(new THREE.Vector3());
+      return { x: +v.x.toFixed(3), y: +v.y.toFixed(3), z: +v.z.toFixed(3) };
+    }
+  } catch (err) {}
+  var p = (o && o.position) || {};
+  return { x: +(p.x !== undefined ? p.x : fx).toFixed(3),
+    y: +(p.y || 0).toFixed(3), z: +(p.z !== undefined ? p.z : fz).toFixed(3) };
+}
 function plateTick() {
   requestAnimationFrame(plateTick);
   var R = window.__RO3__;
@@ -248,13 +262,16 @@ function plateTick() {
       var w = want[key];
       var e = ensurePlate(R, key, w.label, w.color, w.src);
       e.zone = zone;
-      syncPlate(R, e, w.x, w.z, hideAll);
+      syncPlate(R, e, w.x, w.z, hideAll, w.yOff);
+      /* v70.134 inventory 說實話:bodyWorld 取本體 sprite 世界座標,
+         plateWorld 取名牌群組世界座標,水平距以兩者對照,不只報錨點自洽 */
+      var bw = worldOf(w.sp, w.x, w.z), pw = worldOf(e.grp, e.grp.position.x, e.grp.position.z);
       inv.push({ name: w.label, src: w.src, zone: zone,
         bodyX: +w.x.toFixed(2), bodyZ: +w.z.toFixed(2),
         plateX: +e.grp.position.x.toFixed(2), plateZ: +e.grp.position.z.toFixed(2),
-        horizontalDist: +Math.hypot(e.grp.position.x - w.x,
-          e.grp.position.z - w.z).toFixed(3),
-        headOffset: TAG_Y, dist: +e.dist.toFixed(2), inScene: !!e.inScene, shown: e.shown });
+        bodyWorld: bw, plateWorld: pw,
+        horizontalDist: +Math.hypot(pw.x - bw.x, pw.z - bw.z).toFixed(3),
+        headOffset: e.yOff, dist: +e.dist.toFixed(2), inScene: !!e.inScene, shown: e.shown });
     });
     lastInventory = inv;
   } catch (err) { window.__ART132_ERR__ = String(err && err.message || err); }
@@ -345,7 +362,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.133',
+  version: '70.134',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

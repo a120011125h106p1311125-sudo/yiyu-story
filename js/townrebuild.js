@@ -181,7 +181,7 @@ function legacyPurge(R){
    /* v70.133 根源修:art126-133 新擺放/名牌標籤正名進白名單(grp與子物件,
       walk 跳過整棵子樹);南門 sprite 一律 dead 在此之後,白名單優先。
       真舊拼貼無這些標籤,照舊清除,不誤放。 */
-   if(o.userData&&(o.userData.__routeA||o.userData.__newZone761||o.userData.__gateGuard||o.userData.__exitSign761||o.userData.__exitRing761||o.userData.__art126||o.userData.__art128||o.userData.__art129||o.userData.__art130||o.userData.__art131||o.userData.__art132||o.userData.__art132plate||o.userData.__art133))continue;
+   if(o.userData&&(o.userData.__routeA||o.userData.__newZone761||o.userData.__gateGuard||o.userData.__exitSign761||o.userData.__exitRing761||o.userData.__art126||o.userData.__art128||o.userData.__art129||o.userData.__art130||o.userData.__art131||o.userData.__art132||o.userData.__art132plate||o.userData.__art133||o.userData.__art134))continue;
    var dead=false;
    if(o.isSprite){
     if(zone==='prontera'&&(NPC_KEEP[o.renderOrder]||(o.userData.__z85&&o.userData.__z85!=='stall')))dead=false; // v70.93 攤位sprite不保留 // v70.85 z排序後renderOrder=100+z，靠標籤保留

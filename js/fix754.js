@@ -448,7 +448,7 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.133') badge.textContent = 'v70.133';
+      if (badge.textContent !== 'v70.134') badge.textContent = 'v70.134';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
@@ -780,7 +780,7 @@
     var d = Math.hypot(R.player.pos.x - pos[0], R.player.pos.z - pos[1]);
     if (d > 6) { hint.style.display = 'none'; return; } // inline display 勝 townplus 每幀 class 重加
     hint.style.display = '';
-    var s = R.toScreen(pos[0], (R.terrainY ? R.terrainY(pos[0], pos[1]) : 0) + 3.45, pos[1]); // v70.60 提示抬高，不壓名牌
+    var s = R.toScreen(pos[0], (R.terrainY ? R.terrainY(pos[0], pos[1]) : 0) + 2.85, pos[1]); // v70.134 提示降到牌頂上方(舊3.45浮到攤位屋頂)
     if (!isFinite(s.x) || !isFinite(s.y)) return;
     hint.style.left = s.x + 'px';
     hint.style.top = s.y + 'px';

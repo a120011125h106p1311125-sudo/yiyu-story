@@ -141,7 +141,11 @@ function ensurePlane(R){
 }
 function planeReady(R){
  if(!R||!R.ZONE||!R.ZONE.group)return false;
- if(R.ZONE.id==='prontera')return !!(window.__ROUTEA__&&window.__ROUTEA__.ready()); // v70.93 中央路線A貼圖就緒
+ if(R.ZONE.id==='prontera'){
+  // v70.125 ready只查貼圖快取不查場景:central群組未建時遮罩先放行=空白藍虛空只剩標籤血條
+  var built=false;R.ZONE.group.traverse(function(o){if(o.userData&&o.userData.__central&&o.isGroup)built=true;});
+  return built&&!!(window.__ROUTEA__&&window.__ROUTEA__.ready());
+ }
  var file=FULL[R.ZONE.id];if(!file)return true;
  if(R.ZONE.id==='prt_fild08'){var ok2=false;R.ZONE.group.traverse(function(o){if(o.userData&&o.userData.__southA===1)ok2=true;});return ok2;}
  var img=loadImg(file);
@@ -262,7 +266,7 @@ function ensureGuards(R){
    sp.userData.__gateGuard=1;sp.frustumCulled=false;R.ZONE.group.add(sp);
   }
   sp.center.set(0.5,0.02);sp.renderOrder=100-18.4;sp.visible=true;sp.frustumCulled=false; // v70.85 依腳底z排序
-  var gh791=2.05/0.962;sp.scale.set(gh791*0.696,gh791,1);sp.position.set(gx,0,-18.4); // v70.91 守衛內容高=玩家2.05(guard2佔比0.962)
+  var gh791=2.05/(want===guardFallbackTex()?0.853:0.958);sp.scale.set(gh791*0.696,gh791,1);sp.position.set(gx,0,-18.4); // v70.125 守衛內容高=玩家2.05;真圖佔比實測0.958,canvas保底佔比0.853舊版同scale只剩1.82略小
   if(sp.material.map!==want){sp.material.map=want;sp.material.needsUpdate=true;}
   sp.material.opacity=1;sp.material.depthTest=false;sp.material.depthWrite=false;
   var sh=null,sign=null;
@@ -334,7 +338,7 @@ function ensureExit(R){
   sign.userData.__exitSign761=1;sign.frustumCulled=false;R.ZONE.group.add(sign);
  }
  sign.center.set(0.5,0);sign.renderOrder=300+def.z;sign.visible=true;
- sign.scale.set(3.6,0.9,1);sign.position.set(def.x,2.55,def.z);
+ sign.scale.set(3.6,0.9,1);sign.position.set(def.x,3.35,def.z); // v70.125 出口牌抬高,底部快捷欄不再遮南出口旗幟
  if(!ring){
   ring=new THREE.Mesh(new THREE.RingGeometry(0.95,1.25,40), // v70.98 出口圈縮小不放大橢圓
    new THREE.MeshBasicMaterial({color:0x35d0ff,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide}));

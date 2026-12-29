@@ -1568,7 +1568,7 @@ window.__boot = function () {
     }));
     sp.center.set(0.5, 0.5);
     sp.position.set(x, terrainY(x, z) + 1.1, z);
-    sp.scale.set(2.3, 2.3, 1);
+    sp.scale.set(1.2, 1.2, 1); // v70.125 普攻斬擊2.3->1.2,不再蓋住波利(可見高0.84)
     sp.material.rotation = angle;
     sp.renderOrder = 30;
     scene.add(sp);
@@ -4280,13 +4280,17 @@ window.__boot = function () {
   function updateUI(dt) {
     const p = player;
 
-    // 玩家血條（腳下）
-    const hpS = toScreen(new THREE.Vector3(p.pos.x, 0.05, p.pos.z + 0.55));
-    pBar.style.transform = 'translate(' + hpS.x + 'px,' + (hpS.y + 5) + 'px) translate(-50%,0)';
+    // v70.125 玩家血條源頭改頭頂置中(舊腳下版與visfix/fix754頭頂版競寫,
+    // 競寫幀血條偏右/落腳下);公式與visfix一致:內容頂0.90格高上方
+    const hpS = toScreen(new THREE.Vector3(p.sprite.position.x, p.sprite.position.y, p.sprite.position.z));
+    const hpSx = toScreen(new THREE.Vector3(p.sprite.position.x + 1, p.sprite.position.y, p.sprite.position.z));
+    const hpPpu = Math.abs(hpSx.x - hpS.x);
+    const hpHeadY = hpS.y - (0.90 - (p.sprite.center ? p.sprite.center.y : 0)) * Math.abs(p.sprite.scale.y) * hpPpu;
+    pBar.style.transform = 'translate(' + hpS.x + 'px,' + (hpHeadY - 14) + 'px) translate(-50%,-100%)';
     pBar.firstChild.style.width = clamp(p.hp / p.maxHp, 0, 1) * 100 + '%';
     pBar.style.opacity = p.dead ? 0 : 1;
 
-    pSpBar.style.transform = 'translate(' + hpS.x + 'px,' + (hpS.y + 15) + 'px) translate(-50%,0)';
+    pSpBar.style.transform = 'translate(' + hpS.x + 'px,' + (hpHeadY - 5) + 'px) translate(-50%,-100%)';
     pSpBar.firstChild.style.width = clamp(p.sp / p.maxSp, 0, 1) * 100 + '%';
     pSpBar.style.opacity = p.dead ? 0 : 1;
 
@@ -4327,9 +4331,13 @@ window.__boot = function () {
       const showBar = m.hp < m.maxHp || m.aggro || m === player.target;
       if (!showBar) { m.bar.style.display = 'none'; }
       else {
-        const s = toScreen(new THREE.Vector3(m.pos.x, 0.05, m.pos.z + m.size * 0.12));
+        // v70.125 怪血條源頭改貼內容頂上方2px(舊腳下版與visfix競寫=浮空脫節)
+        const s = toScreen(new THREE.Vector3(m.sprite.position.x, m.sprite.position.y, m.sprite.position.z));
+        const sxb = toScreen(new THREE.Vector3(m.sprite.position.x + 1, m.sprite.position.y, m.sprite.position.z));
+        const ppub = Math.abs(sxb.x - s.x);
+        const barYb = s.y - (0.90 - (m.sprite.center ? m.sprite.center.y : 0)) * Math.abs(m.sprite.scale.y) * ppub - 2;
         m.bar.style.display = 'block';
-        m.bar.style.transform = 'translate(' + s.x + 'px,' + (s.y + 4) + 'px) translate(-50%,0)';
+        m.bar.style.transform = 'translate(' + s.x + 'px,' + barYb + 'px) translate(-50%,-100%)';
         m.bar.firstChild.style.width = clamp(m.hp / m.maxHp, 0, 1) * 100 + '%';
       }
       if (m.elchip) {
@@ -5617,6 +5625,9 @@ window.__boot = function () {
     G.monsters.forEach((m) => {
       if (m.bar && m.bar.parentNode) m.bar.parentNode.removeChild(m.bar);
       if (m.alert && m.alert.parentNode) m.alert.parentNode.removeChild(m.alert);
+      // v70.125 elchip/名牌舊版 teardown 未清,切圖後凍結殘留與新場景脫節
+      if (m.elchip && m.elchip.parentNode) m.elchip.parentNode.removeChild(m.elchip);
+      if (m.__nameTag && m.__nameTag.parentNode) m.__nameTag.parentNode.removeChild(m.__nameTag);
     });
     G.monsters.length = 0;
     G.loot.forEach((l) => {
@@ -6034,11 +6045,16 @@ window.__boot = function () {
       bar.style.width = '100%';
     }
     setTimeout(() => {
-      buildZone(id, { spawn });
-      setTimeout(() => {
-        if (mask) mask.classList.remove('on');
-        TRANSIT.busy = false;
-      }, 140);
+      // v70.125 buildZone throw 時舊版 inner setTimeout 永不排程,
+      // warping 遮罩與 TRANSIT.busy 永不清除=載入字殘留/之後傳送全失效
+      try { buildZone(id, { spawn }); }
+      catch (e) { window.__WARP_ERR125__ = String(e && e.message || e); }
+      finally {
+        setTimeout(() => {
+          if (mask) mask.classList.remove('on');
+          TRANSIT.busy = false;
+        }, 140);
+      }
     }, 400);
   }
 
@@ -20579,7 +20595,7 @@ function makeFrame(dir, role, i, n) {
         id: 'prontera', cn: '普隆德拉', sub: '中央噴水池・安全主城',
         sky: 0xcfe6ff, fog: [0xe8f1fb, 0.0007], ground: 'town', rep: 105,
         terrain: null, props: 'town', bound: 44, music: 'field',
-        safe: true, lv: [1, 99], tier: 0, spawnAt: [0, 9],
+        safe: true, lv: [1, 99], tier: 0, spawnAt: [3.6, 7.0], // v70.125 落點移石拱東側大道,舊[0,9]在副本石拱(z16.5)正北被屋頂遮只剩頭
         spawns: dbSpawns('prontera'),
         portals: [
           { to: 'prt_fild08', x: 0, z: 32, label: '普隆德拉南門' },
@@ -21380,7 +21396,7 @@ function makeFrame(dir, role, i, n) {
     const W2 = window.__WORLD2__;
     const VISITED = { prontera: 1, prt_fild08: 1 };
     const STORE = [{ id: 'chronoCloak', n: 1 }, { id: 'devilWings', n: 1 }, { id: 'cardSkel', n: 1 }];
-    const SAVEPOINT = { map: 'prontera', x: 0, z: 9 };
+    const SAVEPOINT = { map: 'prontera', x: 3.6, z: 7.0 }; // v70.125 同 spawnAt 避石拱遮擋
     window.__SAVEPOINT__ = SAVEPOINT;   /* v64：死亡復活與稱號模組要讀 */
     let npcs = [];
     let nearNpc = null;
@@ -25601,8 +25617,8 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
         e.obj.rotation.z -= dt * 3.6;
         e.obj.material.opacity = Math.min(1, (1 - k) * 1.15) * 0.9;
       } else if (e.kind === 'slash') {
-        e.obj.material.opacity = (1 - k) * 0.95;
-        const s = 2.3 + k * 0.9;
+        e.obj.material.opacity = (1 - k) * 0.85;
+        const s = 1.2 + k * 0.35; // v70.125 斬擊擴散上限1.55(舊3.2蓋怪)
         e.obj.scale.set(s, s, 1);
       } else if (e.kind === 'fireball') {
         const t = clamp(e.t / e.life, 0, 1);

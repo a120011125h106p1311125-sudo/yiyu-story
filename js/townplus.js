@@ -1021,6 +1021,22 @@
       f.sp.position.y = R.terrainY(f.x, f.z) + Math.abs(Math.sin(now / 165 + i)) * 0.07;
       if (f.sh) { f.sh.position.x = f.x; f.sh.position.z = f.z; f.sh.position.y = R.terrainY(f.x, f.z) + 0.035; } // v70.96 影子跟隨
     }
+    // v70.125 NPC分離:舊版居民移動無兩兩分離,南門/中央居民疊一起
+    for (let i = 0; i < folk.length; i++) for (let j = i + 1; j < folk.length; j++) {
+      const a = folk[i], b = folk[j];
+      let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+      if (d >= 1.6) continue;
+      if (d < 0.01) { dx = (i % 2 ? 1 : -1); dz = 0.3; d = Math.hypot(dx, dz); }
+      const push = (1.6 - d) / 2, ux = dx / d, uz = dz / d;
+      const ax = a.x - ux * push, az = a.z - uz * push;
+      const bx = b.x + ux * push, bz = b.z + uz * push;
+      if (!R.pointBlocked || !R.pointBlocked(ax, az, 0.55)) { a.x = ax; a.z = az; }
+      if (!R.pointBlocked || !R.pointBlocked(bx, bz, 0.55)) { b.x = bx; b.z = bz; }
+      if (a.sp) { a.sp.position.x = a.x; a.sp.position.z = a.z; }
+      if (b.sp) { b.sp.position.x = b.x; b.sp.position.z = b.z; }
+      if (a.sh) { a.sh.position.x = a.x; a.sh.position.z = a.z; }
+      if (b.sh) { b.sh.position.x = b.x; b.sh.position.z = b.z; }
+    }
     if (now > folkNextTalk) {
       folkNextTalk = now + rand(16000, 30000);
       if (window.__CHAT__ && window.__CHAT__.push) {

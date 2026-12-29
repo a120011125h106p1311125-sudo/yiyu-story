@@ -447,11 +447,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.124') badge.textContent = 'v70.124';
+      if (badge.textContent !== 'v70.125') badge.textContent = 'v70.125';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.124') loginEm.textContent = 'v70.124';
+    if (loginEm && loginEm.textContent !== 'v70.125') loginEm.textContent = 'v70.125';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -623,7 +623,7 @@
           var anchor = (sp.center) ? sp.center.y : 0;
           if (isFinite(s.x) && isFinite(s.y) && s.visible !== false && ppu > 0) {
             var bx = s.x + (geo.cx - 0.5) * Math.abs(sp.scale.x) * ppu;
-            var by = s.y - (geo.top - anchor) * Math.abs(sp.scale.y) * ppu - 6;
+            var by = s.y - (geo.top - anchor) * Math.abs(sp.scale.y) * ppu - 2; // v70.125 血條底貼內容頂2px(舊6px浮空)
             m.bar.style.display = 'block';
             m.bar.style.transform = 'translate(' + bx + 'px,' + by + 'px) translate(-50%,-100%)';
             if (m.bar.firstChild && m.maxHp > 0)
@@ -655,11 +655,11 @@
         var psx = R.toScreen(p.sprite.position.x + 1, p.sprite.position.y, p.sprite.position.z);
         var pppu = Math.abs(psx.x - ps.x);
         if (isFinite(ps.x) && isFinite(ps.y) && pppu > 0) {
-          var headY = ps.y - 0.92 * Math.abs(p.sprite.scale.y) * pppu;
+          var headY = ps.y - (0.90 - (p.sprite.center ? p.sprite.center.y : 0)) * Math.abs(p.sprite.scale.y) * pppu; // v70.125 與app/visfix同公式置中
           if (bars[0]) bars[0].style.transform =
-            'translate(' + ps.x + 'px,' + (headY - 15) + 'px) translate(-50%,-100%)';
+            'translate(' + ps.x + 'px,' + (headY - 14) + 'px) translate(-50%,-100%)';
           if (bars[1]) bars[1].style.transform =
-            'translate(' + ps.x + 'px,' + (headY - 6) + 'px) translate(-50%,-100%)';
+            'translate(' + ps.x + 'px,' + (headY - 5) + 'px) translate(-50%,-100%)';
         }
       }
     }
@@ -965,6 +965,7 @@
     return d;
   }
   function worldReady758() { return worldReadyDetail760().ok; }
+  function epReleased125() { return !!(loadMaskEpisode760 && loadMaskEpisode760.released); }
   function loadMaskTick758() {
     var el = ensureLoadMask758();
     var inLobby = !!window.__LOBBY_ON__ ||
@@ -975,6 +976,19 @@
       return;
     }
     var d = worldReadyDetail760();
+    // v70.125 切圖進行中(warping遮罩/gate目標)立刻顯示本遮罩蓋住拆場景的
+    // 空白藍虛空與舊標籤血條;舊版等新zone就緒檢查才顯示,拆場景空窗全露
+    var warpingEl = document.getElementById('warping');
+    if ((warpingEl && warpingEl.classList.contains('on')) || gateTarget759) {
+      if (!loadMaskEpisode760 || loadMaskEpisode760.zone !== (gateTarget759 || d.zone) || epReleased125()) {
+        loadMaskEpisode760 = { zone: gateTarget759 || d.zone, since: Date.now(), released: false };
+        loadMaskSince758 = loadMaskEpisode760.since;
+      }
+      if (el.style.display !== 'flex') el.style.display = 'flex';
+      var wtxt = document.getElementById('loadMaskTxt758');
+      if (wtxt) wtxt.textContent = '正在載入' + ((gateTarget759 || d.zone) === 'prontera' ? '普隆德拉中央' : (gateTarget759 || d.zone) === 'prt_fild08' ? '普隆德拉南門' : '場景') + '…';
+      return;
+    }
     // 每集數(每張地圖一次進入)獨立計時：換圖/重進重新等，不再一次
     // 逾時後永遠放行；同一集數逾時放行後不反覆閃遮罩。
     if (!loadMaskEpisode760 || loadMaskEpisode760.zone !== d.zone) {
@@ -984,6 +998,7 @@
     var ep = loadMaskEpisode760;
     if (d.ok || ep.released) {
       if (el.style.display !== 'none') el.style.display = 'none';
+      clearWarpOverlay760(); // v70.125 場景就緒同步清warping,載入字不殘留
       return;
     }
     var waited = Date.now() - ep.since;

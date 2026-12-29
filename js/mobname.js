@@ -168,7 +168,7 @@
         return;
       }
       var tagX = s.x + (geo.cx - 0.5) * bw * pxPerUnit;
-      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 24; // v70.60 名牌底=內容頂上方24px，下方留血條位（血條底=頂上方6px、高5px）且不落入本體
+      var tagY = s.y - (geo.top - anchorY) * bh * pxPerUnit - 18; // v70.125 名牌底=內容頂上方18px,下方留血條位(血條底=頂上方2px、高5px)貼本體不浮空
       if (tagX < -60 || tagX > window.innerWidth + 60 || tagY < 10 || tagY > window.innerHeight + 40) {
         if (el.style.display !== 'none') el.style.display = 'none';
         return;

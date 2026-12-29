@@ -612,6 +612,14 @@
       if (o.parent) o.parent.remove(o);
       removed++;
     });
+    // v70.125 切圖後掃除孤兒elchip(不在現行怪物清單者),不凍結殘留
+    try {
+      var aliveChips = {};
+      (R.G && R.G.monsters || []).forEach(function (m) { if (m && m.elchip) aliveChips[m.elchip] = 1; });
+      document.querySelectorAll('.elchip').forEach(function (c) {
+        if (!aliveChips[c] && c.parentNode) { c.parentNode.removeChild(c); removed++; }
+      });
+    } catch (e) {}
     return removed;
   }
 
@@ -729,7 +737,7 @@
       var bh3 = sp2 ? Math.abs(sp2.scale.y) : (m.size || 2);
       var bw3 = sp2 ? Math.abs(sp2.scale.x) : bh3;
       var barX3 = s.x + (geo3.cx - 0.5) * bw3 * ppu3;
-      var barY3 = s.y - (geo3.top - anchor3) * bh3 * ppu3 - 6; // v70.60 血條底=內容頂上方6px，名牌底在上方24px
+      var barY3 = s.y - (geo3.top - anchor3) * bh3 * ppu3 - 2; // v70.125 血條底貼內容頂2px(舊6px浮空),名牌底上方18px
       m.bar.style.display = 'block';
       m.bar.style.transform = 'translate(' + barX3 + 'px,' + barY3 + 'px) translate(-50%,-100%)';
       if (m.bar.firstChild && m.maxHp > 0)
@@ -767,7 +775,7 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.124') el.textContent = 'v70.124';
+    if (el.textContent !== 'v70.125') el.textContent = 'v70.125';
     var menu = document.querySelector('#sysMenu.on');
     el.style.display = (window.__LOBBY_ON__ || menu ||
       document.body.classList.contains('sys-open758')) ? 'none' : 'block';
@@ -776,7 +784,7 @@
       var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
     }
     var v = document.getElementById('ver');
-    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.124') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.124'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
+    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.125') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.125'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
   }
   try { ensureVersionBadge(); } catch (e) {}
   setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);

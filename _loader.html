@@ -9,7 +9,7 @@
   var jobs = [
     { gz: 'js/app.min.js.gz?v=550', src: 'js/app.min.js?v=550' },
     { txt: 'bootCharsheet' },
-    { gz: 'js/townplus.js.gz?v=550', src: 'js/townplus.js?v=550' },
+    { gz: 'js/townplus.js.gz?v=825', src: 'js/townplus.js?v=825' },
     { gz: 'js/bundle.min.js.gz?v=550', src: 'js/bundle.min.js?v=550' }
   ];
   function inflate(buf) {
@@ -79,7 +79,7 @@
   // 同一時間城鎮擴充若沒生效也補一次
   setTimeout(function () {
     if (window.__TOWNPLUS__) return;
-    try { byTag('js/townplus.js?v=550').catch(function () {}); } catch (e) {}
+    try { byTag('js/townplus.js?v=825').catch(function () {}); } catch (e) {}
   }, 12000);
 })();
 </script>

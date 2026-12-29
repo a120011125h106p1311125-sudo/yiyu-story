@@ -599,6 +599,40 @@
         fixed++;
       }
     }
+    /* v70.151 毛毛接手:bundle pet tick每幀把寵物拉回ZONE.group、
+       visfix移scene拉鋸,換圖teardown dispose材質後本體透明只剩chip。
+       自有保底本體sprite掛scene恆貼身(depthTest=false置頂),
+       貼圖用專屬poring幀,未就緒用粉色保底canvas,必可見;
+       原sprite同位置重疊不雙影。 */
+    try {
+      var bp = window.__MAOMAO_PET151__;
+      if (!bp) {
+        bp = new THREE.Sprite(new THREE.SpriteMaterial({
+          transparent: true, depthTest: false, depthWrite: false,
+          alphaTest: 0, opacity: 1 }));
+        bp.center.set(0.5, 0.13); bp.scale.set(1.5, 1.5, 1);
+        bp.frustumCulled = false; bp.renderOrder = 960;
+        bp.userData.__maomaoPet151 = 1;
+        window.__MAOMAO_PET151__ = bp;
+      }
+      if (R.scene && bp.parent !== R.scene) R.scene.add(bp);
+      var showBp = !!(window.__PET__.on && !window.__LOBBY_ON__ && !window.__GPAUSE__);
+      bp.visible = showBp;
+      if (showBp && R.player && R.player.pos) {
+        var bx = R.player.pos.x + 1.15, bz = R.player.pos.z + 0.55;
+        bp.position.set(bx, (R.terrainY ? R.terrainY(bx, bz) : 0) +
+          Math.abs(Math.sin(Date.now() / 300)) * 0.08, bz);
+        bp.renderOrder = 960;
+        var bTex = petTex147('assets/mob/poring/idle' +
+          (Math.floor(Date.now() / 300) % 4) + '.webp');
+        if (!texReady(bTex)) bTex = petTex147('assets/mob/poring/idle0.webp');
+        var bWant = texReady(bTex) ? bTex : fallbackTex759('poring');
+        if (bWant && bp.material.map !== bWant) {
+          bp.material.map = bWant; bp.material.needsUpdate = true; }
+        bp.material.opacity = 1; bp.material.depthTest = false;
+        bp.material.alphaTest = 0;
+      }
+    } catch (e151) {}
     // 名牌：用正確 Vector3 投影（pet.js 傳三個數字是錯的）
     var tag = document.getElementById('petTag');
     if (tag && R.toScreen) {

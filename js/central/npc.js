@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=850', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=851', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
@@ -196,9 +196,26 @@ function update(ctx){
     a.walking = d > 0.004;
     if (a.walking) a.dir = Math.abs(dx)>Math.abs(dz) ? (dx>0?3:2) : (dz>0?0:1);
     a.x=f.x; a.z=f.z;
-    /* v70.150 毛毛接手:居民落點淨空(視覺夾擠)不站噴水池/屋內 */
-    var fd=Math.hypot(a.x-0,a.z-1); if(fd<3.4){var fa=Math.atan2(a.z-1,a.x);a.x=Math.cos(fa)*3.4;a.z=1+Math.sin(fa)*3.4;}
-    (L.houses||[]).forEach(function(h){var hw=h[3]/2+0.6,hd=h[4]/2+0.6; if(Math.abs(a.x-h[0])<hw&&Math.abs(a.z-h[1])<hd){a.z=h[1]+hd+0.4;}});
+    /* v70.151 毛毛接手:居民落點淨空不站噴水池/屋內/樹冠/攤棚/傳送門
+       (舊版房屋不分旋轉、只推南,側屋推錯邊仍站屋頂線後) */
+    var fd=Math.hypot(a.x-0,a.z-1); if(fd<3.6){var fa=Math.atan2(a.z-1,a.x||0.01);a.x=Math.cos(fa)*3.6;a.z=1+Math.sin(fa)*3.6;}
+    (L.houses||[]).forEach(function(h){
+      var rot=Math.abs(Math.sin(h[2]))>0.5;
+      var hw=(rot?h[4]:h[3])/2+0.7, hd=(rot?h[3]:h[4])/2+0.7;
+      if(Math.abs(a.x-h[0])<hw&&Math.abs(a.z-h[1])<hd){
+        var dl=a.x-(h[0]-hw),dr=(h[0]+hw)-a.x,dn=a.z-(h[1]-hd),ds=(h[1]+hd)-a.z;
+        var m=Math.min(dl,dr,ds); /* 不推北(屋後孤兒),就近推西/東/南 */
+        if(m===dl)a.x=h[0]-hw-0.3; else if(m===dr)a.x=h[0]+hw+0.3; else a.z=h[1]+hd+0.3;
+      }});
+    (L.trees||[]).forEach(function(t){
+      var td=Math.hypot(a.x-t[0],a.z-t[1]), tr=1.5*t[2];
+      if(td<tr){var ta=Math.atan2(a.z-t[1],a.x-t[0]||0.01);
+        a.x=t[0]+Math.cos(ta)*tr; a.z=t[1]+Math.sin(ta)*tr;}});
+    [[L.inn,2.6,3.0],[L.shop,2.5,2.8],[L.portal,3.5,1.8]].forEach(function(b){
+      if(b[0]&&Math.abs(a.x-b[0][0])<b[1]&&Math.abs(a.z-b[0][1])<b[2])
+        a.z=b[0][1]+b[2]+0.3;});
+    (L.stalls||[]).forEach(function(s){
+      if(Math.abs(a.x-s[0])<2.2&&Math.abs(a.z-s[1])<1.6)a.z=s[1]+1.9;});
   });
   var now = Date.now();
   var pp = (R.player && R.player.pos) || null;

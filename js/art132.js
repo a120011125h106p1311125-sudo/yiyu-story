@@ -68,7 +68,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=850';
+var V = '?v=851';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* TAG_Y=螢幕名義頭頂偏移 */
 /* v70.145 回退公式修正(v144退過頭:把地面等效南移1.67同時當Δz又降y,
@@ -342,6 +342,32 @@ function occlusionAt137(R, x, z, dist, bodySet) {
    同步藏,判可見本體+牌同depthTest=false必顯(不賭自然深度:牌比
    本體高,同一房子擋本體不擋牌=孤兒、擋牌不擋本體=沒牌);
    距離>=34成對藏(舊版牌藏本體不藏=遠處沒牌內建);未就緒成對藏。 */
+/* v70.151 毛毛接手第二輪:牌置頂(depthTest=false)後屋後/樹後本體被
+   建築深度吃掉、牌穿出來=孤兒牌更多。cover螢幕矩形低估(本體北移
+   投影上移、遮擋矩形在南緣,重疊<0.5不藏;近距8豁免更放行)。
+   改幾何判定:本體在建築/樹rect x範圍內、z在南緣以北的遮擋帶
+   (帶深=(高-2.05)*1.1)內=本體+牌成對藏,走出來自動恢復;
+   南側高道具(h>2.8)正前方同理。攤棚h~2.6/噴水池不入,老闆/
+   巴基力牌照顯(舊cover>0.5藏牌正是他們沒牌)。 */
+function geoOccluded151(R, w, bodySet) {
+  if (w.src === 'struct' || R.ZONE.id !== 'prontera') return null;
+  var rects = buildingRects138();
+  for (var i = 0; i < rects.length; i++) {
+    var r = rects[i];
+    if (w.x > r.x0 - 0.3 && w.x < r.x1 + 0.3 &&
+        w.z < r.z1 - 0.2 && w.z > r.z0 - (r.h - NPC_H) * 1.1)
+      return 'geo151:' + r.key;
+  }
+  var occ = collectOccluders137(R, bodySet || new Set());
+  for (var j = 0; j < occ.props.length; j++) {
+    var pr = occ.props[j];
+    if (pr.key === 'person145' || pr.key === 'player145') continue;
+    if (pr.h > 2.8 && pr.z > w.z + 0.3 &&
+        pr.z - w.z < (pr.h - NPC_H) * 0.9 &&
+        Math.abs(pr.x - w.x) < pr.w * 0.3) return 'geo151:' + pr.key;
+  }
+  return null;
+}
 function pairedDecision141(R, w, e, hideAll, bodySet) {
   var d = (R.player && R.player.pos)
     ? Math.hypot(w.x - R.player.pos.x, w.z - R.player.pos.z) : 999;
@@ -354,8 +380,9 @@ function pairedDecision141(R, w, e, hideAll, bodySet) {
   /* v70.143 真深度:遮擋交深度緩衝(建築寫深度),成對決策不再判遮藏人
      (判遮藏+穿牆必顯正是站屋頂/孤兒根源);occludedBy只供泡泡 */
   var pairVisible = ready && !hideAll && d < SHOW_D;
+  var geo151 = geoOccluded151(R, w, bodySet);
   return { d: d, near: near, ready: ready, occludedBy: occludedBy,
-    cover144: cover144, pairVisible: pairVisible };
+    cover144: cover144, pairVisible: pairVisible, geo151: geo151 };
 }
 function applyPaired141(R, w, e, dec) {
   var ty = R.terrainY ? R.terrainY(w.x, w.z) : 0;
@@ -370,28 +397,33 @@ function applyPaired141(R, w, e, dec) {
   else e.plate.position.set(w.centerOff146 || 0, ppA145.y, ppA145.z); /* v70.146 牌對人物中心 */
   e.near138 = dec.near;
   e.bodyRenderOrder = 100 + w.z; /* v70.143 腳底z排序,近距不置頂穿牆 */
-  e.plate.renderOrder = 900 + w.z; /* v70.150 毛毛接手:牌置頂不被攤棚/樹深度吃掉(舊牌回退北移1.03進攤棚深度,本體南側可見牌被棚蓋=沒牌根源) */
+  e.plate.renderOrder = 900 + w.z; /* v70.151 毛毛接手:牌置頂不被攤棚/樹深度吃掉(舊牌回退北移1.03進攤棚深度,本體南側可見牌被棚蓋=沒牌根源) */
   e.bodyX = w.x; e.bodyZ = w.z; e.dist = dec.d;
   e.inScene = e.plate.parent === e.grp && inCurrentGroup(R, e.grp);
   e.bodyTexReady = dec.ready;
   e.occludedBy = dec.occludedBy;
-  e.shown = dec.pairVisible && e.inScene && (dec.near || !dec.cover144 || dec.cover144.bodyCover143 <= 0.5); /* v70.150 本體被蓋過半藏牌防孤兒,近距必成對 */
+  /* v70.151 成對藏:幾何遮擋(屋/樹後)本體+牌同藏,三單位內必成對顯;
+     cover只剩>0.75極端才藏(噴水池/攤棚蓋下半身不藏牌=巴基力/老闆有牌) */
+  var geoHide151 = !!(dec.geo151 && dec.d >= 3);
+  e.geoHide151 = geoHide151;
+  e.shown = dec.pairVisible && e.inScene && !geoHide151 &&
+    (dec.d < 3 || !dec.cover144 || dec.cover144.bodyCover143 <= 0.75);
   e.plate.visible = e.shown;
   if (e.plate.material) {
     e.plate.material.opacity = dec.near ? 1 : fadeOf(dec.d);
-    e.plate.material.depthTest = false; /* v70.150 */
+    e.plate.material.depthTest = false; /* v70.151 */
     e.plate.material.depthWrite = false; /* v70.144 牌不寫深度 */
     if (e.plate.material.alphaTest !== 0) {
       e.plate.material.alphaTest = 0; e.plate.material.needsUpdate = true; } /* v70.143 真深度,牆後牌被牆擋 */
   }
   if (w.sp) {
-    w.sp.visible = dec.pairVisible; /* 本體與牌同一決策 */
+    w.sp.visible = dec.pairVisible && !geoHide151; /* v70.151 本體與牌同一決策,屋後不露頭 */
     w.sp.renderOrder = e.bodyRenderOrder;
     if (w.sp.material) { w.sp.material.depthTest = true;
       w.sp.material.depthWrite = true; /* v70.144 本體寫深度成對 */
       if (w.sp.material.alphaTest !== 0.35) {
         w.sp.material.alphaTest = 0.35; w.sp.material.needsUpdate = true; } } /* v70.145 切邊降門檻減mipmap侵蝕 */
-    if (w.actor && w.actor.sh) w.actor.sh.visible = dec.pairVisible;
+    if (w.actor && w.actor.sh) w.actor.sh.visible = dec.pairVisible && !geoHide151;
   }
   e.bodyScreenVisible = dec.pairVisible && !dec.occludedBy && parentChainVisible(w.sp || e.plate); /* 泡泡用 */
   e.bodyCover144 = dec.cover144 ? dec.cover144.bodyCover143 : null;
@@ -509,6 +541,17 @@ function collectDesired(R) {
     });
     tpls.forEach(function (t) {
       var grp = bodyGroup141(t.sp);
+      /* v70.151 模板靜態站位若在屋/樹遮擋帶(女僕屋頂/鐵匠樹裡孤兒牌),
+         移到該rect南緣外0.9成對可見,只移一次不跟居民拉鋸 */
+      if (!grp.userData.__clamp151 && zone === 'prontera') {
+        grp.userData.__clamp151 = 1;
+        buildingRects138().forEach(function (r) {
+          if (grp.position.x > r.x0 - 0.3 && grp.position.x < r.x1 + 0.3 &&
+              grp.position.z < r.z1 - 0.2 &&
+              grp.position.z > r.z0 - (r.h - NPC_H) * 1.1)
+            grp.position.z = r.z1 + 0.9;
+        });
+      }
       want.push({ label: TPL_LABEL139[t.file], color: '#fff3d6',
         src: 'template', yOff: 2.12, centerOff146: TPL_CENTER146[t.file] || 0,
         x: grp.position.x, z: grp.position.z, sp: t.sp, npcFile: t.file });

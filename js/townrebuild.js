@@ -275,7 +275,7 @@ function ensureGuards(R){
   var sp=null;
   guards.forEach(function(g){if(Math.abs(worldX141(g)-gx)<1.5)sp=g;});
   if(!sp){
-   sp=new THREE.Sprite(new THREE.SpriteMaterial({map:want,transparent:true,depthWrite:false,depthTest:false,opacity:1}));
+   sp=new THREE.Sprite(new THREE.SpriteMaterial({map:want,transparent:true,depthWrite:false,depthTest:true,opacity:1})); /* v70.143 真深度城牆自然遮擋 */
    sp.userData.__gateGuard=1;sp.frustumCulled=false;
    sp.center.set(0.5,0.02);sp.renderOrder=100-18.4;
    sp.position.set(gx,0,-18.4);

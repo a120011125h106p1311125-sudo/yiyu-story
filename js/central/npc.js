@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=842', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=843', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
@@ -236,7 +236,7 @@ function update(ctx){
     /* v70.141 成對可見同一決策在art132繪製前鉤子最後寫入
        (判遮本體牌同步藏/可見必顯/距離成對),此處只給近距遲滯
        與renderOrder基準,不再各自寫depthTest賭自然深度 */
-    a.sp.renderOrder = (a.near138 ? 320 : 100) + a.z;
+    a.sp.renderOrder = 100 + a.z; /* v70.143 腳底z排序真深度,近距不置頂穿牆(art132同公式) */
   });
 }
 C.register('npc', { build:build, update:update,

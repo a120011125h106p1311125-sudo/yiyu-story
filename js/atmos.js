@@ -598,38 +598,39 @@
         for (var i = 0; i < acts.length; i++)
           if (acts[i].kind === 'owner' && acts[i].x === ox && acts[i].sp)
             return { x: acts[i].x, z: acts[i].z, y: 2.85,
-              ready: !!acts[i].bodyTexReady && acts[i].bodyScreenVisible !== false,
-              occluded: !!acts[i].occludedBy }; /* v70.137 就緒+未被遮才泡泡,錨本體sp.position,高度牌頂2.77+0.08 */
+              ready: !!acts[i].bodyTexReady && acts[i].pairVisible143 !== false && !acts[i].occludedBy,
+              occluded: !!acts[i].occludedBy }; /* v70.143 ready讀pairVisible */ /* v70.137 就緒+未被遮才泡泡,錨本體sp.position,高度牌頂2.77+0.08 */
       } catch (e) {}
       return null;
     }
     var cands = [];
+    /* v70.143 設施候選移除:questboard/inn/portal無本體泡泡浮建築離身,
+       只留老闆actor本體;找不到actor不fallback攤位座標 */
     (T.npcs ? T.npcs() : []).forEach(function (n) {
+      if (OWNER_X134[n.id] === undefined) return;
       var bp = ownerBody134(n.id);
-      cands.push({ key: 'n_' + n.id, x: bp ? bp.x : n.x, z: bp ? bp.z : n.z, y: 2.85,
-        ready: bp ? bp.ready : (OWNER_X134[n.id] === undefined),
+      if (!bp) return;
+      cands.push({ key: 'n_' + n.id, x: bp.x, z: bp.z, y: 2.85,
+        ready: bp.ready,
         line: NPC_LINE[n.id] || '你好呀。',
-        getPos: function () {
-          var b = ownerBody134(n.id);
-          if (b) return b;
-          var m = (T.npcs() || []).filter(function (q) { return q.id === n.id; })[0];
-          return m ? { x: m.x, z: m.z, y: 2.85 } : null; } });
+        getPos: function () { return ownerBody134(n.id); } });
     });
     var folkActs136 = [];
     try { var np136 = window.__CENTRAL__ && window.__CENTRAL__.part('npc');
       folkActs136 = (np136 && np136.actors ? np136.actors() : [])
         .filter(function (a) { return a.kind === 'folk' || a.kind === 'guard'; }); } catch (e) {}
-    (T.folk ? T.folk() : []).forEach(function (f, i) {
-      /* v70.137 居民泡泡錨actor grp.position(不讀folk座標,免上一幀差) */
-      var fa = folkActs136[i];
-      cands.push({ key: 'f_' + i, x: fa ? fa.grp.position.x : f.x,
-        z: fa ? fa.grp.position.z : f.z, y: 2.85,
-        ready: !!(fa && fa.bodyTexReady && fa.bodyScreenVisible !== false),
+    /* v70.143 居民泡泡以actor物件為key直接迭代(舊索引對映actor重建後
+       閉包抓舊陣列/錯人);key綁actor物件身分不隨座標變 */
+    folkActs136.forEach(function (fa, i) {
+      if (!fa.__bubKey143) fa.__bubKey143 = 'f_actor_' + (fa.grp && fa.grp.uuid ? fa.grp.uuid : i + '_' + fa.sheet);
+      cands.push({ key: fa.__bubKey143, x: fa.grp.position.x,
+        z: fa.grp.position.z, y: 2.85,
+        ready: !!(fa.bodyTexReady && fa.pairVisible143 !== false && !fa.occludedBy),
         line: FOLK_LINE[i % FOLK_LINE.length],
-        getPos: function () { var a2 = folkActs136[i];
+        getPos: (function (a2) { return function () {
           return a2 && a2.sp ? { x: a2.grp.position.x, z: a2.grp.position.z, y: 2.85,
-            ready: !!(a2.bodyTexReady && a2.bodyScreenVisible !== false),
-            occluded: !!a2.occludedBy } : null; } });
+            ready: !!(a2.bodyTexReady && a2.pairVisible143 !== false && !a2.occludedBy),
+            occluded: !!a2.occludedBy } : null; }; })(fa) });
     });
 
     var best = null, bd = 1e9;

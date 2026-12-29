@@ -713,9 +713,11 @@
     }
     // 8) 互動提示/名牌/泡泡對位
     try { hintTick758(R); } catch (e) {}
-    try { bubbleTick758(R); } catch (e) {}
     /* v70.131 plusTag 單一權威 art131:plusTagTick759 停寫(錨攤位錯位競寫根因) */
     syncLast142(); /* v70.142 繪製前最後寫入:成對可見/刪重複體定案 */
+    /* v70.143 泡泡移sync之後:讀本幀pairVisible/occludedBy,不用上一幀
+       狀態藏人泡泡還留一幀離身;DOM泡泡不影響3D最後寫入 */
+    try { bubbleTick758(R); } catch (e) {}
   }
   // 中央 NPC 名牌板 3.0x0.8 巨牌蓋 NPC 與玩家下半身 -> 2.0x0.53，
   // 位置貼本體頭頂上方；攤位 sprite 高封頂 2.05 不蓋玩家動線。
@@ -833,7 +835,9 @@
       var t760 = (el.textContent || '').trim();
       if (t760 && seenTxt760[t760]) { el.style.display = 'none'; return; }
       if (t760) seenTxt760[t760] = 1;
-      if (el.style.display === 'none') el.style.display = '';
+      /* v70.143 刪復活行:第一段因未就緒/被遮/走遠隱藏的泡泡,
+         去重段無條件復活停舊left/top=離身根源;隱藏者不入排版 */
+      if (el.style.display === 'none') return;
       bubs.push({ el: el, x: x, y: y, w: el.offsetWidth || 110 });
     });
     bubs.sort(function (a, b) { return a.y - b.y; });

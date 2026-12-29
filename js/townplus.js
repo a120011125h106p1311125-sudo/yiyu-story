@@ -943,6 +943,17 @@
                  [-8.8,10.35],[5.4,13.15],[7.6,-1.05]];
     for (var j = 0; j < circs.length; j++)
       if (Math.hypot(x - circs[j][0], z - circs[j][1]) < 1.35) return false;
+    /* v70.143 folkSpotFree補art126/128/129/132道具淨空>=1.2(樹/攤/燈/路牌/井/長椅/花圃/車/噴泉樣張) */
+    var circs143 = [[13.5,-4.5],[13.0,5.5],[10.8,7.5],[11.0,10.5],[9.5,1.0],
+      [-13.5,-4.5],[13.5,10.5],[-13.5,6.5],[-8.5,-13.5],[8.5,14.5],[-20.5,2.5],[20.5,-3.5],
+      [-13.0,5.5],[13.0,-6.5],[-8.0,11.5],
+      [5.2,-14],[-5.2,-14],[5.2,-7],[-5.2,-7],[5.2,14],[-5.2,14],[14,5.2],[-14,5.2],[14,-5.2],[-14,-5.2],
+      [4.2,-16.5],[-4.2,-16.5],[4.2,16.5],[-4.2,16.5],[16.5,4.2],[-16.5,-4.2],
+      [-13.5,-13.5],[7.6,-6.5],
+      [-7.5,6.8],[7.5,8.8],[-13.0,14.5],[6.2,-11.0],[13.0,-8.5],[-13.5,-11.5],[13.5,17.5],[-6.2,17.5],
+      [17.5,-10.5],[-17.5,-10.5],[17.5,12.5],[-17.5,12.5],[-10.5,-17.5],[10.5,-17.5]];
+    for (var j2 = 0; j2 < circs143.length; j2++)
+      if (Math.hypot(x - circs143[j2][0], z - circs143[j2][1]) < 1.2) return false;
     if (Math.abs(x) > 15.5 || z < -12 || z > 22) return false; // 不走進外圍房屋列
     return true;
   }
@@ -964,8 +975,8 @@
       const base = FOLK_STYLE[i % FOLK_STYLE.length];
       const st = Object.assign({}, base, { npc: ROLES[i], face: (i % 4 === 1) ? -1 : 1 });
       // 均勻鋪滿街道兩側，避免全部擠在同一角
-      const ANCHORS = [[-7.2, 6.8], [-10.6, 14.8], [-8.2, 16.4], [-3.2, 8.2], [-3.4, 14.6], [-13.8, 5.2],
-                       [3.4, 8.6], [9.8, 13.8], [10.6, 6.2], [12.6, 11.2], [13.4, 17.2], [-3.6, 19.6]]; // v70.93 避開商店/攤位/箱子
+      const ANCHORS = [[-7.2, 6.8], [-10.6, 14.8], [-8.2, 16.4], [-3.2, 8.2], [-3.4, 14.6], [-12.2, 2.6],
+                       [3.4, 8.6], [9.8, 13.8], [9.4, 4.6], [10.2, 15.8], [13.4, 17.2], [-3.6, 19.6]]; // v70.93 避開商店/攤位/箱子
       const A = ANCHORS[i % ANCHORS.length];
       let x = A[0] + rand(-0.9, 0.9), z = A[1] + rand(-0.9, 0.9), guard2 = 0;
       const farFromFolk = () => folk.every((f) => Math.hypot(f.x - x, f.z - z) > 2.1);
@@ -987,7 +998,7 @@
     if (!R) return;
     for (let i = 0; i < folk.length; i++) {
       const f = folk[i];
-      if (!f.sp || !f.sp.parent) continue;
+      /* v70.143 移動不依賴已被刪舊本體,座標照走actor跟隨 */
       if (f.wait > 0) {
         f.wait -= dt;
       } else {
@@ -1001,11 +1012,13 @@
           window.__TPDBG__.mv++;
           // v70.96 sheet居民由npcart切幀:舊版每190ms把map換回單圖又鏡像
           // 翻面,與sheet方向列打架=幀錯誤/複製人閃爍。sheet居民不換圖不翻面。
-          if (!f.npc) {
-            f.sp.material.map = (Math.floor(now / 190) % 2) ? f.a1 : f.a0;
-            f.sp.material.needsUpdate = true;
-            f.sp.scale.x = Math.abs(f.sp.scale.x) * (dx >= 0 ? 1 : -1);
-          } else if (f.sp.scale.x < 0) f.sp.scale.x = Math.abs(f.sp.scale.x);
+          if (f.sp && f.sp.parent) {
+            if (!f.npc) {
+              f.sp.material.map = (Math.floor(now / 190) % 2) ? f.a1 : f.a0;
+              f.sp.material.needsUpdate = true;
+              f.sp.scale.x = Math.abs(f.sp.scale.x) * (dx >= 0 ? 1 : -1);
+            } else if (f.sp.scale.x < 0) f.sp.scale.x = Math.abs(f.sp.scale.x);
+          }
         }
       }
       const rad = Math.hypot(f.x, f.z);
@@ -1016,9 +1029,11 @@
         f.wait = 0;
         pickFolkTarget(f);
       }
+      if (f.sp && f.sp.parent) {
       f.sp.position.x = f.x;
       f.sp.position.z = f.z;
       f.sp.position.y = R.terrainY(f.x, f.z) + Math.abs(Math.sin(now / 165 + i)) * 0.07;
+      }
       if (f.sh) { f.sh.position.x = f.x; f.sh.position.z = f.z; f.sh.position.y = R.terrainY(f.x, f.z) + 0.035; } // v70.96 影子跟隨
     }
     // v70.125 NPC分離:舊版居民移動無兩兩分離,南門/中央居民疊一起

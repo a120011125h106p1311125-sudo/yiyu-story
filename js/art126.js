@@ -94,8 +94,8 @@ function buildCentralSample(R) {
   // v70.135 中央守衛只留巡邏一套:樣張守衛改路牌裝飾,不再兩套錯配
   sampleSprite(grp, 'signpost.webp', 11.0, 10.5, 2.6, 320 / 465);
   addCollider(R, 'sample126-sign2', 11.0, 10.5, 0.35);
-  sampleSprite(grp, 'maid.webp', 12.6, 10.5, 2.05, 361 / 728);
-  sampleSprite(grp, 'blacksmith.webp', 14.2, 10.5, 2.05, 373 / 743);
+  sampleSprite(grp, 'maid.webp', 11.8, 13.2, 2.05, 361 / 728); /* v70.143 淨空:離tree(13.5,10.5)/sign(11,10.5)>=1.2 */
+  sampleSprite(grp, 'blacksmith.webp', 15.8, 13.8, 2.05, 373 / 743); /* v70.143 淨空離tree/house>=1.2 */
 }
 /* ---- 野外樣張：prt_fild08 磚路東側一段成簇物件+地面打散 ---- */
 function buildWildSample(R) {

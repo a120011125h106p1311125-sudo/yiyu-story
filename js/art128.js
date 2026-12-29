@@ -105,7 +105,7 @@ function buildCentral(R) {
       addCollider(R, 'art128-sign' + i, p[0], p[1], 0.35);
     });
   // 女僕/鐵匠模板近攤位（同高 2.05，不取代功能 NPC）
-  [[-11.2, 5.5, 'maid'], [11.2, -6.5, 'blacksmith'], [-6.2, 11.5, 'maid'], [6.8, -13.5, 'blacksmith']]
+  [[-10.6, 3.4, 'maid'], [10.6, -9.2, 'blacksmith'], [-6.8, 14.6, 'maid'], [6.8, -13.5, 'blacksmith']] /* v70.143 淨空離stall/tree/board/lamp>=1.2 */
     .forEach(function (p) { sprite(grp, p[2] + '.webp', p[0], p[1], 2.05, A[p[2]]); });
 }
 

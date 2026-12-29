@@ -944,6 +944,17 @@
                  [-8.8,10.35],[5.4,13.15],[7.6,-1.05]];
     for (var j = 0; j < circs.length; j++)
       if (Math.hypot(x - circs[j][0], z - circs[j][1]) < 1.35) return false;
+    /* v70.143 folkSpotFree補art126/128/129/132道具淨空>=1.2(樹/攤/燈/路牌/井/長椅/花圃/車/噴泉樣張) */
+    var circs143 = [[13.5,-4.5],[13.0,5.5],[10.8,7.5],[11.0,10.5],[9.5,1.0],
+      [-13.5,-4.5],[13.5,10.5],[-13.5,6.5],[-8.5,-13.5],[8.5,14.5],[-20.5,2.5],[20.5,-3.5],
+      [-13.0,5.5],[13.0,-6.5],[-8.0,11.5],
+      [5.2,-14],[-5.2,-14],[5.2,-7],[-5.2,-7],[5.2,14],[-5.2,14],[14,5.2],[-14,5.2],[14,-5.2],[-14,-5.2],
+      [4.2,-16.5],[-4.2,-16.5],[4.2,16.5],[-4.2,16.5],[16.5,4.2],[-16.5,-4.2],
+      [-13.5,-13.5],[7.6,-6.5],
+      [-7.5,6.8],[7.5,8.8],[-13.0,14.5],[6.2,-11.0],[13.0,-8.5],[-13.5,-11.5],[13.5,17.5],[-6.2,17.5],
+      [17.5,-10.5],[-17.5,-10.5],[17.5,12.5],[-17.5,12.5],[-10.5,-17.5],[10.5,-17.5]];
+    for (var j2 = 0; j2 < circs143.length; j2++)
+      if (Math.hypot(x - circs143[j2][0], z - circs143[j2][1]) < 1.2) return false;
     if (Math.abs(x) > 15.5 || z < -12 || z > 22) return false; // 不走進外圍房屋列
     return true;
   }
@@ -965,8 +976,8 @@
       const base = FOLK_STYLE[i % FOLK_STYLE.length];
       const st = Object.assign({}, base, { npc: ROLES[i], face: (i % 4 === 1) ? -1 : 1 });
       // 均勻鋪滿街道兩側，避免全部擠在同一角
-      const ANCHORS = [[-7.2, 6.8], [-10.6, 14.8], [-8.2, 16.4], [-3.2, 8.2], [-3.4, 14.6], [-13.8, 5.2],
-                       [3.4, 8.6], [9.8, 13.8], [10.6, 6.2], [12.6, 11.2], [13.4, 17.2], [-3.6, 19.6]]; // v70.93 避開商店/攤位/箱子
+      const ANCHORS = [[-7.2, 6.8], [-10.6, 14.8], [-8.2, 16.4], [-3.2, 8.2], [-3.4, 14.6], [-12.2, 2.6],
+                       [3.4, 8.6], [9.8, 13.8], [9.4, 4.6], [10.2, 15.8], [13.4, 17.2], [-3.6, 19.6]]; // v70.143 錨點離樹/攤/燈/箱>=1.2
       const A = ANCHORS[i % ANCHORS.length];
       let x = A[0] + rand(-0.9, 0.9), z = A[1] + rand(-0.9, 0.9), guard2 = 0;
       const farFromFolk = () => folk.every((f) => Math.hypot(f.x - x, f.z - z) > 2.1);
@@ -988,7 +999,8 @@
     if (!R) return;
     for (let i = 0; i < folk.length; i++) {
       const f = folk[i];
-      if (!f.sp || !f.sp.parent) continue;
+      /* v70.143 居民移動讀folk座標/actor grp:舊本體被central刪(sp.parent=null)
+         不再凍結,座標照走central actor跟隨;sp寫入有parent才寫 */
       if (f.wait > 0) {
         f.wait -= dt;
       } else {
@@ -1000,10 +1012,12 @@
           f.x += (dx / d) * step;
           f.z += (dz / d) * step;
           window.__TPDBG__.mv++;
-          f.sp.material.map = (Math.floor(now / 190) % 2) ? f.a1 : f.a0;
-          f.sp.material.needsUpdate = true;
-          const sx = Math.abs(f.sp.scale.x) * (dx >= 0 ? 1 : -1);
-          f.sp.scale.x = sx;
+          if (f.sp && f.sp.parent) {
+            f.sp.material.map = (Math.floor(now / 190) % 2) ? f.a1 : f.a0;
+            f.sp.material.needsUpdate = true;
+            const sx = Math.abs(f.sp.scale.x) * (dx >= 0 ? 1 : -1);
+            f.sp.scale.x = sx;
+          }
         }
       }
       const rad = Math.hypot(f.x, f.z);
@@ -1014,9 +1028,11 @@
         f.wait = 0;
         pickFolkTarget(f);
       }
-      f.sp.position.x = f.x;
-      f.sp.position.z = f.z;
-      f.sp.position.y = R.terrainY(f.x, f.z) + Math.abs(Math.sin(now / 165 + i)) * 0.07;
+      if (f.sp && f.sp.parent) {
+        f.sp.position.x = f.x;
+        f.sp.position.z = f.z;
+        f.sp.position.y = R.terrainY(f.x, f.z) + Math.abs(Math.sin(now / 165 + i)) * 0.07;
+      }
     }
     if (now > folkNextTalk) {
       folkNextTalk = now + rand(16000, 30000);
@@ -2004,38 +2020,39 @@
         for (var i = 0; i < acts.length; i++)
           if (acts[i].kind === 'owner' && acts[i].x === ox && acts[i].sp)
             return { x: acts[i].x, z: acts[i].z, y: 2.85,
-              ready: !!acts[i].bodyTexReady && acts[i].bodyScreenVisible !== false,
-              occluded: !!acts[i].occludedBy }; /* v70.137 就緒+未被遮才泡泡,錨本體sp.position,高度牌頂2.77+0.08 */
+              ready: !!acts[i].bodyTexReady && acts[i].pairVisible143 !== false && !acts[i].occludedBy,
+              occluded: !!acts[i].occludedBy }; /* v70.143 ready讀pairVisible */ /* v70.137 就緒+未被遮才泡泡,錨本體sp.position,高度牌頂2.77+0.08 */
       } catch (e) {}
       return null;
     }
     var cands = [];
+    /* v70.143 設施候選移除:questboard/inn/portal無本體泡泡浮建築離身,
+       只留老闆actor本體;找不到actor不fallback攤位座標 */
     (T.npcs ? T.npcs() : []).forEach(function (n) {
+      if (OWNER_X134[n.id] === undefined) return;
       var bp = ownerBody134(n.id);
-      cands.push({ key: 'n_' + n.id, x: bp ? bp.x : n.x, z: bp ? bp.z : n.z, y: 2.85,
-        ready: bp ? bp.ready : (OWNER_X134[n.id] === undefined),
+      if (!bp) return;
+      cands.push({ key: 'n_' + n.id, x: bp.x, z: bp.z, y: 2.85,
+        ready: bp.ready,
         line: NPC_LINE[n.id] || '你好呀。',
-        getPos: function () {
-          var b = ownerBody134(n.id);
-          if (b) return b;
-          var m = (T.npcs() || []).filter(function (q) { return q.id === n.id; })[0];
-          return m ? { x: m.x, z: m.z, y: 2.85 } : null; } });
+        getPos: function () { return ownerBody134(n.id); } });
     });
     var folkActs136 = [];
     try { var np136 = window.__CENTRAL__ && window.__CENTRAL__.part('npc');
       folkActs136 = (np136 && np136.actors ? np136.actors() : [])
         .filter(function (a) { return a.kind === 'folk' || a.kind === 'guard'; }); } catch (e) {}
-    (T.folk ? T.folk() : []).forEach(function (f, i) {
-      /* v70.137 居民泡泡錨actor grp.position(不讀folk座標,免上一幀差) */
-      var fa = folkActs136[i];
-      cands.push({ key: 'f_' + i, x: fa ? fa.grp.position.x : f.x,
-        z: fa ? fa.grp.position.z : f.z, y: 2.85,
-        ready: !!(fa && fa.bodyTexReady && fa.bodyScreenVisible !== false),
+    /* v70.143 居民泡泡以actor物件為key直接迭代(舊索引對映actor重建後
+       閉包抓舊陣列/錯人);key綁actor物件身分不隨座標變 */
+    folkActs136.forEach(function (fa, i) {
+      if (!fa.__bubKey143) fa.__bubKey143 = 'f_actor_' + (fa.grp && fa.grp.uuid ? fa.grp.uuid : i + '_' + fa.sheet);
+      cands.push({ key: fa.__bubKey143, x: fa.grp.position.x,
+        z: fa.grp.position.z, y: 2.85,
+        ready: !!(fa.bodyTexReady && fa.pairVisible143 !== false && !fa.occludedBy),
         line: FOLK_LINE[i % FOLK_LINE.length],
-        getPos: function () { var a2 = folkActs136[i];
+        getPos: (function (a2) { return function () {
           return a2 && a2.sp ? { x: a2.grp.position.x, z: a2.grp.position.z, y: 2.85,
-            ready: !!(a2.bodyTexReady && a2.bodyScreenVisible !== false),
-            occluded: !!a2.occludedBy } : null; } });
+            ready: !!(a2.bodyTexReady && a2.pairVisible143 !== false && !a2.occludedBy),
+            occluded: !!a2.occludedBy } : null; }; })(fa) });
     });
 
     var best = null, bd = 1e9;

@@ -47,11 +47,17 @@
    本檔繪製前源頭刪__z85 npc/owner/folk重複體雙保險(ro19點擊
    opacity0保留),sync移preRender尾,差集改真差集(場景traverse
    可見人形/未登記納__z85/screenBody查實際visible+opacity+貼圖)。
+   v70.143 真深度(孤兒/沒牌/站屋頂同層:判可見depthTest=false穿牆
+   疊屋頂,道具介於本體牌renderOrder之間蓋一不蓋一):本體牌同
+   depthTest=true+腳底z排序(100+z,牌+0.01同層),建築opaque寫深度
+   自然遮擋,近距不穿牆;成對決策只管ready/距離/hideAll,遮擋判定
+   只供泡泡;設施牌掛立面低處diff另列struct;diff加螢幕投影覆蓋+
+   幀alpha,sync例外diff標error不留舊0。
    可回退 enabled=false(名牌與新擺放停用,DOM 名牌不復活)。 */
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=842';
+var V = '?v=843';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
@@ -156,7 +162,7 @@ function ensurePlate(R, w) {
   var pw = plateWidth(w.label);
   var plate = new THREE.Sprite(new THREE.SpriteMaterial({
     map: plateTex(w.label, w.color), transparent: true,
-    depthTest: false, depthWrite: false, opacity: 1 }));
+    depthTest: true, depthWrite: false, opacity: 1 })); /* v70.143 真深度 */
   plate.center.set(0.5, 0);
   plate.scale.set(pw, pw * 0.27, 1);
   plate.userData.__plateW = pw; plate.userData.__plateH = pw * 0.27;
@@ -295,9 +301,11 @@ function pairedDecision141(R, w, e, hideAll, bodySet) {
     ? Math.hypot(w.x - R.player.pos.x, w.z - R.player.pos.z) : 999;
   var near = nearHyst138(e, d);
   var ready = bodyReady136(w);
-  var occludedBy = (!near && w.src !== 'struct')
+  var occludedBy = (w.src !== 'struct')
     ? occlusionAt137(R, w.x, w.z, d, bodySet) : null;
-  var pairVisible = ready && !hideAll && d < SHOW_D && !occludedBy;
+  /* v70.143 真深度:遮擋交深度緩衝(建築寫深度),成對決策不再判遮藏人
+     (判遮藏+穿牆必顯正是站屋頂/孤兒根源);occludedBy只供泡泡 */
+  var pairVisible = ready && !hideAll && d < SHOW_D;
   return { d: d, near: near, ready: ready, occludedBy: occludedBy,
     pairVisible: pairVisible };
 }
@@ -309,8 +317,8 @@ function applyPaired141(R, w, e, dec) {
   if (w.src === 'struct') e.plate.position.set(w.x, ty + e.yOff, w.z);
   else e.plate.position.set(0, e.yOff, 0);
   e.near138 = dec.near;
-  e.bodyRenderOrder = (dec.near ? 320 : 100) + w.z;
-  e.plate.renderOrder = e.bodyRenderOrder + 0.5;
+  e.bodyRenderOrder = 100 + w.z; /* v70.143 腳底z排序,近距不置頂穿牆 */
+  e.plate.renderOrder = e.bodyRenderOrder + 0.01; /* 同層,道具蓋本體必蓋牌 */
   e.bodyX = w.x; e.bodyZ = w.z; e.dist = dec.d;
   e.inScene = e.plate.parent === e.grp && inCurrentGroup(R, e.grp);
   e.bodyTexReady = dec.ready;
@@ -319,17 +327,18 @@ function applyPaired141(R, w, e, dec) {
   e.plate.visible = e.shown;
   if (e.plate.material) {
     e.plate.material.opacity = dec.near ? 1 : fadeOf(dec.d);
-    e.plate.material.depthTest = false; /* 判可見必顯,不被未建模遮擋物吃掉 */
+    e.plate.material.depthTest = true; /* v70.143 真深度,牆後牌被牆擋 */
   }
   if (w.sp) {
     w.sp.visible = dec.pairVisible; /* 本體與牌同一決策 */
     w.sp.renderOrder = e.bodyRenderOrder;
-    if (w.sp.material) w.sp.material.depthTest = false;
+    if (w.sp.material) w.sp.material.depthTest = true; /* v70.143 真深度 */
     if (w.actor && w.actor.sh) w.actor.sh.visible = dec.pairVisible;
   }
-  e.bodyScreenVisible = dec.pairVisible && parentChainVisible(w.sp || e.plate);
+  e.bodyScreenVisible = dec.pairVisible && !dec.occludedBy && parentChainVisible(w.sp || e.plate); /* 泡泡用 */
   if (w.actor) { w.actor.occludedBy = dec.occludedBy;
-    w.actor.bodyScreenVisible = dec.ready && !dec.occludedBy; }
+    w.actor.pairVisible143 = dec.pairVisible; /* v70.143 泡泡ready讀成對決策 */
+    w.actor.bodyScreenVisible = dec.pairVisible && !dec.occludedBy; }
   if (w.sp && w.sp.userData) w.sp.userData.__occludedBy137 = dec.occludedBy;
 }
 /* v70.141 舊牌源頭刪除:ro21/38、城門sign、geffen npctag、z85 plate
@@ -387,7 +396,9 @@ var FUNC_LABEL = { kapra: '卡普拉職員', blacksmith: '忽克連鐵匠' };
 var OWNER_LABEL = { '-8.8': '委託人艾蓮', '5.4': '雜貨商人', '7.6': '每日商人' };
 /* v70.134 設施牌移正錨實際建築:委託板屋頂頂2.9/旅館建築中心(-10,-2.2)屋簷上/
    副本入口拱門屋頂4.62上;舊旅館牌偏建築中心2.4、委託板牌壓板面、入口牌懸拱門內 */
-var STRUCT = [['委託板', -5.4, 12.0, 2.98], ['旅館', -10.0, -2.2, 4.85], ['副本入口', 0, 16.5, 4.78]];
+/* v70.143 設施牌掛立面低處(舊浮屋頂4.85/4.78冒充孤兒):委託板面頂2.3上
+   2.42、旅館南立面(z=0.15)2.6、副本拱門南面2.6;diff另列struct不排除冒充 */
+var STRUCT = [['委託板', -5.4, 12.3, 2.42], ['旅館', -10.0, 0.15, 2.6], ['副本入口', 0, 17.2, 2.6]];
 
 function collectDesired(R) {
   var want = []; /* [{label,color,src,x,z,sp,actor,yOff,npcFile}] */
@@ -456,6 +467,79 @@ function collectDesired(R) {
     });
   }
   return want;
+}
+
+
+/* v70.143 螢幕投影覆蓋檢查:南側道具/建築投影矩形蓋牌不蓋本體=孤兒風險,
+   蓋本體不蓋牌=沒牌風險;真深度+同層後應同時蓋或同時不蓋,差集要查到 */
+function screenRect143(R, x, yBot, z, w, h) {
+  if (!R.toScreen) return null;
+  try {
+    var c = R.toScreen(x, yBot + h / 2, z);
+    var t = R.toScreen(x, yBot + h, z);
+    var b = R.toScreen(x, yBot, z);
+    if (!isFinite(c.x) || !isFinite(t.y) || !isFinite(b.y)) return null;
+    var pxH = Math.abs(b.y - t.y), pxPer = h > 0 ? pxH / h : 0;
+    return { x0: c.x - w * pxPer / 2, x1: c.x + w * pxPer / 2,
+      y0: Math.min(t.y, b.y), y1: Math.max(t.y, b.y) };
+  } catch (err) { return null; }
+}
+function rectOverlap143(a, b) {
+  if (!a || !b) return 0;
+  var ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  var oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  if (ox <= 0 || oy <= 0) return 0;
+  var area = Math.max(1, (a.x1 - a.x0) * (a.y1 - a.y0));
+  return +(ox * oy / area).toFixed(3);
+}
+function coverCheck143(R, w, e, bodySet) {
+  var ty = R.terrainY ? R.terrainY(w.x, w.z) : 0;
+  var bw = Math.abs((w.sp && w.sp.scale.x) || 1.2);
+  var bodyR = screenRect143(R, w.x, ty, w.z, bw, NPC_H);
+  var plateR = screenRect143(R, w.x, ty + e.yOff, w.z,
+    e.plate.userData.__plateW || 2, e.plate.userData.__plateH || 0.55);
+  var occ = collectOccluders137(R, bodySet || new Set());
+  var bodyCov = 0, plateCov = 0, by = null;
+  occ.props.forEach(function (pr) {
+    if (pr.z <= w.z) return; /* 只南側道具會蓋 */
+    var pr2 = screenRect143(R, pr.x, ty, pr.z, pr.w, pr.h);
+    var bc = rectOverlap143(bodyR, pr2), pc = rectOverlap143(plateR, pr2);
+    if (bc > bodyCov) bodyCov = bc;
+    if (pc > plateCov) { plateCov = pc; by = pr.key; }
+  });
+  occ.rects.forEach(function (r) {
+    if (r.z1 <= w.z) return;
+    var rr = screenRect143(R, (r.x0 + r.x1) / 2, ty, r.z1, r.x1 - r.x0, r.h);
+    var bc = rectOverlap143(bodyR, rr), pc = rectOverlap143(plateR, rr);
+    if (bc > bodyCov) bodyCov = bc;
+    if (pc > plateCov) { plateCov = pc; by = 'rect:' + r.key; }
+  });
+  return { bodyCover143: bodyCov, plateCover143: plateCov, coverBy143: by,
+    coverMismatch143: Math.abs(bodyCov - plateCov) > 0.5 &&
+      ((bodyCov > 0.5) !== (plateCov > 0.5)) };
+}
+/* v70.143 幀alpha:抽樣本體當前幀中心alpha,空白幀牌照顯示=孤兒要查到 */
+var frameAlphaCache143 = {};
+function frameAlpha143(w) {
+  if (!w.sp || !w.sp.material || !w.sp.material.map) return null;
+  var im = w.sp.material.map.image;
+  if (!im || !(im.naturalWidth > 1 || im.width > 1)) return null;
+  var off = w.sp.material.map.offset || { x: 0, y: 0 };
+  var rep2 = w.sp.material.map.repeat || { x: 1, y: 1 };
+  var key = (im.src || 'canvas') + '|' + (off.x || 0).toFixed(3) + '|' + (off.y || 0).toFixed(3);
+  if (key in frameAlphaCache143) return frameAlphaCache143[key];
+  var val = null;
+  try {
+    var c = document.createElement('canvas'); c.width = c.height = 8;
+    var g = c.getContext('2d');
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    g.drawImage(im, ((off.x || 0) + (rep2.x || 1) / 2) * iw - 4, (1 - (off.y || 0) - (rep2.y || 1) / 2) * ih - 4, 8, 8, 0, 0, 8, 8);
+    var d = g.getImageData(0, 0, 8, 8).data, mx = 0;
+    for (var i = 3; i < d.length; i += 4) if (d[i] > mx) mx = d[i];
+    val = mx;
+  } catch (err) { val = null; }
+  frameAlphaCache143[key] = val;
+  return val;
 }
 
 function worldOf(o, fx, fz) {
@@ -571,7 +655,10 @@ function sync141() {
           : (dec.d >= SHOW_D ? 'paired-hide-far'
           : (dec.occludedBy ? 'paired-hide-occluded' : 'paired-hide'))),
         screenBodyVisible: screenBody,
-        screenPlateVisible: screenPlate });
+        screenPlateVisible: screenPlate,
+        cover143: w.src === 'struct' ? null : coverCheck143(R, w, e, bodySet),
+        frameAlpha143: frameAlpha143(w),
+        pairVisible143: dec.pairVisible });
     });
     /* v70.142 真差集:場景traverse可見人形本體vs可見牌;未登記納
        __z85 npc/owner/folk及人形標記(scale.y約2.05且有NPC標記),
@@ -604,6 +691,14 @@ function sync141() {
       plateless: inv.filter(function (i) {
         return i.screenBodyVisible && !i.screenPlateVisible; }).length + unregisteredVisible,
       struct: inv.filter(function (i) { return i.structExcluded; }).length,
+      structPlates: inv.filter(function (i) { return i.structExcluded; })
+        .map(function (i) { return { name: i.name, x: i.bodyX, z: i.bodyZ,
+          yOff: i.headOffset, shown: i.screenPlateVisible }; }),
+      coverMismatch: inv.filter(function (i) {
+        return i.cover143 && i.cover143.coverMismatch143 && i.shown; }).length,
+      frameBlank: inv.filter(function (i) {
+        return i.frameAlpha143 === 0 && i.screenPlateVisible; }).length,
+      error: null,
       unregisteredBodies: unregistered,
       unregisteredVisible: unregisteredVisible,
       duplicateRemoved: duplicateRemoved142,
@@ -614,7 +709,9 @@ function sync141() {
       i.oldPlateResidual = lastDiff141.oldPlateResidual;
     });
     lastInventory = inv;
-  } catch (err) { window.__ART132_ERR__ = String(err && err.message || err); }
+  } catch (err) { window.__ART132_ERR__ = String(err && err.message || err);
+    lastDiff141 = { zone: zone, error: window.__ART132_ERR__,
+      orphans: null, plateless: null }; /* v70.143 例外標error不留舊0 */ }
 }
 setInterval(function () {
   var fx = window.__FIX754__;
@@ -706,7 +803,7 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.142',
+  version: '70.143',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },

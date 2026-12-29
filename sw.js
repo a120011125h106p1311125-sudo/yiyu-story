@@ -4,7 +4,7 @@
    CacheStorage；之後每次開啟 js/css/貼圖直接本機讀，不再走 CDN。 */
 'use strict';
 
-var VER = '836'; // v70.136 快取版號同步新檔(smallfb保底/art132/npc),舊快取activate清除
+var VER = '837'; // v70.137 快取版號同步新檔(smallfb保底/art132/npc),舊快取activate清除
 var CACHE = 'ro3-cache-v' + VER;
 var HTML_CACHE = 'ro3-html-v' + VER;
 
@@ -21,7 +21,7 @@ var CORE = [
   'js/art132.js?v=' + VER
 ].concat(['kafra','smith','woman','merchant','man','woman2','elaine','woman3',
   'boy','man2','elder','elder2','girl','guard','guard2','valkyrie'].map(function (n) {
-  return 'assets/char/npc/smallfb/' + n + '.webp?v=' + VER; /* v70.136 保底預熱 */ }));
+  return 'assets/char/npc/smallfb/' + n + '.webp?v=' + VER; /* v70.137 保底預熱 */ }));
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function () { return self.skipWaiting(); }).catch(function () { return self.skipWaiting(); }));

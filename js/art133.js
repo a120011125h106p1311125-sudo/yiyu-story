@@ -93,7 +93,8 @@ function unify(R) {
     }
     o.center.set(0.5, 0.02); /* 腳底錨統一 */
     if (!ground) {
-      o.renderOrder = 100 + o.position.z;
+      /* v70.137 模板NPC renderOrder豁免:art132近距320+z成對不被700ms打回 */
+      if (!isNpc) o.renderOrder = 100 + o.position.z;
       standing.push(o);
       if (o.material && o.material.color) {
         var t = isNpc ? TINT_NPC : TINT_PROP;
@@ -115,7 +116,7 @@ function unify(R) {
         var dir = b.position.x >= 0 ? 1 : -1;
         b.position.x += dir * 1.8;
         b.position.z += (hash(b.position.x, b.position.z) - 0.5) * 1.2;
-        b.renderOrder = 100 + b.position.z;
+        if (!isNpcSprite(b)) b.renderOrder = 100 + b.position.z;
         b.userData.__art133moved = 1;
         moved++;
       }

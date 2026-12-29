@@ -12,7 +12,8 @@
    固定頭頂偏移 y=terrain+2.22(本體高2.05+0.17)、置中。
    不經螢幕投影,座標系/相機/縮放/resize 全部繞開。
    近距<=8 必顯示、<34 顯示、18~34 漸淡至0.55、>=34 隱藏;
-   depthTest=false+renderOrder 400+z 不被建築藏;
+   v70.137 牌掛本體群組、renderOrder=本體+0.5廢獨立置頂400+z,
+   遠距本體被南側道具/建築遮時牌泡同步隱藏,近距成對必顯;
    切圖/離區 desired 集合外名牌立即移除不殘留。
    涵蓋中央:功能3(kapra/鐵匠/巴基力)+老闆3+居民12+衛兵2+
    模板13+設施3(委託板/旅館/副本入口);南門:模板4+城門守衛2。
@@ -30,7 +31,7 @@
 (function () {
 'use strict';
 if (window.__ART132__) return;
-var V = '?v=836';
+var V = '?v=837';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = 2.22; /* 2.22 固定頭頂偏移 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
@@ -91,10 +92,13 @@ function plateWidth(label) { /* v70.135 牌面放大到字可讀:居民2字寬2.
 /* registry: key -> {grp, plate, label, src, zone, getPos, bodyX, bodyZ, dist, shown} */
 var registry = {};
 var lastInventory = [];
-function ensurePlate(R, key, label, color, src) {
+function ensurePlate(R, key, label, color, src, parent) {
   var e = registry[key];
-  /* v70.133 空殼不算存在:牌本體須掛在 grp 且 grp 在當前 zone,否則重建自癒 */
-  if (e && e.plate.parent === e.grp && e.grp.parent === R.ZONE.group) return e;
+  /* v70.137 名牌掛本體群組:central actor.grp / 模板城門本體parent /
+     設施zone群組;空殼或parent換了重建自癒 */
+  parent = parent || R.ZONE.group;
+  if (e && e.plate.parent === e.grp && e.grp.parent === parent &&
+      inCurrentGroup(R, e.grp)) return e;
   if (e) removePlate(key);
   var grp = new THREE.Group();
   grp.userData.__art132 = 'nameplate-group';
@@ -110,9 +114,9 @@ function ensurePlate(R, key, label, color, src) {
   plate.frustumCulled = false;
   plate.userData.__art132plate = 1; plate.userData.__art132 = 'nameplate';
   grp.add(plate);
-  R.ZONE.group.add(grp);
+  parent.add(grp);
   e = registry[key] = { grp: grp, plate: plate, label: label, src: src,
-    zone: R.ZONE.id, bodyX: 0, bodyZ: 0, dist: 0, shown: false };
+    zone: R.ZONE.id, bodyX: 0, bodyZ: 0, dist: 0, shown: false, parent: parent };
   return e;
 }
 function removePlate(key) {
@@ -134,17 +138,68 @@ function bodyReady136(w) {
   var im = m && m.image;
   return !!(im && im.naturalWidth > 1 && (im.complete === undefined || im.complete));
 }
-function syncPlate(R, e, x, z, hideAll, yOff, bodyReady) {
+/* v70.137 遮擋可見性:道具depthWrite=false,牌depthTest擋不住南側道具;
+   遠距(>8)本體被南側站立道具sprite或tallRects建築遮=牌泡同步隱藏。
+   近距<=8成對必顯不判遮擋。occluders每250ms重掃。 */
+var occCache137 = { t: 0, zone: null, props: [], rects: [] };
+function collectOccluders137(R, bodySet) {
+  var now = Date.now();
+  if (occCache137.zone === R.ZONE.id && now - occCache137.t < 250)
+    return occCache137;
+  var props = [], rects = [];
+  R.ZONE.group.traverse(function (o) {
+    if (!o.isSprite || !o.visible || bodySet.has(o)) return;
+    if (o.userData && (o.userData.__art132plate || o.userData.__actorBody137)) return;
+    var h = Math.abs(o.scale.y || 0), w = Math.abs(o.scale.x || 0);
+    if (h < 1.4 || o.renderOrder <= 6) return; /* 站立道具才遮本體,貼地件不算 */
+    var tag = o.userData && (o.userData.__art126 || o.userData.__art128 ||
+      o.userData.__art129 || o.userData.__art130 || o.userData.__art131 ||
+      o.userData.__art132 || o.userData.__art133 || o.userData.__art134 ||
+      o.userData.__z85);
+    if (!tag || tag === 'shadow' || tag === 'nameplate') return;
+    var wp = worldOf(o, o.position.x, o.position.z);
+    props.push({ x: wp.x, z: wp.z, w: w, h: h,
+      key: 'prop:' + tag + '@' + wp.x.toFixed(1) + ',' + wp.z.toFixed(1) });
+  });
+  try {
+    var C = window.__CENTRAL__, col = C && C.part && C.part('collision');
+    if (R.ZONE.id === 'prontera' && col && col.tallRects && C.layout)
+      rects = col.tallRects(C.layout) || [];
+  } catch (err) {}
+  occCache137 = { t: now, zone: R.ZONE.id, props: props, rects: rects };
+  return occCache137;
+}
+function occlusionAt137(R, x, z, dist, bodySet) {
+  if (dist <= NEAR) return null; /* 近距成對必顯 */
+  var occ = collectOccluders137(R, bodySet || new Set());
+  for (var i = 0; i < occ.props.length; i++) {
+    var pr = occ.props[i];
+    if (pr.z > z + 0.15 && pr.z - z < pr.h * 1.15 &&
+        Math.abs(pr.x - x) < pr.w * 0.42 + 0.35) return pr.key;
+  }
+  for (var j = 0; j < occ.rects.length; j++) {
+    var r = occ.rects[j];
+    if (x > r.x0 - 0.5 && x < r.x1 + 0.5 && z < r.z1 && z > r.z0 - 5.5)
+      return 'rect:' + r.key;
+  }
+  return null;
+}
+function syncPlate(R, e, x, z, hideAll, yOff, bodyReady, occludedBy) {
   var ty = R.terrainY ? R.terrainY(x, z) : 0;
   e.yOff = (yOff === undefined ? TAG_Y : yOff);
   e.grp.position.set(x, ty + e.yOff, z); /* 與本體同 x/z,水平距離恆0 */
-  e.plate.renderOrder = 400 + z;
   var d = (R.player && R.player.pos)
     ? Math.hypot(x - R.player.pos.x, z - R.player.pos.z) : 0;
+  /* v70.137 牌renderOrder=本體+0.5(近320.5+z/遠100.5+z),廢400+z置頂 */
+  e.bodyRenderOrder = (d <= NEAR ? 320 : 100) + z;
+  e.plate.renderOrder = e.bodyRenderOrder + 0.5;
   e.bodyX = x; e.bodyZ = z; e.dist = d;
   e.inScene = e.plate.parent === e.grp && inCurrentGroup(R, e.grp);
   e.bodyTexReady = bodyReady !== false;
-  e.shown = e.inScene && !hideAll && d < SHOW_D && e.bodyTexReady; /* v70.136 本體未就緒牌同步不顯示,不孤兒 */
+  e.occludedBy = occludedBy || null;
+  e.bodyScreenVisible = e.bodyTexReady && !e.occludedBy;
+  e.shown = e.inScene && !hideAll && d < SHOW_D && e.bodyScreenVisible;
+  /* 未就緒或遠距被遮:牌同步不顯示,不孤兒不穿牆 */
   e.plate.visible = e.shown;
   if (e.plate.material) {
     e.plate.material.opacity = d <= NEAR ? 1 : fadeOf(d);
@@ -272,9 +327,13 @@ function plateTick() {
       if (!want[key]) removePlate(key);
     });
     var inv = [];
+    var bodySet137 = new Set();
+    Object.keys(want).forEach(function (k2) { if (want[k2].sp) bodySet137.add(want[k2].sp); });
     Object.keys(want).forEach(function (key) {
       var w = want[key];
-      var e = ensurePlate(R, key, w.label, w.color, w.src);
+      var parent137 = (w.actor && w.actor.grp) ||
+        (w.sp && w.sp.parent) || R.ZONE.group;
+      var e = ensurePlate(R, key, w.label, w.color, w.src, parent137);
       e.zone = zone;
       var br136 = bodyReady136(w);
       /* v70.136 模板/城門本體近距與牌同depthTest=false+320+z成對必顯,
@@ -286,7 +345,14 @@ function plateTick() {
         w.sp.renderOrder = (pd136 <= NEAR ? 320 : 100) + w.z;
         w.sp.visible = br136;
       }
-      syncPlate(R, e, w.x, w.z, hideAll, w.yOff, br136);
+      var pd137 = (R.player && R.player.pos)
+        ? Math.hypot(w.x - R.player.pos.x, w.z - R.player.pos.z) : 999;
+      var occ137 = w.src === 'struct' ? null
+        : occlusionAt137(R, w.x, w.z, pd137, bodySet137);
+      if (w.actor) { w.actor.occludedBy = occ137;
+        w.actor.bodyScreenVisible = br136 && !occ137; }
+      if (w.sp && w.sp.userData) w.sp.userData.__occludedBy137 = occ137;
+      syncPlate(R, e, w.x, w.z, hideAll, w.yOff, br136, occ137);
       /* v70.134 inventory 說實話:bodyWorld 取本體 sprite 世界座標,
          plateWorld 取名牌群組世界座標,水平距以兩者對照,不只報錨點自洽 */
       var bw = worldOf(w.sp, w.x, w.z), pw = worldOf(e.grp, e.grp.position.x, e.grp.position.z);
@@ -302,9 +368,22 @@ function plateTick() {
           ((window.innerHeight || 800))).toFixed(1),
         fontScreenPx: +(((e.plate.userData.__plateH || 0) / 16.5) *
           ((window.innerHeight || 800)) * 76 / 160).toFixed(1),
-        bodyOpacity: (w.sp && w.sp.material) ? +w.sp.material.opacity.toFixed(2) : null,
+        bodyOpacity: (w.sp && w.sp.material && w.sp.material.opacity !== undefined) ? +w.sp.material.opacity.toFixed(2) : null,
         imgLoaded: w.actor ? !!(w.actor.img && w.actor.img.naturalWidth > 1) : null,
         bodyTexReady: br136,
+        /* v70.137 inventory說實話:畫面配對欄位,不只邏輯配對 */
+        bodyVisible: w.sp ? !!w.sp.visible : null,
+        bodyDepthTest: (w.sp && w.sp.material) ? !!w.sp.material.depthTest : null,
+        bodyRenderOrder: w.sp ? +w.sp.renderOrder.toFixed(2) : +e.bodyRenderOrder.toFixed(2),
+        plateDepthTest: e.plate.material ? !!e.plate.material.depthTest : null,
+        plateRenderOrder: +e.plate.renderOrder.toFixed(2),
+        plateParentIsBodyGroup: !!(w.actor ? e.grp.parent === w.actor.grp
+          : (w.sp ? e.grp.parent === w.sp.parent : e.grp.parent === R.ZONE.group)),
+        occludedBy: e.occludedBy, bodyScreenVisible: e.bodyScreenVisible,
+        playerDist: +e.dist.toFixed(2),
+        bubbleAnchorDelta: w.actor ? +Math.hypot(
+          w.actor.sp.position.x - w.x, w.actor.sp.position.z - w.z).toFixed(3) : 0,
+        errors: window.__ART132_ERR__ || null,
         usingFallback: w.actor ? !!w.actor.usingFallback : null });
     });
     lastInventory = inv;
@@ -396,13 +475,17 @@ function tick() {
 }
 setInterval(tick, 500);
 window.__ART132__ = {
-  version: '70.136',
+  version: '70.137',
   get enabled() { return enabled; },
   set enabled(v) { enabled = !!v; },
   inventory: function () { return lastInventory; },
+  occlusionAt: function (x, z, dist) {
+    var R = window.__RO3__; if (!R || !R.ZONE || !R.ZONE.group) return null;
+    return occlusionAt137(R, x, z, dist === undefined ? 999 : dist, new Set());
+  },
   TAG_Y: TAG_Y, NEAR: NEAR, SHOW_D: SHOW_D,
   scope: ['nameplates in-scene 3D plates on NPC body group, DOM projection abolished',
-    'horizontalDist 0, headOffset 2.22, near<=8 must-show, fade 18-34',
+    'horizontalDist 0, headOffset 2.22, near<=8 paired must-show, far occluded plate+bubble hidden, plate renderOrder=body+0.5',
     'central func3+owner3+folk12+guard2+template13+struct3, south template4+gateGuard2',
     'art fourth variants house4/tree3/stall4/lamp4 rotate (art131 ROTATE)',
     'bench/planter/cart/signpost2 new placement central+south with colliders/shadows']

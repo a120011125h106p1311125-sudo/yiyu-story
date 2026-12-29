@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=836', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=837', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
@@ -66,16 +66,25 @@ function fbEntry(name){
 }
 FB_PRELOAD136.forEach(fbEntry); /* 進中央前優先預載保底本體 */
 function makeActor(g, sheet, x, z, kind){
+  /* v70.137 actor群組:本體+影+名牌(art132掛入)同一群組同一權威;
+     居民/守衛update補建也打__central/__routeA,不被purge/覆寫者碰 */
+  var grp = new THREE.Group();
+  grp.userData.__central = 1; grp.userData.__routeA = 1;
+  grp.userData.__actor137 = kind; grp.frustumCulled = false;
+  g.add(grp);
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({
     transparent:true, depthWrite:false, depthTest:true, opacity:0 }));
   sp.center.set(0.5,0); sp.scale.set(CELL,CELL,1);
   sp.position.set(x,0,z); sp.renderOrder = 100 + z; sp.frustumCulled = false;
-  g.add(sp);
+  sp.userData.__central = 1; sp.userData.__routeA = 1; sp.userData.__actorBody137 = kind;
+  grp.add(sp);
   var sh = new THREE.Mesh(new THREE.CircleGeometry(0.55,20),
     new THREE.MeshBasicMaterial({color:0x2e3a2a,transparent:true,opacity:0.32,depthWrite:false}));
   sh.rotation.x = -Math.PI/2; sh.scale.set(1,0.62,1);
-  sh.position.set(x,0.06,z); sh.renderOrder = 4; g.add(sh);
-  var a = { sp:sp, sh:sh, sheet:sheet, kind:kind, x:x, z:z,
+  sh.position.set(x,0.06,z); sh.renderOrder = 4;
+  sh.userData.__central = 1; sh.userData.__routeA = 1; grp.add(sh);
+  var a = { sp:sp, sh:sh, grp:grp, sheet:sheet, kind:kind, x:x, z:z,
+            bodyScreenVisible:true, occludedBy:null,
             dir:0, walkDist:0, walking:false, tex:null, fbTex:null,
             bodyTexReady:false, usingFallback:true, sheetEntry:null, fbEntry:null };
   if (sheet) {
@@ -208,8 +217,9 @@ function update(ctx){
       a.sp.material.opacity = 0; /* 未就緒不掛未載圖,不報喜 */
     }
     a.sp.visible = a.bodyTexReady; a.sh.visible = a.bodyTexReady;
-    /* v70.136 近距<=8本體與名牌同depthTest=false+renderOrder320+z
-       成對必顯(牌400+z在上);遠距同true+100+z成對被遮 */
+    /* v70.137 近距<=8本體與名牌同depthTest=false+renderOrder320+z
+       成對必顯(牌=本體+0.5,art132同公式);遠距同true+100+z,
+       被南側道具遮時art132同步藏牌泡(occludedBy/bodyScreenVisible) */
     var d136 = pp ? Math.hypot(a.x - pp.x, a.z - pp.z) : 999;
     a.dist136 = d136;
     if (a.sp.material) a.sp.material.depthTest = d136 > NEAR136;

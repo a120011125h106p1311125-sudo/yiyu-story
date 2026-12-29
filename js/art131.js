@@ -29,7 +29,7 @@
 (function () {
 'use strict';
 if (window.__ART131__) return;
-var V = '?v=831';
+var V = '?v=832';
 var enabled = true;
 var NPC_H = 2.05, TAG_Y = NPC_H + 0.17; /* 2.22 */
 var NEAR = 8, SHOW_D = 34, FADE_D = 18;
@@ -158,7 +158,7 @@ function tagTick() {
   });
   lastInventory = inv;
 }
-requestAnimationFrame(tagTick);
+/* v70.132 DOM 投影名牌全廢棄:tagTick 停跑,名牌改 art132 場景內3D牌掛本體 */
 
 /* 3D 名牌板:preRender 最終守正(底錨貼頭頂、近距必顯),render 前最後寫入 */
 function plateGuard(R) {
@@ -190,26 +190,25 @@ function installRenderHook() {
   R.renderer.__hook131 = true;
   return true;
 }
-setInterval(installRenderHook, 500);
-installRenderHook();
+/* v70.132 plateGuard 停守:既有場景名牌由 art132 統一退場+新牌取代 */
 
 /* ============ 美術第三變體+重擺 ============ */
 var ASPECT131 = { house3: 491 / 621, tree2: 529 / 614, stall3: 465 / 631,
   lamp3: 218 / 491, crates: 403 / 365, hedge: 402 / 381 };
 /* 三變體輪替表:類別 -> [[路徑,寬高比] x3],精確高(尺寸表) */
 var ROTATE = {
-  house: { h: 7.2, files: ['house.webp', 'house2.webp', 'house3.webp'],
-    paths: ['assets/sample126/house.webp', 'assets/sample129/house2.webp', 'assets/sample131/house3.webp'],
-    aspects: [568 / 669, 584 / 698, ASPECT131.house3] },
-  tree: { h: 5.2, files: ['tree.webp', 'pine.webp', 'tree2.webp', 'wtree.webp'],
-    paths: ['assets/sample126/tree.webp', 'assets/sample129/pine.webp', 'assets/sample131/tree2.webp'],
-    aspects: [550 / 590, 444 / 664, ASPECT131.tree2] },
-  stall: { h: 3.6, files: ['stall.webp', 'stall2.webp', 'stall3.webp'],
-    paths: ['assets/sample126/stall.webp', 'assets/sample129/stall2.webp', 'assets/sample131/stall3.webp'],
-    aspects: [527 / 605, 510 / 587, ASPECT131.stall3] },
-  lamp: { h: 3.4, files: ['lamp.webp', 'lamp2.webp', 'lamp3.webp'],
-    paths: ['assets/sample126/lamp.webp', 'assets/sample129/lamp2.webp', 'assets/sample131/lamp3.webp'],
-    aspects: [223 / 573, 184 / 447, ASPECT131.lamp3] }
+  house: { h: 7.2, files: ['house.webp', 'house2.webp', 'house3.webp', 'house4.webp'],
+    paths: ['assets/sample126/house.webp', 'assets/sample129/house2.webp', 'assets/sample131/house3.webp', 'assets/sample132/house4.webp'],
+    aspects: [568 / 669, 584 / 698, ASPECT131.house3, 492 / 622] },
+  tree: { h: 5.2, files: ['tree.webp', 'pine.webp', 'tree2.webp', 'wtree.webp', 'tree3.webp'],
+    paths: ['assets/sample126/tree.webp', 'assets/sample129/pine.webp', 'assets/sample131/tree2.webp', 'assets/sample132/tree3.webp'],
+    aspects: [550 / 590, 444 / 664, ASPECT131.tree2, 470 / 599] },
+  stall: { h: 3.6, files: ['stall.webp', 'stall2.webp', 'stall3.webp', 'stall4.webp'],
+    paths: ['assets/sample126/stall.webp', 'assets/sample129/stall2.webp', 'assets/sample131/stall3.webp', 'assets/sample132/stall4.webp'],
+    aspects: [527 / 605, 510 / 587, ASPECT131.stall3, 465 / 631] },
+  lamp: { h: 3.4, files: ['lamp.webp', 'lamp2.webp', 'lamp3.webp', 'lamp4.webp'],
+    paths: ['assets/sample126/lamp.webp', 'assets/sample129/lamp2.webp', 'assets/sample131/lamp3.webp', 'assets/sample132/lamp4.webp'],
+    aspects: [223 / 573, 184 / 447, ASPECT131.lamp3, 206 / 564] }
 };
 var TINT_PROP = [1.0, 0.98, 0.93];
 function srcFile(sp) {
@@ -304,7 +303,7 @@ function rotateGroup(R, grp, zoneId) {
   props.forEach(function (p) {
     var cat = ROTATE[p.cat];
     var i = counts[p.cat] = (counts[p.cat] || 0) + 1;
-    var vi = (i - 1) % 3;
+    var vi = (i - 1) % 4; /* v70.132 四變體輪替 */
     var sp = p.sp;
     sp.material.map = tex(cat.paths[vi]);
     sp.material.needsUpdate = true;

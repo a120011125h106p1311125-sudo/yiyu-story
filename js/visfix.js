@@ -330,7 +330,7 @@
         if (sp.material.alphaTest) sp.material.alphaTest = 0;
         mobTint787(sp, key); // v70.87 校準 tint（原 v70.11 全還原白）
         if (sp.center && (sp.center.x !== 0.5 || sp.center.y !== cy755)) sp.center.set(0.5, cy755);
-        var cap759 = { dewbug: 1.35, worm: 1.45, poring: 1.60, mush: 1.70, mossling: 1.55, crab: 1.60 }[key] || 1.95; // v70.60 與 fix754 同公式
+        var cap759 = { dewbug: 1.35, worm: 1.45, poring: 1.35, mush: 1.70, mossling: 1.55, crab: 1.60 }[key] || 1.95; // v70.60 與 fix754 同公式
         var want = bossCell778(m, key) || ((m.mvpId || m.bossId || m.rank === 'mvp' || m.rank === 'boss') ? Math.min(Math.max((m.size || 2) * 0.82, 2.2), 3.2) : Math.min(Math.max((m.size || 2) * 0.82, 1.30), cap759)); // v70.79 MVP/世界王專屬格高,與 fix754 同表
         if (Math.abs(Math.abs(sp.scale.y) - want) > want * 0.12) {
           var sgn = sp.scale.x < 0 ? -1 : 1;
@@ -519,12 +519,12 @@
       if (!pet.userData.__scaleFix && pet.scale && pet.scale.set) {
         var origSet = pet.scale.set.bind(pet.scale);
         pet.scale.set = function (x, y, z) {
-          return origSet(1.9, 1.9, 1); // v70.54 寵物格高1.9（內容~1.22）小於玩家，不再3.0粉泡壓臉
+          return origSet(1.5, 1.5, 1); // v70.124 寵物波利格高1.5,與野生縮小同步（內容~1.22）小於玩家，不再3.0粉泡壓臉
         };
         pet.userData.__scaleFix = true;
       }
-      if (Math.abs(pet.scale.y - 1.9) > 0.02 || Math.abs(Math.abs(pet.scale.x) - 1.9) > 0.02) {
-        pet.scale.set(1.9, 1.9, 1);
+      if (Math.abs(pet.scale.y - 1.5) > 0.02 || Math.abs(Math.abs(pet.scale.x) - 1.5) > 0.02) {
+        pet.scale.set(1.5, 1.5, 1);
       }
       lockMap(pet.material);
       // v70.53 記住原始 canvas 本體，poring 圖未到/失敗時不掛空圖
@@ -767,7 +767,7 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.123') el.textContent = 'v70.123';
+    if (el.textContent !== 'v70.124') el.textContent = 'v70.124';
     var menu = document.querySelector('#sysMenu.on');
     el.style.display = (window.__LOBBY_ON__ || menu ||
       document.body.classList.contains('sys-open758')) ? 'none' : 'block';
@@ -776,7 +776,7 @@
       var bw = document.getElementById('bootWatch'); if (bw) bw.remove();
     }
     var v = document.getElementById('ver');
-    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.123') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.123'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
+    if (v) { v.style.display = 'none'; if (v.textContent.indexOf('v70.124') < 0) v.textContent = v.textContent.replace(/v70\.\d+/, 'v70.124'); } // v70.60 版號只留左上徽章，左下 #ver 重複小字永久隱藏
   }
   try { ensureVersionBadge(); } catch (e) {}
   setInterval(function () { try { ensureVersionBadge(); } catch (e) {} }, 2000);

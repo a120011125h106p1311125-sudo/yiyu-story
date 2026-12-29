@@ -158,7 +158,7 @@
     var rad = function (m) { return Math.max(1.06, Math.min(1.30, (m.size || 2) * 0.50)); }; // v70.60 半徑加大:舊0.95~1.18中心距~2.1但sprite高1.95經俯角投影縱向仍疊,改橢圓度量(見下)
     var petSp = window.__PET__ && window.__PET__.on &&
       window.__PET__.sprite && window.__PET__.sprite();
-    var anchors = [[p.pos.x, p.pos.z, 0.86]];
+    var anchors = [[p.pos.x, p.pos.z, 0.72]]; // v70.124 玩家錨半徑縮小,配合各向同性分離
     if (petSp && petSp.visible) anchors.push([petSp.position.x, petSp.position.z, 0.80]);
     if (R.ZONE.id === 'prt_fild08') {
       anchors.push([-4.2, -18.4, 0.80]); anchors.push([4.2, -18.4, 0.80]); // v70.60 守衛站位
@@ -176,13 +176,15 @@
     });
     for (var pass = 0; pass < 4; pass++) {
       mons.forEach(function (m, i) {
-        anchors.forEach(function (c) {
+        anchors.forEach(function (c, ci) {
+          // v70.124 玩家錨(ci=0)改各向同性:舊橢圓度量使南北向最小距3.39>近戰出手2.47,追怪打不到;怪-怪/守衛保留橢圓防疊
+          var zsA = ci === 0 ? 1 : ZS;
           var dx = m.pos.x - c[0], dz = m.pos.z - c[1];
-          var d = Math.hypot(dx, dz * ZS), minD = rad(m) + c[2];
+          var d = Math.hypot(dx, dz * zsA), minD = rad(m) + c[2];
           if (d >= minD) return;
-          if (d < 0.001) { var a = i * 2.39996; dx = Math.cos(a); dz = Math.sin(a) / ZS; d = 1; }
+          if (d < 0.001) { var a = i * 2.39996; dx = Math.cos(a); dz = Math.sin(a) / zsA; d = 1; }
           var step = Math.min(minD - d, 0.30);
-          m.pos.x += (dx / d) * step; m.pos.z += (dz * ZS / d) * step / ZS; moved++;
+          m.pos.x += (dx / d) * step; m.pos.z += (dz * zsA / d) * step / zsA; moved++;
         });
         for (var j = i + 1; j < mons.length; j++) {
           var n = mons[j];
@@ -203,7 +205,7 @@
       if (aggroNear.length > 1) aggroNear.forEach(function (m, i) {
         var ang = (i / aggroNear.length) * Math.PI * 2 + 0.6;
         var tx = p.pos.x + Math.cos(ang) * 2.25;
-        var tz = p.pos.z + Math.sin(ang) * 2.25 / ZS * 0.82;
+        var tz = p.pos.z + Math.sin(ang) * 2.15; // v70.124 環繞槽位南北距3.08->2.15,在出手距離內
         var dx = tx - m.pos.x, dz = tz - m.pos.z;
         var d = Math.hypot(dx, dz);
         if (d > 0.15) {
@@ -445,11 +447,11 @@
       var hideBadge = window.__LOBBY_ON__ || !!menu759;
       var want = hideBadge ? 'none' : 'block';
       if (badge.style.display !== want) badge.style.display = want;
-      if (badge.textContent !== 'v70.123') badge.textContent = 'v70.123';
+      if (badge.textContent !== 'v70.124') badge.textContent = 'v70.124';
     }
     // v70.60 標題面板 v18(app.min 大廳模板寫死)統一 v70.60
     var loginEm = document.querySelector('.lb-login-bar em');
-    if (loginEm && loginEm.textContent !== 'v70.123') loginEm.textContent = 'v70.123';
+    if (loginEm && loginEm.textContent !== 'v70.124') loginEm.textContent = 'v70.124';
     if (p && !p.dead && !window.__LOBBY_ON__) {
       var lv = (window.__SAVE__ && window.__SAVE__.PROG && window.__SAVE__.PROG.lv) || p.lv || 1;
       if (lastHp758 !== null && p.hp < lastHp758 && lv < 10) {
@@ -545,7 +547,7 @@
     mvp_moonlight: { cx: 0.500, top: 0.950 }, mvp_ifrit: { cx: 0.500, top: 0.950 },
     mvp_lord: { cx: 0.500, top: 0.950 }
   };
-  var MOB_CAP759 = { dewbug: 1.35, worm: 1.45, poring: 1.60, mush: 1.70, mossling: 1.55, crab: 1.60 }; // v70.60 橫寬怪再封頂，不寬於玩家
+  var MOB_CAP759 = { dewbug: 1.35, worm: 1.45, poring: 1.35, mush: 1.70, mossling: 1.55, crab: 1.60 }; // v70.60 橫寬怪再封頂，不寬於玩家
 
   // v70.79 MVP/世界王放大：舊公式只認 mvpId/bossId/m.rank（m.rank 從未寫入，
   // rank 在 def），星墜巨龍/混沌裂隙之主與世界王（__wb）全被當一般怪封頂
@@ -987,7 +989,7 @@
     var waited = Date.now() - ep.since;
     // 給足等待：真圖優先等滿 12s；保底本體確實可見時 12s 後放行，
     // 硬上限 25s 不卡死(進度條/文字全程顯示在等什麼)。
-    if ((waited > 12000 && d.fallbackOk) || waited > 25000) {
+    if ((waited > 4000 && d.fallbackOk) || waited > 8000) { // v70.124 切圖遮罩保底12s/硬上限25s->4s/8s,ready清單已修
       ep.released = true;
       if (el.style.display !== 'none') el.style.display = 'none';
       return;

@@ -79,8 +79,19 @@
   });
   // v70.60 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
   // 進場後才載）；與 index preload 同 URL 吃同一快取
-  load('assets/map/south_full.webp?v=761', true); // 小地圖同 URL 共用快取
-  load('assets/char/npc/guard2.webp?v=761', true);
+  load('assets/map/south_full_sharp.webp?v=812', true); // v70.124 與3D同URL吃快取(舊south_full預載錯圖)
+  load('assets/char/npc/guard2.webp?v=812', true);
+  load('assets/char/npc/guard2-b.webp?v=812', false);
+  load('assets/map/routea/grass_asym_seamless_sharp.webp?v=812', true);
+  load('assets/map/routea/brick_asym_seamless_sharp.webp?v=812', true);
+  load('assets/prop/town/city-gate.webp?v=812', false);
+  load('assets/prop/town/city-wall.webp?v=812', false);
+  // v70.124 相鄰圖預熱:南門閒置時低優先預載中央建築貼圖,切中央只剩解碼
+  setTimeout(function(){
+    ['wall_plaster_hq','roof_hq','wood_hq','stone_hq'].forEach(function(n){
+      load('assets/map/routea/'+n+'.webp?v=812', false);
+    });
+  }, 6000);
   // 1) 目前職業+三槽職業立刻高優先預載（進遊戲前通常已載完）
   load('assets/char/' + cur + '_sheet.webp' + suffix(cur), true);
   slotJobs().forEach(function (j) { load('assets/char/' + j + '_sheet.webp' + suffix(j), true); });

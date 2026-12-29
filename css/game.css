@@ -1397,3 +1397,26 @@
 /* v70.123 跳字再縮小+白條貼字寬 */
 .dmg{font-size:12px!important}.dmg.crit{font-size:14px!important}.dmg.hurt{font-size:11px!important}.dmg.miss{font-size:11px!important}.dmg.sum{font-size:16px!important}.dmg.sum2{font-size:20px!important}.dmg.gold{font-size:13px!important}
 #guildBtn,#petChip{width:fit-content!important;max-width:46vw!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+
+/* v70.124 手機直橫都能玩:orientation 專屬版面。body 前綴提高 specificity,
+   蓋過 worldplus bundle 執行期注入的 muxCSS;翻轉只 resize 不重載 */
+@media (pointer:coarse){
+  body #app canvas{touch-action:none}
+  body .ro-st,body #roSkill,body #saveOut{max-width:96vw!important;max-height:88dvh;overflow:auto}
+}
+@media (pointer:coarse) and (orientation:portrait){
+  body #mvpRadar{width:132px!important;max-width:132px!important;top:calc(46px + env(safe-area-inset-top))!important}
+  body #hotbar{top:calc(150px + env(safe-area-inset-top))!important;transform:translateX(-50%) scale(.58)!important}
+  body #chatDock{display:none!important}
+  body #questTrack{display:none!important}
+  body #joyBase{width:104px!important;height:104px!important;left:calc(14px + env(safe-area-inset-left))!important;bottom:calc(20px + env(safe-area-inset-bottom))!important}
+  body #mobActions{right:calc(12px + env(safe-area-inset-right))!important;bottom:calc(84px + env(safe-area-inset-bottom))!important}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  body #hotbar{top:auto!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;transform:translateX(-50%) scale(.5)!important;transform-origin:bottom center!important}
+  body #chatDock,body #questTrack{display:none!important}
+  body #mvpRadar{width:132px!important;max-width:132px!important;top:calc(40px + env(safe-area-inset-top))!important}
+  body #joyBase{width:96px!important;height:96px!important;left:calc(12px + env(safe-area-inset-left))!important;bottom:calc(14px + env(safe-area-inset-bottom))!important}
+  body #mobActions{right:calc(10px + env(safe-area-inset-right))!important;bottom:calc(64px + env(safe-area-inset-bottom))!important}
+  body #guideBar{bottom:calc(120px + env(safe-area-inset-bottom))!important}
+}

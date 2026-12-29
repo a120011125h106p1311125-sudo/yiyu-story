@@ -109,6 +109,29 @@ function ensurePlane(R){
    var back=new THREE.Mesh(new THREE.PlaneGeometry(80,30),new THREE.MeshBasicMaterial({map:bt,side:THREE.DoubleSide,fog:false,depthTest:false,depthWrite:false}));
    back.position.set(0,12,-36);back.renderOrder=-1;back.frustumCulled=false;back.name='southGateBack';back.userData.__newZone761='southGateBack';
    R.ZONE.group.add(back);
+   // v70.124 北邊真城門:重用包內AI生圖 city-gate/city-wall(原零引用),sprite開深度測試
+   // 正確遮擋;門洞寬約3.3對齊碰撞門洞|x|<3.0,守衛+-4.2站門柱外,背景板退為遠景
+   function gateSprite(file,w,h,x,z,name){
+    var t=new THREE.TextureLoader().load(file+V);
+    if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
+    t.anisotropy=16;
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:true,depthWrite:false}));
+    sp.scale.set(w,h,1);sp.center.set(0.5,0.02);sp.position.set(x,0,z);
+    sp.renderOrder=100+z;sp.frustumCulled=false;sp.name=name;sp.userData.__newZone761=name;
+    R.ZONE.group.add(sp);return sp;
+   }
+   gateSprite('assets/prop/town/city-wall.webp',17,12.2,-14.8,-23.5,'southWallL');
+   gateSprite('assets/prop/town/city-wall.webp',17,12.2,14.8,-23.5,'southWallR');
+   gateSprite('assets/prop/town/city-gate.webp',13,13.15,-0.3,-22.5,'southGate'); // 門洞中心對齊x=0通道
+   // v70.124 道路邊石:磚路兩側窄石邊條,道路與草地接順不硬斷
+   [-3.75,3.75].forEach(function(ex,ei){
+    var et=new THREE.TextureLoader().load('assets/map/routea/brick_asym_seamless_sharp.webp'+V);
+    et.wrapS=et.wrapT=THREE.RepeatWrapping;et.repeat.set(0.35,14);et.anisotropy=16;
+    if(THREE.SRGBColorSpace)et.colorSpace=THREE.SRGBColorSpace;
+    var edge=new THREE.Mesh(new THREE.PlaneGeometry(0.55,58),new THREE.MeshBasicMaterial({map:et,color:0x8f8574}));
+    edge.rotation.x=-Math.PI/2;edge.position.set(ex,0.03,-9);edge.renderOrder=5;
+    edge.name='southPathEdge'+ei;edge.userData.__newZone761=edge.name;R.ZONE.group.add(edge);
+   });
   }
   plane.visible=true;return;
  }

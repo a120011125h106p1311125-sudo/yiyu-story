@@ -1747,7 +1747,7 @@ window.__boot = function () {
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
     const aspect = w / h;
-    const viewH = aspect < 1 ? V * 1.35 : V;
+    const viewH = Math.min(30, Math.max(V, 15.5 / aspect)); // v70.124 直橫連續視野:保證最小橫向視野15.5單位,翻轉不跳級,橫式不變
     const halfW = (viewH * aspect) / 2;
     camera.left = -halfW;
     camera.right = halfW;
@@ -1892,7 +1892,7 @@ window.__boot = function () {
         // 停下來打怪時也要把四方向切到目標，不然會沿用上一個走路方向
         if (Math.abs(dx) >= Math.abs(dz)) p.dir = dx > 0 ? 'right' : 'left';
         else p.dir = dz > 0 ? 'down' : 'up';
-        if (d > p.range + m.size * 0.35) {
+        if (d > p.range + m.size * (p.range < 3 ? 0.18 : 0.35)) { // v70.124 近戰走近才出手(波利初心者停步2.47->2.07),弓法射程不動
           wantX = dx / d; wantZ = dz / d;
           wantRun = d > p.range + 1.2; // v70.118 追怪加速
           const ease = d < p.range + 1.1 ? Math.max(0.85, (d - p.range) / 1.1) : 1; // v70.118 近距離不減速到追不上
@@ -25876,7 +25876,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       if (!m) { toast('附近沒有目標', 900); return false; }
       player.target = m; player.moveTarget = null; player.goal = null; // v70.114 鎖定走近再打,不隔空打
       const d = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z);
-      if (d <= player.range + (m.size || 1) * 0.22 && player.atkCd <= 0) doAttack(m);
+      if (d <= player.range + (m.size || 1) * (player.range < 3 ? 0.18 : 0.22) && player.atkCd <= 0) doAttack(m); // v70.124 與追怪停步同係數
       return true;
     },
     setQuality: (q) => {

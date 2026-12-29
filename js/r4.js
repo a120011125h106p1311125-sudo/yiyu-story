@@ -39,7 +39,7 @@
     var R = window.__RO3__;
     if (!R || !R.player || !R.player.pos) return true;
     var d = Math.hypot(x - R.player.pos.x, z - R.player.pos.z);
-    if (d < 15) return true; // v70.125 NPC名牌可見半徑9->15,舊版多數NPC名牌看不到
+    if (d < 40) return true; // v70.129 NPC一律有名牌(舊懸停/半徑15多數看不到),與怪名牌同錨同淡出帶
     if (mouse.seen && R.toScreen) {
       var s = R.toScreen(x, 2.2, z);
       if (s && isFinite(s.x) && Math.hypot(s.x - mouse.x, s.y - mouse.y) < 90) return true;
@@ -175,6 +175,7 @@
 
   /* ---------- NPC DOM 名牌（.plusTag）近距離/懸停 ---------- */
   function syncPlusTags() {
+    return; // v70.129 NPC一律有名牌:舊版螢幕300px外藏.plusTag=多數NPC無名牌,停用隱藏
     if (settings.nameplate === 'always') return;
     var R = window.__RO3__;
     if (!R || !R.player || !R.player.pos || !R.toScreen) return;

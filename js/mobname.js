@@ -114,18 +114,13 @@
           el.appendChild(i);
         }
       }
-      var near = true;
+      var near = true, mdl129 = 0;
       if (player && player.pos) {
-        var mdl = Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z);
-        // v70.88 R4 名牌：預設懸停/目標/近距離（曼哈頓<9）才顯示，
-        // MVP/世界王常駐；設定切常駐時恢復舊版近距30全顯示
-        var r4 = window.__R4__;
-        if (r4 && r4.settings.nameplate !== 'always') {
-          near = mdl < 9 || (player.target === m) || r4.hoverMob === m ||
-            info.rank === 'mvp' || !!m.__wb;
-        } else {
-          near = mdl < 30 || m.aggro || (player.target === m) || info.rank === 'mvp' || info.rank === 'boss';
-        }
+        mdl129 = Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z);
+        // v70.129 名牌血條距離統一:舊版名牌曼哈頓<9、血條<34,
+        // 遠怪只剩血條沒名牌。改兩者同<34成對顯示,18~34漸淡不消失
+        near = mdl129 < 34 || m.aggro || (player.target === m) ||
+          info.rank === 'mvp' || info.rank === 'boss' || !!m.__wb;
       }
       // v70.53 名牌綁本體：圖可用+可見+不透明+尺寸正常+在場景內才露名牌，
       // 本體異常時藏名牌並觸發 visfix 救援，畫面不再只剩名牌
@@ -174,6 +169,7 @@
         return;
       }
       if (el.style.display !== 'block') el.style.display = 'block';
+      el.style.opacity = mdl129 <= 18 ? 1 : Math.max(0.55, 1 - (mdl129 - 18) / 16 * 0.45);
       placed.push({ m: m, el: el, x: tagX, y: tagY, baseX: tagX,
         w: Math.max(46, (el.offsetWidth || 70)), baseY: tagY });
     });
@@ -211,5 +207,5 @@
     tick._prev = alive;
   }
   requestAnimationFrame(tick);
-  window.__MOBNAME__ = { version: '70.88', deoverlap: deoverlap };
+  window.__MOBNAME__ = { version: '70.129', deoverlap: deoverlap };
 })();

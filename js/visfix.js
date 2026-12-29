@@ -720,7 +720,8 @@
     var player = R.player;
     R.G.monsters.forEach(function (m) {
       if (!m || !m.bar || !m.pos) return;
-      var show = !m.dead && (!player || !player.pos || Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z) < 34 || m.aggro || (player && player.target === m)); // v70.60 血條普遍顯示（舊版只受傷/仇恨/鎖定才顯示=多數怪無血條）
+      var mdl129 = (player && player.pos) ? Math.abs(m.pos.x - player.pos.x) + Math.abs(m.pos.z - player.pos.z) : 0;
+      var show = !m.dead && (!player || !player.pos || mdl129 < 34 || m.aggro || (player && player.target === m)); // v70.129 與名牌同距離<34成對,18~34同漸淡
       if (!show) { if (m.bar.style.display !== 'none') m.bar.style.display = 'none'; return; }
       var sp2 = m.sprite;
       var bx0 = sp2 ? sp2.position.x : m.pos.x;
@@ -744,6 +745,7 @@
         barY3 += m.__tagY - m.__tagBaseY;
       }
       m.bar.style.display = 'block';
+      m.bar.style.opacity = mdl129 <= 18 ? 1 : Math.max(0.55, 1 - (mdl129 - 18) / 16 * 0.45);
       m.bar.style.transform = 'translate(' + barX3 + 'px,' + barY3 + 'px) translate(-50%,-100%)';
       if (m.bar.firstChild && m.maxHp > 0)
         m.bar.firstChild.style.width = Math.max(0, Math.min(1, m.hp / m.maxHp)) * 100 + '%';
@@ -780,7 +782,7 @@
       document.body.appendChild(el);
     }
     el.style.cssText = 'position:fixed;top:14px;left:14px;z-index:86;pointer-events:none;background:rgba(0,0,0,.55);color:#ffe600;border:1px solid rgba(255,230,0,.75);border-radius:6px;padding:1px 8px;font:900 15px/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.9)';
-    if (el.textContent !== 'v70.128') el.textContent = 'v70.128';
+    if (el.textContent !== 'v70.129') el.textContent = 'v70.129';
     var menu = document.querySelector('#sysMenu.on');
     el.style.display = (window.__LOBBY_ON__ || menu ||
       document.body.classList.contains('sys-open758')) ? 'none' : 'block';

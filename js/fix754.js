@@ -121,6 +121,8 @@
       nx = cand.x; nz = cand.z; placed = true;
     }
     if (!placed) {
+      // v70.155 route 期間不清除目的地,卡住由 fix155 重算 A*
+      if (window.__FIX155_ROUTE__) { lastPos = [p.pos.x, p.pos.z]; stuckSince = now; return; }
       // 前方是建築/水域且側移也無路：停下，不穿牆
       p.moveTarget = null; p.goal = null;
       p.vx = 0; p.vz = 0;

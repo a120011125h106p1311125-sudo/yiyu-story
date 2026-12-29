@@ -1973,7 +1973,7 @@ window.__boot = function () {
     // v41.8：點到建築後方、或鎖定的怪物在障礙物另一側時，
     // 沿障礙物外緣取一個順路繞點，不再頂牆原地卡住
     const pursuit = p.target && !p.target.dead ? p.target.pos : null;
-    if (hitC && moving && (p.moveTarget || pursuit)) {
+    if (hitC && moving && (p.moveTarget || pursuit) && !window.__FIX155_ROUTE__) { // v70.155 route 期間移動單一權威在 fix155,停舊 detour 清除
       p.blockT += dt;
       if (p.blockT > 0.18) {
         const goal = p.goal || (p.moveTarget
@@ -10293,14 +10293,14 @@ window.__ART__ = (function () {
   .ro-itip b{display:block;color:#17335a}
   .ro-itip em{display:block;font-style:normal;color:#8a5a12;margin-top:2px}
   /* 鑲嵌模式提示條 */
-  .ro-sock-bar{position:fixed;z-index:74;left:50%;top:16px;transform:translate(-50%,-8px);opacity:0;
+  .ro-sock-bar{position:fixed;z-index:450; /* v70.155 在背包 z400 之上,✕ 不被蓋 */left:50%;top:16px;transform:translate(-50%,-8px);opacity:0;
     padding:7px 12px 7px 16px;border:1px solid #6fa8dc;border-radius:16px;pointer-events:auto;
     background:linear-gradient(180deg,rgba(24,48,84,.95),rgba(14,30,54,.95));color:#d8ecff;font:12px/1.3 "Microsoft YaHei",sans-serif;
     letter-spacing:.6px;box-shadow:0 6px 20px rgba(0,0,0,.45);transition:.25s}
   .ro-sock-bar.on{opacity:1;transform:translate(-50%,0)}
   .ro-sock-bar b{color:#ffe08a}
   /* 魔法陣游標 */
-  .ro-sock-cur{position:fixed;z-index:75;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;display:none}
+  .ro-sock-cur{position:fixed;z-index:451;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;display:none}
   .ro-sock-cur.on{display:block}
   .ro-sock-cur .ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(150,215,255,.85);
     box-shadow:0 0 12px rgba(120,200,255,.75),inset 0 0 10px rgba(150,220,255,.55);animation:curSpin 3.4s linear infinite}
@@ -10610,7 +10610,7 @@ window.__ART__ = (function () {
   /* ---------------- 鑲嵌模式 ---------------- */
   const bar = document.createElement('div');
   bar.className = 'ro-sock-bar';
-  bar.innerHTML = '請點擊欲鑲嵌的「有洞裝備」空菱形插槽<span style="opacity:.6">（右鍵/ESC/✕ 取消）</span><button type="button" aria-label="取消鑲嵌" style="margin-left:10px;width:26px;height:26px;border-radius:50%;border:1px solid #9fd0ff;background:rgba(255,255,255,.16);color:#fff;font-size:14px;line-height:1;cursor:pointer;vertical-align:middle">✕</button>';
+  bar.innerHTML = '請點擊欲鑲嵌的「有洞裝備」空菱形插槽<span style="opacity:.6">（右鍵/ESC/✕ 取消）</span><button type="button" aria-label="取消鑲嵌" style="margin-left:10px;width:36px;height:36px;border-radius:50%;border:1px solid #9fd0ff;background:rgba(255,255,255,.16);color:#fff;font-size:14px;line-height:1;cursor:pointer;vertical-align:middle">✕</button>';
   bar.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); stopSocket(); });
   bar.addEventListener('pointerdown', (e) => e.stopPropagation());
   document.body.appendChild(bar);
@@ -10653,7 +10653,10 @@ window.__ART__ = (function () {
     if (SOCK.on && e.button === 2) { e.preventDefault(); stopSocket(); }
   }, true);
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { stopSocket(); hideTip(); hideConfirm(); closeModal(); }
+    if (e.key === 'Escape') {
+      if (SOCK.on) { e.preventDefault(); stopSocket(); } // v70.155 鑲嵌中 ESC 只取消鑲嵌
+      else { stopSocket(); hideTip(); hideConfirm(); closeModal(); }
+    }
   }, true);
 
   function markHoles(on) {
@@ -11017,7 +11020,7 @@ window.__ART__ = (function () {
     openInfo: openModal,
     closeInfo: closeModal,
     openBag, closeBag, toggleBag,
-    startSocket, stopSocket,
+    startSocket, stopSocket, socketOn: () => SOCK.on, // v70.155 唯讀狀態供 fix155 ESC 優先判斷
     isWorn,
     refresh
   };
@@ -20620,7 +20623,7 @@ function makeFrame(dir, role, i, n) {
         id: 'prontera', cn: '普隆德拉', sub: '中央噴水池・安全主城',
         sky: 0xcfe6ff, fog: [0xe8f1fb, 0.0007], ground: 'town', rep: 105,
         terrain: null, props: 'town', bound: 44, music: 'field',
-        safe: true, lv: [1, 99], tier: 0, spawnAt: [3.6, 7.0], // v70.125 落點移石拱東側大道,舊[0,9]在副本石拱(z16.5)正北被屋頂遮只剩頭
+        safe: true, lv: [1, 99], tier: 0, spawnAt: [2.6, 7.0], // v70.155 移出燈柱(4.4,6.4)碰撞,舊[3.6,7]距燈1.0<0.8+0.5出生即被推
         spawns: dbSpawns('prontera'),
         portals: [
           { to: 'prt_fild08', x: 0, z: 32, label: '普隆德拉南門' },

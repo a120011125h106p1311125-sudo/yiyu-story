@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=854', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=855', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
   'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];

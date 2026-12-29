@@ -213,7 +213,7 @@ function update152() {
     var bs1 = R.toScreen(bx + 1, bty, bz);
     var pxPer = Math.max(20, Math.abs(bs1.x - bs.x));
     var frame = Math.floor(Date.now() / 300) % 4;
-    var src = 'assets/mob/poring/idle' + frame + '.webp?v=854';
+    var src = 'assets/mob/poring/idle' + frame + '.webp?v=855';
     if (petImg.getAttribute('src') !== src) petImg.setAttribute('src', src);
     petImg.style.width = Math.max(52, Math.round(pxPer * 1.25)) + 'px';
     petEl.style.display = 'block';

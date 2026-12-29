@@ -88,6 +88,7 @@ function astar(R, sx, sz, gx, gz) {
 }
 var route154 = null, stuck154 = { x: 0, z: 0, t: 0 };
 function navTick(R) {
+  if (window.__FIX155__) return; /* v70.155 移動單一權威在 fix155 */
   var p = R.player, pp = p.pos;
   var goal = p.goal || p.moveTarget;
   /* 目的地標記 */
@@ -130,6 +131,7 @@ function navTick(R) {
 
 /* ---- 2 鑲嵌提示殘留清除 ---- */
 function socketTick() {
+  if (window.__FIX155__) return; /* v70.155 鑲嵌單一權威在 fix155 */
   var bar = document.querySelector('.ro-sock-bar');
   var cur = document.querySelector('.ro-sock-cur');
   if (bar && bar.classList.contains('on') && cur && !cur.classList.contains('on')) {
@@ -139,6 +141,7 @@ function socketTick() {
     document.body.style.cursor = '';
 }
 document.addEventListener('keydown', function (e) {
+  if (window.__FIX155__) return; /* v70.155 ESC 取消鑲嵌在 fix155 */
   if (e.key === 'Escape') {
     document.querySelectorAll('.ro-sock-bar.on,.ro-sock-cur.on').forEach(function (el) {
       el.classList.remove('on'); });
@@ -181,7 +184,7 @@ function guideTick(R) {
     route154 = null;
   }
   if (Date.now() > zoneUntil154) zoneEl.style.display = 'none';
-  var def = zid === 'prontera' ? { x: 0, z: 32, label: '南門出口' }
+  var def = zid === 'prontera' ? { x: 0, z: 31.2, label: '南門出口' } /* v70.155 終點在觸發帶 z>30.8 內 */
           : zid === 'prt_fild08' ? { x: 0, z: -21, label: '中央城門' } : null;
   if (!def || window.__LOBBY_ON__) { guideEl.style.display = 'none'; return; }
   var dx = def.x - pp.x, dz = def.z - pp.z, d = Math.hypot(dx, dz);

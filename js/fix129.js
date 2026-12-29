@@ -75,7 +75,10 @@
       e.stopPropagation();
       if (e.type !== 'keydown') return;
       var inChat = input && (e.target === input || document.activeElement === input);
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && window.__ROITEM__ && window.__ROITEM__.socketOn &&
+          window.__ROITEM__.socketOn()) {
+        return; /* v70.155 鑲嵌中 ESC 優先取消鑲嵌,不 blur 不截斷,交 fix155/app */
+      } else if (e.key === 'Escape') {
         e.preventDefault();
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       } else if (e.key === 'Enter' && inChat && !e.isComposing) {

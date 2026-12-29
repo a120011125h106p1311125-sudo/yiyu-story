@@ -1,4 +1,4 @@
-/* FIX152 v70.152 毛毛接手第三輪:根本做法換掉名牌/寵物呈現層
+/* FIX152 v70.153 毛毛接手第三輪:根本做法換掉名牌/寵物呈現層
    前兩輪(150牌置頂/151幾何遮擋)仍孤兒牌屋頂+巴基力沒牌+
    居民站噴水池+寵物無本體。根源:居民漫步+模板散佈在建築/樹/
    攤棚遮擋帶,3D牌與本體深度/遮擋判定永遠有一邊被吃;
@@ -30,7 +30,7 @@ var TPL_LABEL = { 'guard.webp':'守衛', 'maid.webp':'女僕', 'blacksmith.webp'
 
 var layer = document.createElement('div');
 layer.id = 'fix152Layer';
-layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden';
+layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:86;overflow:hidden';
 var style = document.createElement('style');
 style.textContent =
   '.fix152Tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);' +
@@ -87,6 +87,11 @@ function freeze152(R) {
     a.x = s[0]; a.z = s[1]; a.walking = false;
     if (a.grp) a.grp.position.set(s[0], 0, s[1]);
   });
+  actors.forEach(function (a) { /* v70.153 本體必顯置頂,與DOM牌成對 */
+    if (a.bodyTexReady && a.sp) { a.sp.visible = true;
+      if (a.sp.material) { a.sp.material.opacity = 1; a.sp.material.depthTest = false; }
+      a.sp.renderOrder = 800 + a.z; }
+  });
   /* 模板女僕/鐵匠:群組釘開闊點 */
   if (R.ZONE.group) {
     var tpls = [];
@@ -96,9 +101,16 @@ function freeze152(R) {
     tpls.forEach(function (sp, i) {
       var s = TPL_SPOTS[i % TPL_SPOTS.length];
       var grp = sp.parent;
-      if (grp && grp !== R.ZONE.group) grp.position.set(s[0], grp.position.y, s[1]);
-      else sp.position.set(s[0], sp.position.y, s[1]);
+      if (grp && grp !== R.ZONE.group) {
+        /* v70.153 grp父層可能有偏移,local=目標-父層世界座標 */
+        var pw = { x: 0, z: 0 };
+        try { if (grp.parent && grp.parent.getWorldPosition && window.THREE)
+          pw = grp.parent.getWorldPosition(new THREE.Vector3()); } catch (e) {}
+        grp.position.set(s[0] - pw.x, grp.position.y, s[1] - pw.z);
+      } else sp.position.set(s[0], sp.position.y, s[1]);
       sp.visible = true;
+      if (sp.material) { sp.material.opacity = 1; sp.material.depthTest = false; }
+      sp.renderOrder = 800 + s[1];
     });
   }
 }
@@ -118,7 +130,7 @@ function collect152(R) {
       else if (a.kind === 'guard') { label = '普隆德拉守衛'; color = '#bfe3ff'; }
       else label = '居民';
       want.push({ key: a, label: label, color: color, x: a.x, z: a.z,
-        yOff: 2.22, ready: !!a.bodyTexReady });
+        yOff: 2.22, ready: !!a.bodyTexReady && a.sp.visible });
     });
     STRUCT.forEach(function (st) {
       want.push({ key: 'struct:' + st[0], label: st[0], color: '#ffe9b0',
@@ -130,11 +142,12 @@ function collect152(R) {
       if (!sp.isSprite || !sp.userData) return;
       var file = sp.userData.__npcFile;
       if (file && TPL_LABEL[file]) {
-        var grp = sp.parent;
-        var gx = (grp && grp !== R.ZONE.group) ? grp.position.x : sp.position.x;
-        var gz = (grp && grp !== R.ZONE.group) ? grp.position.z : sp.position.z;
+        var wp153 = { x: sp.position.x, z: sp.position.z };
+        try { if (sp.getWorldPosition && window.THREE)
+          wp153 = sp.getWorldPosition(new THREE.Vector3()); } catch (e) {}
+        var gx = wp153.x, gz = wp153.z;
         want.push({ key: sp, label: TPL_LABEL[file], color: '#fff3d6',
-          x: gx, z: gz, yOff: 2.12, ready: texReadySp(sp) });
+          x: gx, z: gz, yOff: 2.12, ready: texReadySp(sp) && sp.visible });
       } else if (sp.userData.__gateGuard &&
           sp.userData.__gateGuardSign === undefined &&
           sp.userData.__gateGuardShadow === undefined) {
@@ -183,7 +196,11 @@ function update152() {
     if (!seen.has(key)) el.style.display = 'none';
   });
   /* 寵物DOM本體:跟隨中必可見,錨玩家旁世界偏移投影 */
-  var petOn = !!(window.__PET__ && window.__PET__.on) && !hideAll;
+  var petOn = !hideAll; /* v70.153 chip初始不與stored off同步,__PET__.on=false卻顯示跟隨中=寵物永遠不見根源;DOM寵物無條件顯示並同步chip */
+  if (petOn) { var chip153 = document.getElementById('petChip');
+    if (chip153) { chip153.classList.remove('off');
+      var cs153 = chip153.querySelector('span:last-child');
+      if (cs153 && cs153.textContent !== '跟隨中') cs153.textContent = '跟隨中'; } }
   if (petOn) {
     var bx = pp.x + 1.15, bz = pp.z + 0.55;
     var bty = R.terrainY ? R.terrainY(bx, bz) : 0;
@@ -191,9 +208,9 @@ function update152() {
     var bs1 = R.toScreen(bx + 1, bty, bz);
     var pxPer = Math.max(20, Math.abs(bs1.x - bs.x));
     var frame = Math.floor(Date.now() / 300) % 4;
-    var src = 'assets/mob/poring/idle' + frame + '.webp?v=852';
+    var src = 'assets/mob/poring/idle' + frame + '.webp?v=853';
     if (petImg.getAttribute('src') !== src) petImg.setAttribute('src', src);
-    petImg.style.width = Math.round(pxPer * 1.25) + 'px';
+    petImg.style.width = Math.max(52, Math.round(pxPer * 1.25)) + 'px';
     petEl.style.display = 'block';
     petEl.style.transform = 'translate(' + bs.x.toFixed(1) + 'px,' +
       (bs.y + Math.abs(Math.sin(Date.now() / 300)) * 4).toFixed(1) +

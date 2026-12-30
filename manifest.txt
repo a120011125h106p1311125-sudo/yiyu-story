@@ -2,9 +2,9 @@
 README_#U03a3#U2551#U00f1#U00b5#U00c4#U00d1#U00b5#U00fb#U00e7#U03a3#U2557#U2562.md	26338	360	a03ed4a944d0
 _loader.html	3629	85	7f740773d8c4
 _worker.js	3108	65	55ffd762d107
-index.html	27212	418	e946445acc37
+index.html	27212	418	44edc8c773f2
 manifest.webmanifest	464	23	d9cf9e5d6e57
-sw.js	5087	143	483d17278c0c
+sw.js	5087	143	c465487c75f2
 vercel.json	5213	140	532a9a75de98
 assets/art/cottage_1.png	233319	0	19c6a5b434e8
 assets/art/cottage_1.webp	139186	0	eb904d7bbb40
@@ -846,7 +846,7 @@ assets/fx/fx-slash.webp	16196	0	d8608af3a016
 assets/fx/fx-storm.webp	26510	0	d0662b90cd96
 assets/fx/fx-wind.webp	21876	0	9252f27a6caf
 assets/map/abbey.webp	192510	0	53fdddde650b
-assets/map/ama_stream.webp	739094	0	2d2599e79e7d
+assets/map/ama_stream.webp	862290	0	e216fbb480aa
 assets/map/cherry.webp	183538	0	82eec1b0adb9
 assets/map/clock.webp	85248	0	63e4f87dbfee
 assets/map/forest.webp	164126	0	830dc49541c3
@@ -856,7 +856,7 @@ assets/map/juno.webp	129286	0	0a385bf1511d
 assets/map/juno_grass.webp	367196	0	0ae1d5ebc2ea
 assets/map/juno_mechanism.webp	299932	0	fcd17ba29c1a
 assets/map/kunlun.webp	267156	0	21c0b36bae91
-assets/map/kunlun_pine.webp	475908	0	a81c5f238126
+assets/map/kunlun_pine.webp	582100	0	c1a3c847ac0a
 assets/map/kunlun_stream.webp	405362	0	a625d7a8780b
 assets/map/lab.webp	94736	0	991b050ab7fe
 assets/map/lava.webp	175990	0	84a134944be5
@@ -868,7 +868,7 @@ assets/map/south_full.webp	961006	0	64df74893d56
 assets/map/south_full_sharp.webp	1391732	0	9c3f5e4e8e04
 assets/map/starfall.webp	404242	0	6497fd868255
 assets/map/starfall_crater.webp	399928	0	96182a54ad95
-assets/map/starfall_starsand.webp	414298	0	8cac88dcd5e7
+assets/map/starfall_starsand.webp	526036	0	f9dcd0c0fe30
 assets/map/town_dirt.webp	333266	0	47bf49876cd9
 assets/map/town_grass.webp	378300	0	4f61c9ac1de3
 assets/map/town_path.webp	379822	0	f727197ebd40
@@ -876,7 +876,7 @@ assets/map/town_plaza.webp	222950	0	7a2374b44302
 assets/map/town_plaza_v7042.webp	147424	0	e2da000ca50f
 assets/map/worldroot.webp	269804	0	1b6fdf12ff00
 assets/map/worldroot_chaos.webp	244722	0	b279a3a18821
-assets/map/worldroot_emerald.webp	436466	0	56c0411c3969
+assets/map/worldroot_emerald.webp	546226	0	1b004c092fe6
 assets/map/routea/awning.webp	206058	0	d64f51a7842a
 assets/map/routea/awning_hq.webp	551440	0	4e4b97a0d97b
 assets/map/routea/brick.webp	140172	0	523a869aa8ec
@@ -2840,7 +2840,7 @@ js/townart.js	72824	1739	d4ba77057489
 js/townplus.js	71030	1488	b1b9d984218f
 js/townrebuild.js	27806	482	aff9795861c8
 js/tutorial.js	9477	191	6b8f88d32c25
-js/version.js	801	16	1f94e5bfb877
+js/version.js	801	16	0e62b91108a2
 js/visfix.js	49351	878	e12e903914b8
 js/weaponfix.js	2497	46	1de5d46ce4c4
 js/wildart.js	34524	874	e58c25dce67d

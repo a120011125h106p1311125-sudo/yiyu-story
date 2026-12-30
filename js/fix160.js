@@ -196,3 +196,25 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
+/* v70.181 畫面攻擊鈕:點一下鎖最近的怪自動打 */
+(function () {
+  function build() {
+    if (document.getElementById('atk181') || !document.body) return;
+    var b = document.createElement('button');
+    b.id = 'atk181'; b.textContent = '⚔ 攻擊';
+    b.style.cssText = 'position:fixed;right:16px;bottom:110px;z-index:900;min-width:76px;min-height:52px;border-radius:14px;border:1px solid rgba(120,60,40,.7);background:rgba(255,240,225,.9);font:700 16px sans-serif;touch-action:none';
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      var G = window.__RO3__; if (!G || !G.player || !G.monsters) return;
+      var p = G.player, best = null, bd = 1e9;
+      G.monsters.forEach(function (m) {
+        if (m.dead || !m.pos) return;
+        var d = Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z);
+        if (d < bd) { bd = d; best = m; }
+      });
+      if (best) { p.target = best; p.moveTarget = null; p.goal = null; p.lootTarget = null; }
+    });
+    document.body.appendChild(b);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+})();

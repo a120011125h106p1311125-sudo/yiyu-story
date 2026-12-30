@@ -40,7 +40,7 @@
      中央廣場噴泉、北側法師塔地標、東西街道商店、南側石拱門；
      中央通道 |x|<3.4 與出生點 (0,26) 周邊不放碰撞。 */
   var PROPS = [
-    ['mage-tower', 0, -31, 17, 2.6],
+    ['mage-tower', 0, -31, 20, 2.6],
     ['library', -16, -25, 9, 3.2], ['magic-shop', 16, -25, 8.5, 3.2],
     ['potion-shop', -27, -9, 8.5, 3.2], ['library', 27, -9, 9, 3.2],
     ['magic-shop', -27, 9, 8.5, 3.2], ['potion-shop', 27, 9, 8.5, 3.2], // v70.85 碰撞貼建築寬，玩家不站屋頂/遮陽棚
@@ -233,7 +233,7 @@
      邊角仍可站上遮陽棚）；噴泉橢圓；樹只擋樹幹（樹冠可走下）；
      拱門兩門柱矩形、中央通道 |x|<1.4 暢通。 */
   var ASPECT = {
-    'mage-tower': 0.332, 'library': 0.766, 'magic-shop': 0.957,
+    'mage-tower': 0.667, 'library': 0.766, 'magic-shop': 0.957,
     'potion-shop': 0.971, 'fountain': 0.840, 'stone-arch': 0.826,
     'magic-tree': 1.014, 'crystal-cluster': 0.810, 'banner-flag': 0.365,
     'street-lamp': 0.309, 'bench': 1.176, 'flower-pot': 1.016,

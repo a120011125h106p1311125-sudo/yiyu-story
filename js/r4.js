@@ -273,7 +273,7 @@
       }, function () {
         settings.autoPick = !settings.autoPick;
         save();
-        toastMsg('自動拾取：' + (settings.autoPick ? '開（走近吸附）' : '關（點掉落/Alt點名撿）'));
+        toastMsg('自動拾取：' + (settings.autoPick ? '開（走近吸附）' : '關（點掉落/點標籤撿）'));
       });
     }
     paint();

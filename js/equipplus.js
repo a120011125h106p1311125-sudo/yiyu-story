@@ -59,7 +59,7 @@
         items[id] = {
           rarity: T.rar, name: T.pre + SLOT_N[S.k], icon: S.icon, type: S.type, pos: S.pos,
           def: def, weight: 30, lv: T.lv, jobs: '全職業',
-          story: 'T' + T.t + ' ' + T.cn + '階裝備（Lv.' + T.lv + '+）。同階地圖的魔物有機會掉落，圖鑑（Alt+B）可查。',
+          story: 'T' + T.t + ' ' + T.cn + '階裝備（Lv.' + T.lv + '+）。同階地圖的魔物有機會掉落，圖鑑（點按開啟）可查。',
           slots: new Array(SLOTS_BY_TIER[T.t]).fill(null),
           add: {}, flat: flat, tier: T.t
         };

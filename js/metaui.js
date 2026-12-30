@@ -105,7 +105,7 @@
     // 先清掉同名舊按鈕再注入，保證每個入口只出現一次。
     // v70.37：舊標示（商店Alt+B/世界王Alt+W）直接移除，不再與新標示並存重複；
     // 其餘入口以「名稱」去重（不看快捷鍵後綴），同名只留一個。
-    const obsolete = ['雜貨商店（Alt+B）','世界王（Alt+W）'];
+    const obsolete = ['雜貨商店（點按開啟）','世界王（點按開啟）'];
     const bases = ['雜貨商店','每日懸賞','威望商店','副本難度','世界王','寵物','收集冊','成就・魔物圖鑑','稱號'];
     let seen = {};
     box.querySelectorAll('button').forEach((b) => {
@@ -119,13 +119,13 @@
     box.dataset.meta = '1';
     const foot = box.querySelector('.sm-foot');
     const rows = [
-      ['shop', '🛒', '雜貨商店（Alt+H）', () => call('__SHOP__', 'open', '商店尚未就緒')],
-      ['bounty', '📜', '每日懸賞（Alt+Q）', () => call('__BOUNTY__', 'open', '懸賞尚未就緒')],
-      ['prestige', '🏛', '威望商店（Alt+R）', () => call('__REPSHOP__', 'open', '威望商店尚未就緒')],
-      ['dungeon', '🏰', '副本難度（Alt+D）', () => call('__DIF__', 'open', '副本尚未就緒')],
-      ['worldboss', '👑', '世界王（Alt+X）', () => call('__WB__', 'open', '世界王尚未就緒')],
-      ['pet', '🐾', '寵物（Alt+F）', () => call('__PETX__', 'open', '寵物尚未就緒')],
-      ['collect', '📖', '收集冊（Alt+O）', () => call('__COL__', 'toggle', '收集冊尚未就緒')],
+      ['shop', '🛒', '雜貨商店（點按開啟）', () => call('__SHOP__', 'open', '商店尚未就緒')],
+      ['bounty', '📜', '每日懸賞（點按開啟）', () => call('__BOUNTY__', 'open', '懸賞尚未就緒')],
+      ['prestige', '🏛', '威望商店（點按開啟）', () => call('__REPSHOP__', 'open', '威望商店尚未就緒')],
+      ['dungeon', '🏰', '副本難度（點按開啟）', () => call('__DIF__', 'open', '副本尚未就緒')],
+      ['worldboss', '👑', '世界王（點按開啟）', () => call('__WB__', 'open', '世界王尚未就緒')],
+      ['pet', '🐾', '寵物（點按開啟）', () => call('__PETX__', 'open', '寵物尚未就緒')],
+      ['collect', '📖', '收集冊（點按開啟）', () => call('__COL__', 'toggle', '收集冊尚未就緒')],
       ['achieve', '🏆', '成就・魔物圖鑑（J）', () => call('__ACH__', 'toggle', '成就尚未就緒')],
       ['title', '🏅', '稱號（T）', () => call('__TITLE__', 'toggle', '稱號尚未就緒')]
     ];

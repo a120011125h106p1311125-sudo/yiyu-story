@@ -199,8 +199,8 @@
         });
         groundTex = new THREE.CanvasTexture(c);
         groundTex.wrapS = groundTex.wrapT = THREE.ClampToEdgeWrapping;
-        groundTex.anisotropy = 8; groundTex.generateMipmaps = false;
-        groundTex.minFilter = THREE.LinearFilter;
+        groundTex.anisotropy = 8; groundTex.generateMipmaps = true; /* v70.187 開 mipmaps 修地面糊/閃爍 */
+        groundTex.minFilter = THREE.LinearMipmapLinearFilter;
         groundTex.magFilter = THREE.LinearFilter;
         if (THREE.SRGBColorSpace) groundTex.colorSpace = THREE.SRGBColorSpace;
       } catch (err) { groundTex = null; }

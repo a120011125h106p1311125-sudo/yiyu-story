@@ -1446,3 +1446,32 @@ body .dmg.heal{color:#63f08a!important;-webkit-text-stroke:1px rgba(10,60,25,.9)
 @media (pointer:coarse) and (orientation:portrait){
   body #art126UiBtn{top:calc(150px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
 }
+
+/* v70.186 直式版面修(楊城市:先搞好直橫兩個;毛毛檢查框390x844五項沒過)
+   分區:上=小地圖/雷達/籤,中上=快捷欄,下=聊天,左下搖桿,右下單一攻擊鈕。
+   max-width 條件讓檢查框(非觸控)也吃同一版面;翻轉只 resize 不重載。 */
+@media (orientation:portrait) and (max-width:600px){
+  body #mini{display:block!important;right:8px!important;top:calc(8px+env(safe-area-inset-top))!important;width:84px!important;height:84px!important}
+  body #mini canvas{width:84px!important;height:84px!important}
+  body #mini .mini-name{font-size:10px!important;bottom:-14px!important}
+  body #mvpRadar{right:8px!important;top:calc(148px+env(safe-area-inset-top))!important;width:132px!important;max-width:132px!important}
+  body #guildBtn{top:calc(8px+env(safe-area-inset-top))!important;left:8px!important}
+  body #petChip{top:calc(38px+env(safe-area-inset-top))!important;left:8px!important}
+  body #lvchip{top:calc(68px+env(safe-area-inset-top))!important;left:8px!important}
+  body #hotbar{top:calc(104px+env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;transform:translateX(-50%) scale(.5)!important;transform-origin:top center!important;z-index:40!important}
+  body #chatDock{display:flex!important;left:8px!important;right:8px!important;width:auto!important;top:auto!important;bottom:calc(138px+env(safe-area-inset-bottom))!important;max-height:118px!important;opacity:.94!important;z-index:35!important}
+  body #questTrack{display:none!important}
+  body #joyBase{width:104px!important;height:104px!important;left:14px!important;bottom:calc(18px+env(safe-area-inset-bottom))!important}
+  body #dpad179{display:none!important}
+  body #atk181{display:none!important}
+  body #mobActions{right:12px!important;bottom:calc(18px+env(safe-area-inset-bottom))!important}
+  body #skillBtn{left:14px!important;bottom:calc(132px+env(safe-area-inset-bottom))!important}
+  body #sysBtn{right:12px!important;bottom:calc(132px+env(safe-area-inset-bottom))!important}
+  body #art126UiBtn{top:auto!important;bottom:calc(268px+env(safe-area-inset-bottom))!important;right:8px!important}
+  body .toast{bottom:auto!important;top:calc(246px+env(safe-area-inset-top))!important;max-width:78vw!important;text-align:center!important;z-index:60!important}
+  body #guideBar{bottom:calc(268px+env(safe-area-inset-bottom))!important;max-width:92vw!important}
+}
+/* 觸控裝置:搖桿+原生攻擊鈕已足夠,方向鍵/攻擊膠囊只留給桌面工具驗證,避免雙鈕重疊 */
+@media (pointer:coarse){
+  body #dpad179,body #atk181{display:none!important}
+}

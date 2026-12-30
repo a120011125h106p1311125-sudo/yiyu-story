@@ -51,3 +51,6 @@
     };
   };
 })();
+
+/* v70.187 切圖預載：閒置時預載各圖地面整圖，切圖少等 */
+(function(){try{var list=['assets/map/geffen_full.webp','assets/map/south_full_sharp.webp','assets/map/town_grass.webp','assets/map/forest.webp','assets/map/sand.webp','assets/map/snow.webp','assets/map/sea.webp','assets/map/lava.webp','assets/map/kunlun.webp','assets/map/juno.webp','assets/map/starfall.webp'];var run=function(){list.forEach(function(u,i){setTimeout(function(){var im=new Image();im.decoding='async';im.src=u+'?v=887';},i*400);});};if(window.requestIdleCallback)requestIdleCallback(run,{timeout:8000});else setTimeout(run,6000);}catch(e){}})();

@@ -6875,14 +6875,14 @@ window.__boot = function () {
         const M = WORLD_MAPS[b.dataset.map];
         const minLv = (M && M.lv) ? M.lv[0] : 1;
         const myLv = (window.__SAVE__ && window.__SAVE__.PROG) ? (window.__SAVE__.PROG.lv || 1) : 1;
-        if (myLv < minLv) {
-          const msg160 = '⚠ ' + (M ? M.cn : b.dataset.map) + ' 推薦等級 Lv.' + minLv + '~' +
-            ((M && M.lv) ? M.lv[1] : minLv) + '，你目前 Lv.' + myLv + '，怪物可能秒殺你。仍要傳送嗎？';
-          const go160 = () => { warpTo(b.dataset.map); el.classList.remove('on'); };
-          if (window.__CONFIRM160__) { window.__CONFIRM160__(msg160, go160); return; }
-          if (!window.confirm(msg160)) return;
-        }
-        warpTo(b.dataset.map); el.classList.remove('on'); return;
+        /* v70.161 世界地圖一律跳確認框,低等加警告 */
+        const msg161 = (myLv < minLv ? '⚠ ' : '') + '傳送到 ' + (M ? M.cn : b.dataset.map) +
+          '？推薦等級 Lv.' + minLv + '~' + ((M && M.lv) ? M.lv[1] : minLv) +
+          '，你目前 Lv.' + myLv + (myLv < minLv ? '，怪物可能秒殺你。' : '。');
+        const go161 = () => { warpTo(b.dataset.map); el.classList.remove('on'); };
+        if (window.__CONFIRM160__) { window.__CONFIRM160__(msg161, go161); return; }
+        if (!window.confirm(msg161)) return;
+        go161(); return;
       }
       if (e.target === el) el.classList.remove('on');
     });
@@ -22023,11 +22023,22 @@ function makeFrame(dir, role, i, n) {
           const id = b.dataset.map;
           const M = window.__RO3__.WORLD_MAPS[id];
           const cost = 200 + (M.tier || 1) * 150;
-          if (!pay(cost)) return;
-          closePanel();
-          window.__RO3__.warpTo(id);
-          if (window.__SAVE__) window.__SAVE__.auto(600);
-          toast('卡普拉傳送：<b>' + M.cn + '</b>', 1600);
+          const doTp161 = () => {
+            if (!pay(cost)) return;
+            closePanel();
+            window.__RO3__.warpTo(id);
+            if (window.__SAVE__) window.__SAVE__.auto(600);
+            toast('卡普拉傳送：<b>' + M.cn + '</b>', 1600);
+          };
+          const minLv161 = (M && M.lv) ? M.lv[0] : 1;
+          const myLv161 = (window.__SAVE__ && window.__SAVE__.PROG) ? (window.__SAVE__.PROG.lv || 1) : 1;
+          if (myLv161 < minLv161 && window.__CONFIRM160__) {
+            window.__CONFIRM160__('⚠ ' + M.cn + ' 推薦等級 Lv.' + minLv161 + '~' +
+              ((M && M.lv) ? M.lv[1] : minLv161) + '，你目前 Lv.' + myLv161 +
+              '，怪物可能秒殺你。仍要傳送嗎？（費用 ' + cost + ' z）', doTp161);
+            return;
+          }
+          doTp161();
         });
       });
     }

@@ -90,7 +90,7 @@
     } else {
       var wantHp = fx.full ? p.maxHp - p.hp : Math.min(fx.hp || 0, p.maxHp - p.hp);
       var wantSp = fx.full ? p.maxSp - p.sp : Math.min(fx.sp || 0, p.maxSp - p.sp);
-      if (wantHp <= 0 && wantSp <= 0) return false; // 滿血不浪費
+      /* v70.161 滿血也必使用必扣(RO原行為),回復封頂 */
       healed = Math.max(0, Math.round(wantHp)); sp = Math.max(0, Math.round(wantSp));
       p.hp += healed; p.sp += sp;
     }
@@ -98,8 +98,8 @@
     if (slot.n <= 0) R.INV.splice(R.INV.indexOf(slot), 1);
     if (R.refresh) R.refresh();
     if (G.spawnNumber && typeof THREE !== 'undefined') {
-      if (healed > 0) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.6, p.pos.z), '+' + healed, 'heal');
-      if (sp > 0) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), '+' + sp, 'spmana');
+      if (healed > 0 || fx.hp || fx.full) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.6, p.pos.z), '+' + healed, 'heal');
+      if (sp > 0 || fx.sp) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), '+' + sp, 'spmana');
     }
     return true;
   };

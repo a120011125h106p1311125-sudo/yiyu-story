@@ -6869,7 +6869,16 @@ window.__boot = function () {
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
       const b = e.target.closest('.wm-node');
-      if (b) { warpTo(b.dataset.map); el.classList.remove('on'); return; }
+      if (b) {
+        /* v70.159 預覽期保留傳送,低於推薦下限先警告確認(正式上線再硬限制) */
+        const M = WORLD_MAPS[b.dataset.map];
+        const minLv = (M && M.lv) ? M.lv[0] : 1;
+        const myLv = (window.__SAVE__ && window.__SAVE__.PROG) ? (window.__SAVE__.PROG.lv || 1) : 1;
+        if (myLv < minLv && !window.confirm('⚠ ' + (M ? M.cn : b.dataset.map) +
+          ' 推薦等級 Lv.' + minLv + '~' + ((M && M.lv) ? M.lv[1] : minLv) +
+          '，你目前 Lv.' + myLv + '，怪物可能秒殺你。仍要傳送嗎？')) return;
+        warpTo(b.dataset.map); el.classList.remove('on'); return;
+      }
       if (e.target === el) el.classList.remove('on');
     });
     return el;

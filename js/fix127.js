@@ -21,10 +21,10 @@
     ' body #mobActions{right:calc(10px + env(safe-area-inset-right))!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;gap:8px!important}',
     ' body .ma-btn{width:52px!important;height:52px!important;font-size:11px!important}',
     ' body .ma-btn.attack{width:62px!important;height:62px!important}',
-    ' body #hotbar{top:calc(138px + env(safe-area-inset-top))!important;transform:translateX(-50%) scale(.64)!important}',
+    ' body #hotbar{top:calc(158px + env(safe-area-inset-top))!important;transform:translateX(-50%) scale(.64)!important}', /* v70.159 小地圖縮放後高~138,快捷欄下移不疊 */
     ' body #mvpRadar{width:118px!important;max-width:118px!important;top:calc(44px + env(safe-area-inset-top))!important;right:calc(8px + env(safe-area-inset-right))!important;font-size:11px!important}',
     ' body #mini{transform:scale(.82);transform-origin:top right}',
-    ' body #chatDock{display:block!important;left:calc(8px + env(safe-area-inset-left))!important;right:auto!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;top:auto!important;max-width:62vw!important;opacity:.92}',
+    ' body #chatDock{display:block!important;left:calc(8px + env(safe-area-inset-left))!important;right:auto!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;top:auto!important;max-width:min(72vw,340px)!important;opacity:.94} /* v70.159 直式聊天收合列+輸入列可達,點標題展開 */',
     ' body #chatBox.open .cb-list{max-height:84px!important}',
     ' body #plusHint{bottom:calc(150px + env(safe-area-inset-bottom))!important}',
     '}',

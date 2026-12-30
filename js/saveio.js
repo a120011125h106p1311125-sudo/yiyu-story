@@ -24,7 +24,7 @@
   function backupObj() {
     return {
       app: 'yiyu-story', kind: 'full-backup', ver: 1,
-      gameVer: 'v70.38', at: new Date().toISOString(),
+      gameVer: window.__VERSION__ || 'unknown', at: new Date().toISOString(), /* v70.159 讀版號單一來源 */
       slots: slots(), keys: allKeys()
     };
   }

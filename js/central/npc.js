@@ -193,7 +193,7 @@ function update(ctx){
     var f = folk[i]; if (!f) { a.sp.visible=false; a.sh.visible=false; return; }
     var dx=f.x-a.x, dz=f.z-a.z, d=Math.hypot(dx,dz);
     a.walkDist += d;
-    a.walking = d > 0.004;
+    a.walking = d > 0.0012; /* v70.159 漫步每幀位移小,門檻降到步態看得見(靜止 d=0 不誤判) */
     if (a.walking) a.dir = Math.abs(dx)>Math.abs(dz) ? (dx>0?3:2) : (dz>0?0:1);
     a.x=f.x; a.z=f.z;
     /* v70.151 毛毛接手:居民落點淨空不站噴水池/屋內/樹冠/攤棚/傳送門

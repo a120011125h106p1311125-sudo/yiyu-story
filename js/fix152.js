@@ -70,8 +70,15 @@ function texReadySp(sp) {
 
 function wander154(i) {
   var s = FOLK_SPOTS[i % FOLK_SPOTS.length], t = Date.now() / 1000;
-  return [s[0] + Math.sin(t * 0.35 + i * 1.7) * 0.9,
-          s[1] + Math.cos(t * 0.28 + i * 2.3) * 0.7];
+  return [s[0] + Math.sin(t * 0.55 + i * 1.7) * 0.9,
+          s[1] + Math.cos(t * 0.45 + i * 2.3) * 0.7];
+}
+/* v70.159 漫步速度(位置解析微分):步態/朝向依速度,不再站著滑行。
+   半徑不變(<=0.9/0.7 開闊區),不進噴水池/遮擋帶。 */
+function wanderVel159(i) {
+  var t = Date.now() / 1000;
+  return [Math.cos(t * 0.55 + i * 1.7) * 0.9 * 0.55,
+          -Math.sin(t * 0.45 + i * 2.3) * 0.7 * 0.45];
 }
 function freeze152(R) {
   if (!R.ZONE || R.ZONE.id !== 'prontera') return;
@@ -89,7 +96,10 @@ function freeze152(R) {
   var mine = actors.filter(function (a) { return a.kind === 'folk' || a.kind === 'guard'; });
   mine.forEach(function (a, i) {
     var s = wander154(i); /* v70.154 同步漫步座標,牌本體成對 */
-    a.x = s[0]; a.z = s[1]; a.walking = false;
+    var v = wanderVel159(i), spd = Math.hypot(v[0], v[1]);
+    a.x = s[0]; a.z = s[1];
+    a.walking = spd > 0.05; /* v70.159 播走路動畫,不滑行 */
+    if (a.walking) a.dir = Math.abs(v[0]) > Math.abs(v[1]) ? (v[0] > 0 ? 3 : 2) : (v[1] > 0 ? 0 : 1);
     if (a.grp) a.grp.position.set(s[0], 0, s[1]);
   });
   actors.forEach(function (a) { /* v70.154 本體必顯置頂,與DOM牌成對 */

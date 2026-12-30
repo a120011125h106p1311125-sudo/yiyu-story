@@ -234,11 +234,13 @@
     hoverLoot = bl;
   }, { passive: true });
 
+  /* v70.159 Alt 掉落名:只認 Alt 本身+攔瀏覽器選單預設,不閃爍;
+     Alt+字母面板鍵不設 altDown 也不攔,照常運作 */
   window.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Alt' || ev.altKey) altDown = true;
+    if (ev.key === 'Alt') { altDown = true; ev.preventDefault(); }
   });
   window.addEventListener('keyup', function (ev) {
-    if (ev.key === 'Alt' || !ev.altKey) altDown = false;
+    if (ev.key === 'Alt') { altDown = false; ev.preventDefault(); }
   });
   window.addEventListener('blur', function () { altDown = false; });
 

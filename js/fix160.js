@@ -179,12 +179,16 @@
       b.textContent = d[1];
       b.style.cssText = 'border-radius:10px;border:1px solid rgba(120,90,40,.6);background:rgba(255,248,231,.85);font-size:16px;touch-action:none;' + (d[0] ? '' : 'visibility:hidden');
       if (d[0]) {
-        var on = function (e) { e.preventDefault(); if (window.__KEYMV__) window.__KEYMV__[d[0]] = true; };
-        var off = function () { if (window.__KEYMV__) window.__KEYMV__[d[0]] = false; };
-        b.addEventListener('pointerdown', on);
-        b.addEventListener('pointerup', off);
-        b.addEventListener('pointerleave', off);
-        b.addEventListener('pointercancel', off);
+        /* v70.180 點按切換:點一下開始走再點停,長按也行 */
+        b.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (!window.__KEYMV__) return;
+          var cur = window.__KEYMV__[d[0]];
+          window.__KEYMV__.up = window.__KEYMV__.down = window.__KEYMV__.left = window.__KEYMV__.right = false;
+          window.__KEYMV__[d[0]] = !cur;
+          pad.querySelectorAll('button').forEach(function (x) { x.style.background = 'rgba(255,248,231,.85)'; });
+          if (!cur) b.style.background = '#b6ffb6';
+        });
       }
       pad.appendChild(b);
     });

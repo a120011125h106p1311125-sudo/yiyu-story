@@ -128,4 +128,15 @@
       left: (function () { var n = 0; R.INV.forEach(function (x) { if (x.id === id) n += x.n; }); return n; })() };
     return true;
   };
+  /* v70.177 素質欄 HP/SP 數字即時刷新:面板只在開啟時 render,用藥後數字停舊值看起來沒回血 */
+  setInterval(function () {
+    try {
+      var p = window.__RO3__ && window.__RO3__.player;
+      if (!p) return;
+      var hp = document.querySelector('.vit-row.hp em');
+      if (hp) hp.textContent = Math.round(p.hp) + ' / ' + Math.round(p.maxHp);
+      var sp = document.querySelector('.vit-row.sp em');
+      if (sp) sp.textContent = Math.round(p.sp) + ' / ' + Math.round(p.maxSp);
+    } catch (e) {}
+  }, 300);
 })();

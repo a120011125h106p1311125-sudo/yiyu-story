@@ -6106,8 +6106,8 @@ window.__boot = function () {
       bar.style.transition = 'none';
       bar.style.width = '0%';
       void bar.offsetWidth;
-      bar.style.transition = 'width 0.4s linear';
-      bar.style.width = '100%';
+      bar.style.transition = 'width 0.35s linear';
+      bar.style.width = '85%'; // v70.160 建圖完成才補滿
     }
     setTimeout(() => {
       // v70.125 buildZone throw 時舊版 inner setTimeout 永不排程,
@@ -6115,6 +6115,7 @@ window.__boot = function () {
       try { buildZone(id, { spawn }); }
       catch (e) { window.__WARP_ERR125__ = String(e && e.message || e); }
       finally {
+        if (bar) { bar.style.transition = 'width 0.15s linear'; bar.style.width = '100%'; }
         setTimeout(() => {
           if (mask) mask.classList.remove('on');
           TRANSIT.busy = false;
@@ -6874,9 +6875,13 @@ window.__boot = function () {
         const M = WORLD_MAPS[b.dataset.map];
         const minLv = (M && M.lv) ? M.lv[0] : 1;
         const myLv = (window.__SAVE__ && window.__SAVE__.PROG) ? (window.__SAVE__.PROG.lv || 1) : 1;
-        if (myLv < minLv && !window.confirm('⚠ ' + (M ? M.cn : b.dataset.map) +
-          ' 推薦等級 Lv.' + minLv + '~' + ((M && M.lv) ? M.lv[1] : minLv) +
-          '，你目前 Lv.' + myLv + '，怪物可能秒殺你。仍要傳送嗎？')) return;
+        if (myLv < minLv) {
+          const msg160 = '⚠ ' + (M ? M.cn : b.dataset.map) + ' 推薦等級 Lv.' + minLv + '~' +
+            ((M && M.lv) ? M.lv[1] : minLv) + '，你目前 Lv.' + myLv + '，怪物可能秒殺你。仍要傳送嗎？';
+          const go160 = () => { warpTo(b.dataset.map); el.classList.remove('on'); };
+          if (window.__CONFIRM160__) { window.__CONFIRM160__(msg160, go160); return; }
+          if (!window.confirm(msg160)) return;
+        }
         warpTo(b.dataset.map); el.classList.remove('on'); return;
       }
       if (e.target === el) el.classList.remove('on');
@@ -11013,8 +11018,8 @@ window.__ART__ = (function () {
       const it = I[id];
       if (it.kind === 'card' || it.kind === 'stone') startSocket(id);
       else if (it.kind === 'use') {
-        showTip('<b>' + it.name + '</b><em>此版本尚未開放使用</em>', e.clientX, e.clientY);
-        setTimeout(hideTip, 1600);
+        if (window.__USE160__ && window.__USE160__(id)) { hideTip(); renderBag(); }
+        else { showTip('<b>' + it.name + '</b><em>現在無法使用</em>', e.clientX, e.clientY); setTimeout(hideTip, 1600); }
       } else openModal(id);
     });
     grid.addEventListener('click', (e) => {
@@ -15255,6 +15260,7 @@ function makeFrame(dir, role, i, n) {
       if (invCount(d.id) <= 0) { toast('沒有 ' + d.name + ' 了', 900); return; }
       const p = window.__RO3__ ? window.__RO3__.player : null;
       if (!p || p.dead) return;
+      if (window.__USE160__ && window.__USE160__(d.id)) { cd[i] = 0.5; sync(); return; } // v70.160 與背包同一套
       let healed = 0, sp = 0;
       if (d.id === 'redPot') healed = 150;
       else if (d.id === 'bluePot') sp = 80;
@@ -16636,14 +16642,15 @@ function makeFrame(dir, role, i, n) {
           if (window.__REBIRTH__) window.__REBIRTH__.testTo99();
           box.classList.remove('on');
         } else if (a === 'reset') {
-          if (!confirm('確定要清除存檔、重新開始嗎？')) return;
-          try {
+          const doReset160 = () => { try {
             localStorage.removeItem(KEY);
             localStorage.removeItem(K_BAK);
             Object.keys(localStorage).filter((k) => k.indexOf(K_BAD) === 0)
               .forEach((k) => localStorage.removeItem(k));
           } catch (err) {}
-          location.reload();
+          location.reload(); };
+          if (window.__CONFIRM160__) window.__CONFIRM160__('確定要清除存檔、重新開始嗎？此動作無法復原。', doReset160, { danger: true, double: true });
+          else if (confirm('確定要清除存檔、重新開始嗎？') && confirm('再次確認：真的要清除存檔嗎？')) doReset160();
         }
       });
     }

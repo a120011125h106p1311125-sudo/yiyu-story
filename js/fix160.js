@@ -1,0 +1,106 @@
+/* v70.160 六項批:消耗品統一/RO確認框/輪詢隱藏暫停(須早載) */
+(function () {
+  'use strict';
+  /* ---- 4. 輪詢量測+隱藏暫停:只攔 <=250ms 守衛輪詢,>250ms(存檔等)不動 ---- */
+  var stats = { registered: 0, fast: 0, skippedHidden: 0, byDelay: {} };
+  var origSI = window.setInterval;
+  if (origSI && !window.__POLL160__) {
+    window.setInterval = function (fn, delay) {
+      var args = Array.prototype.slice.call(arguments, 2);
+      var d = +delay || 0;
+      stats.registered++; stats.byDelay[d] = (stats.byDelay[d] || 0) + 1;
+      if (d > 0 && d <= 250) stats.fast++;
+      var wrapped = function () {
+        if (d > 0 && d <= 250 && typeof document !== 'undefined' && document.hidden) {
+          stats.skippedHidden++; return;
+        }
+        return fn.apply(this, args);
+      };
+      return origSI.call(window, wrapped, delay);
+    };
+  }
+  window.__POLL160__ = function () { return JSON.parse(JSON.stringify(stats)); };
+
+  /* ---- 3. RO 風確認框 ---- */
+  window.__CONFIRM160__ = function (msg, onYes, opts) {
+    opts = opts || {};
+    var old = document.getElementById('confirm160');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var box = document.createElement('div');
+    box.id = 'confirm160';
+    box.style.cssText = 'position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;background:rgba(20,16,8,.45)';
+    var card = document.createElement('div');
+    card.style.cssText = 'max-width:min(86vw,380px);background:linear-gradient(#fff8e7,#f3e3bd);border:2px solid #8a6d3b;border-radius:12px;padding:18px 20px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:15px/1.6 sans-serif;color:#3a2c14;text-align:center';
+    var text = document.createElement('div'); text.textContent = msg;
+    var row = document.createElement('div');
+    row.style.cssText = 'margin-top:16px;display:flex;gap:12px;justify-content:center';
+    var no = document.createElement('button'); no.textContent = '取消';
+    var yes = document.createElement('button'); yes.textContent = '確定';
+    var btn = 'min-width:96px;min-height:44px;border-radius:8px;border:1px solid #8a6d3b;font-size:15px;cursor:pointer;';
+    no.style.cssText = btn + 'background:#fffdf5;color:#3a2c14';
+    yes.style.cssText = btn + (opts.danger ? 'background:#b03a2e;color:#fff' : 'background:#5b8c3e;color:#fff');
+    function close() { if (box.parentNode) box.parentNode.removeChild(box); document.removeEventListener('keydown', onKey, true); }
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }
+    no.addEventListener('click', close);
+    box.addEventListener('click', function (e) { if (e.target === box) close(); });
+    var armed = false;
+    yes.addEventListener('click', function () {
+      if (opts.double && !armed) {
+        armed = true; text.textContent = '再次確認：' + msg; yes.textContent = '真的確定';
+        return;
+      }
+      close(); if (onYes) onYes();
+    });
+    document.addEventListener('keydown', onKey, true);
+    row.appendChild(no); row.appendChild(yes);
+    card.appendChild(text); card.appendChild(row); box.appendChild(card);
+    document.body.appendChild(box);
+    if (no.focus) no.focus();
+    return box;
+  };
+
+  /* ---- 1. 消耗品統一(背包雙擊與快捷欄共用) ---- */
+  var EFFECTS = {
+    redPot: { hp: 150 }, bluePot: { sp: 80 }, apple: { hp: 30 },
+    yfruit: { full: true }, flyWing: { warp: true }
+  };
+  window.__USE160__ = function (id) {
+    var fx = EFFECTS[id];
+    if (!fx) return false;
+    var R = window.__ROITEM__, G = window.__RO3__;
+    if (!R || !G || !G.player || G.player.dead) return false;
+    var slot = null;
+    for (var i = 0; i < R.INV.length; i++) if (R.INV[i].id === id && R.INV[i].n > 0) { slot = R.INV[i]; break; }
+    if (!slot) return false;
+    var p = G.player, healed = 0, sp = 0;
+    if (fx.warp) {
+      var M = G.WORLD_MAPS && G.ZONE ? G.WORLD_MAPS[G.ZONE.id] : null;
+      var r = G.boundRect ? G.boundRect(M) : null;
+      if (!r) return false;
+      var placed = false;
+      for (var t = 0; t < 80 && !placed; t++) {
+        var x = r.x0 + Math.random() * (r.x1 - r.x0);
+        var z = r.z0 + Math.random() * (r.z1 - r.z0);
+        if (Math.hypot(x - p.pos.x, z - p.pos.z) < 5) continue;
+        if (G.pointBlocked && G.pointBlocked(x, z, 0.62)) continue;
+        p.pos.x = x; p.pos.z = z; placed = true;
+      }
+      if (!placed) return false;
+      p.goal = null; p.moveTarget = null; p.target = null;
+    } else {
+      var wantHp = fx.full ? p.maxHp - p.hp : Math.min(fx.hp || 0, p.maxHp - p.hp);
+      var wantSp = fx.full ? p.maxSp - p.sp : Math.min(fx.sp || 0, p.maxSp - p.sp);
+      if (wantHp <= 0 && wantSp <= 0) return false; // 滿血不浪費
+      healed = Math.max(0, Math.round(wantHp)); sp = Math.max(0, Math.round(wantSp));
+      p.hp += healed; p.sp += sp;
+    }
+    slot.n -= 1;
+    if (slot.n <= 0) R.INV.splice(R.INV.indexOf(slot), 1);
+    if (R.refresh) R.refresh();
+    if (G.spawnNumber && typeof THREE !== 'undefined') {
+      if (healed > 0) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.6, p.pos.z), '+' + healed, 'heal');
+      if (sp > 0) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), '+' + sp, 'spmana');
+    }
+    return true;
+  };
+})();

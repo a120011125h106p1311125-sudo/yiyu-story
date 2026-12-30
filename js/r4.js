@@ -269,11 +269,11 @@
         toastMsg('名牌顯示：' + (settings.nameplate === 'always' ? '常駐' : '懸停/目標/近距離'));
       });
       mk('r4PickBtn', function () {
-        return '🧲 自動拾取：' + (settings.autoPick ? '開' : '關（點撿）');
+        return '🧲 掉落：普通自動撿、稀有點標籤';
       }, function () {
         settings.autoPick = !settings.autoPick;
         save();
-        toastMsg('自動拾取：' + (settings.autoPick ? '開（走近吸附）' : '關（點掉落/點標籤撿）'));
+        toastMsg('掉落：普通自動撿、裝備卡片點標籤撿');
       });
     }
     paint();

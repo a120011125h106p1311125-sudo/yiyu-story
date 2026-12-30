@@ -2,7 +2,7 @@
    METAUI · 商店 / 懸賞 / 成就 / 稱號 的統一入口（v64.0）
    - 左側只加一顆「☰」工具鈕（不與既有 7 顆快捷鈕打架），點開列出入口
    - 系統選單（⚙）加入 4 個入口（手機主要走這裡）
-   - 快捷鍵：Alt+H 商店　Alt+Q 懸賞　Alt+K 成就　T 稱號（Alt+B 圖鑑/Alt+W 倉庫為原版，v70.37 起由本檔唯一仲裁防重複開啟）
+   - 快捷鍵：點按 商店　點按 懸賞　點按 成就　T 稱號（點按 圖鑑/點按 倉庫為原版，v70.37 起由本檔唯一仲裁防重複開啟）
    ========================================================================= */
 (function () {
   'use strict';
@@ -101,9 +101,9 @@
   function menu() {
     const box = document.getElementById('sysMenu');
     if (!box) return;
-    // v70.35 Alt+O 等標示重複：sysMenu 可能被重建或 menu() 被多次呼叫，
+    // v70.35 點按 等標示重複：sysMenu 可能被重建或 menu() 被多次呼叫，
     // 先清掉同名舊按鈕再注入，保證每個入口只出現一次。
-    // v70.37：舊標示（商店Alt+B/世界王Alt+W）直接移除，不再與新標示並存重複；
+    // v70.37：舊標示（商店點按/世界王點按）直接移除，不再與新標示並存重複；
     // 其餘入口以「名稱」去重（不看快捷鍵後綴），同名只留一個。
     const obsolete = ['雜貨商店（點按開啟）','世界王（點按開啟）'];
     const bases = ['雜貨商店','每日懸賞','威望商店','副本難度','世界王','寵物','收集冊','成就・魔物圖鑑','稱號'];
@@ -141,11 +141,11 @@
   let keysOn = false;
   function keys() {
     if (keysOn) return; keysOn = true;
-    // v70.36 Alt+B/W 重複開啟：codex+bestiary 都綁 Alt+B、app 倉庫綁 Alt+W，
+    // v70.36 點按/W 重複開啟：codex+bestiary 都綁 點按、app 倉庫綁 點按，
     // 且都用 capture+stopPropagation（擋不住同 target 其他 listener），
     // 一按就圖鑑+資料表+商店／倉庫+世界王同時開。本檔 script 在 worldplus
     // 之前載入，立即註冊成為第一個 capture listener，stopImmediatePropagation
-    // 唯一仲裁：Alt+B=圖鑑、Alt+W=倉庫（照操作說明），商店改 Alt+H、世界王改 Alt+X。
+    // 唯一仲裁：點按=圖鑑、點按=倉庫（照操作說明），商店改 點按、世界王改 點按。
     window.addEventListener('keydown', (e) => {
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
       const t = e.target;
@@ -167,7 +167,7 @@
       else if (k === 'r') hit(() => call('__REPSHOP__', 'open', '威望商店尚未就緒'));
       else if (k === 'd') hit(() => call('__DIF__', 'open', '副本尚未就緒'));
       else if (k === 'f') hit(() => call('__PETX__', 'open', '寵物尚未就緒'));
-      else if (k === 'o') hit(() => call('__COL__', 'toggle', '收集冊尚未就緒')); // v70.38 Alt+O 對稱開關
+      else if (k === 'o') hit(() => call('__COL__', 'toggle', '收集冊尚未就緒')); // v70.38 點按 對稱開關
     }, true);
   }
   keys();

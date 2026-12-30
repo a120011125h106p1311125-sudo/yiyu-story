@@ -8,7 +8,7 @@
    - 狀態存 localStorage：yiyuDaily_v1（不動 roSave_v1 三槽格式）；
      日期用本地 YYYY-MM-DD，跨日自動重置任務、防同日重領。
    - 獎勵走既有 API：player.gold / __SAVE__.gainExp / __ROITEM__ 背包。
-   - 入口：☰ 選單「每日・簽到」＋ Alt+Y；面板掛 body、pointer-events:auto。
+   - 入口：☰ 選單「每日・簽到」＋ 點按；面板掛 body、pointer-events:auto。
    ========================================================================= */
 (function () {
   'use strict';
@@ -283,7 +283,7 @@
         rollDay();
         if (S.kill < 30) {
           S.kill += 1; save();
-          if (S.kill >= 30 && !S.claimed.kill) toast('每日任務完成：<b>討伐魔物</b>　Alt+Y 領取');
+          if (S.kill >= 30 && !S.claimed.kill) toast('每日任務完成：<b>討伐魔物</b>　點按 領取');
           paint(); paintEntry();
         }
       } catch (e) {}

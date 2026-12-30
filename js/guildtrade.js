@@ -15,7 +15,7 @@
    （state 機 active→sold/expired/cancelled→claimed，claimed 後鎖死）。
    經濟：上架費 5%（最低 5z）、成交手續費 10%、定價上限參考價 x5；
    捐獻每日貢獻上限、擺攤每日營業額上限，防膨脹。
-   入口：☰ 選單「公會・拍賣・交易」＋ Alt+T；面板 pointer-events:auto。
+   入口：☰ 選單「公會・拍賣・交易」＋ 點按；面板 pointer-events:auto。
    ========================================================================= */
 (function () {
   'use strict';

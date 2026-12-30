@@ -304,7 +304,7 @@
     el.classList.add('on');
   }
 
-  // v70.38 Alt+O 對稱：再按一次關閉（open 只開不關，toggle 開關對稱）
+  // v70.38 點按 對稱：再按一次關閉（open 只開不關，toggle 開關對稱）
   function isOpen() { const el = $('colPanel'); return !!(el && el.classList.contains('on')); }
   function close() { const el = $('colPanel'); if (el) el.classList.remove('on'); }
   function toggle(tab) { if (isOpen()) close(); else open(tab); }

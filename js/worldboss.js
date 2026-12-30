@@ -13,7 +13,7 @@
    - 公告：前 5 分鐘預告、刷新（或待補刷）公告、擊破公告（偵測
      __WB__.state().kills 增加）；每場每事件只公告一次，狀態存
      localStorage yiyuWorldBoss_v1，防重整重複公告。不動三槽格式。
-   - 入口：☰ 選單「世界王」＋ Alt+R；面板掛 body、pointer-events:auto。
+   - 入口：☰ 選單「世界王」＋ 點按；面板掛 body、pointer-events:auto。
    ========================================================================= */
 (function () {
   'use strict';

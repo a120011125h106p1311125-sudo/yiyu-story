@@ -8,7 +8,7 @@
 
   /* ---- P0-1 聊天/輸入時熱鍵全停 ----
      根因:多個全域 keydown(capture)未查 e.target 是否 INPUT/TEXTAREA,
-     打字 Alt+E/A/C/S/W/T/M、F1~F9、m/l/j/p/wasd 全觸發面板/技能/移動。
+     打字 點按/A/C/S/W/T/M、F1~F9、m/l/j/p/wasd 全觸發面板/技能/移動。
      源頭 handler 已逐一補 typing 檢查(app/guildtrade/storypet/title/fix754);
      本防護 capture 先行兜底未盤點模組(worldplus 等):
      - Alt 組合/F1~F9:stopPropagation+preventDefault(輸入框不需要)

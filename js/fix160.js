@@ -73,6 +73,15 @@
     for (var i = 0; i < R.INV.length; i++) if (R.INV[i].id === id && R.INV[i].n > 0) { slot = R.INV[i]; break; }
     if (!slot) return false;
     var p = G.player, healed = 0, sp = 0;
+    /* v70.162 同步素質上限,保留 HP/SP 絕對值不按比例縮放(舊 maxHp 壓低根除) */
+    var hpBefore162 = p.hp, spBefore162 = p.sp, maxBefore162 = p.maxHp;
+    try {
+      if (window.__ROSTAT__ && window.__ROSTAT__.apply) {
+        window.__ROSTAT__.apply();
+        p.hp = Math.min(p.maxHp, hpBefore162);
+        p.sp = Math.min(p.maxSp, spBefore162);
+      }
+    } catch (e) {}
     if (fx.warp) {
       var M = G.WORLD_MAPS && G.ZONE ? G.WORLD_MAPS[G.ZONE.id] : null;
       var r = G.boundRect ? G.boundRect(M) : null;
@@ -98,9 +107,14 @@
     if (slot.n <= 0) R.INV.splice(R.INV.indexOf(slot), 1);
     if (R.refresh) R.refresh();
     if (G.spawnNumber && typeof THREE !== 'undefined') {
-      if (healed > 0 || fx.hp || fx.full) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.6, p.pos.z), '+' + healed, 'heal');
-      if (sp > 0 || fx.sp) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), '+' + sp, 'spmana');
+      if (healed > 0) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.6, p.pos.z), '+' + healed, 'heal');
+      else if (fx.hp || fx.full) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.6, p.pos.z), 'HP 已滿', 'heal');
+      if (sp > 0) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), '+' + sp, 'spmana');
+      else if (fx.sp) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), 'SP 已滿', 'spmana');
     }
+    window.__LASTUSE162__ = { id: id, hpBefore: hpBefore162, maxHpBefore: maxBefore162,
+      maxHp: p.maxHp, hpAfter: p.hp, healed: healed, sp: sp,
+      left: (function () { var n = 0; R.INV.forEach(function (x) { if (x.id === id) n += x.n; }); return n; })() };
     return true;
   };
 })();

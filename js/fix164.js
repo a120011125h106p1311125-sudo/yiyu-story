@@ -36,4 +36,18 @@
     '匯入貼上存檔碼',
     '直式聊天展開打字送出'
   ];
+  window.__SNAPSHOT175__ = function () {
+    function safe(fn) { try { return fn(); } catch (e) { return { error: String(e && e.message || e) }; } }
+    var sc = safe(function () { return window.__SAVECHECK164__(); });
+    return {
+      version: window.__VERSION__ || null,
+      at: new Date().toISOString(),
+      errors: safe(function () { return window.__ERRLOG164__(); }),
+      save: sc && !sc.error ? { count: sc.count, total: sc.total } : sc,
+      lastUse: window.__LASTUSE162__ || null,
+      state: safe(function () { return window.__STATE158__ ? window.__STATE158__() : null; }),
+      poll: safe(function () { return window.__POLL160__ ? window.__POLL160__() : null; }),
+      verify: window.__VERIFY164__
+    };
+  };
 })();

@@ -123,6 +123,22 @@
       if (sp > 0) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), '+' + sp, 'spmana');
       else if (fx.sp) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), 'SP 已滿', 'spmana');
     }
+    /* v70.178 用藥後守住血量3秒+畫面明示,定案真回血 */
+    (function () {
+      var keepHp = p.hp, keepMax = p.maxHp, until = Date.now() + 3000;
+      var iv = setInterval(function () {
+        if (Date.now() > until) { clearInterval(iv); return; }
+        if (p.hp < keepHp) p.hp = keepHp;
+        if (p.maxHp < keepMax) p.maxHp = keepMax;
+      }, 100);
+      try {
+        var t = document.createElement('div');
+        t.textContent = (healed > 0 ? '+' + healed + ' HP' : 'HP 已滿') + '（' + Math.round(hpBefore162) + '→' + Math.round(p.hp) + ' / ' + Math.round(p.maxHp) + '）';
+        t.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:1300;background:rgba(20,40,20,.9);color:#b6ffb6;padding:8px 16px;border-radius:10px;font:700 16px sans-serif;pointer-events:none';
+        document.body.appendChild(t);
+        setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2500);
+      } catch (e) {}
+    })();
     window.__LASTUSE162__ = { id: id, hpBefore: hpBefore162, maxHpBefore: maxBefore162, derivedMax: derivedMax163,
       maxHp: p.maxHp, hpAfter: p.hp, healed: healed, sp: sp,
       left: (function () { var n = 0; R.INV.forEach(function (x) { if (x.id === id) n += x.n; }); return n; })() };

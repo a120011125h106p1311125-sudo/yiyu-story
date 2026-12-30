@@ -88,6 +88,18 @@
     /* v70.176 上限下限:公式 900/300 起跳,低於此是舊存檔壞值,回復不被假上限封頂 */
     if (p.maxHp < 900) p.maxHp = 900;
     if (p.maxSp < 300) p.maxSp = 300;
+    /* v70.179 單一權威:滿血/滿SP不扣藥水,擋下提示 */
+    if ((fx.hp && !fx.sp && p.hp >= p.maxHp) || (fx.sp && !fx.hp && p.sp >= p.maxSp)) {
+      try {
+        var t179 = document.createElement('div');
+        t179.textContent = (fx.hp ? 'HP 已滿' : 'SP 已滿') + '（' + Math.round(fx.hp ? p.hp : p.sp) + ' / ' + Math.round(fx.hp ? p.maxHp : p.maxSp) + '），未使用';
+        t179.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:1300;background:rgba(40,30,10,.92);color:#ffe9a8;padding:8px 16px;border-radius:10px;font:700 16px sans-serif;pointer-events:none';
+        document.body.appendChild(t179);
+        setTimeout(function () { if (t179.parentNode) t179.parentNode.removeChild(t179); }, 2000);
+      } catch (e) {}
+      window.__LASTUSE162__ = { id: id, hpBefore: p.hp, maxHp: p.maxHp, hpAfter: p.hp, healed: 0, blockedFull: true };
+      return true;
+    }
     if (fx.warp) {
       var M = G.WORLD_MAPS && G.ZONE ? G.WORLD_MAPS[G.ZONE.id] : null;
       var r = G.boundRect ? G.boundRect(M) : null;
@@ -149,10 +161,34 @@
     try {
       var p = window.__RO3__ && window.__RO3__.player;
       if (!p) return;
-      var hp = document.querySelector('.vit-row.hp em');
-      if (hp) hp.textContent = Math.round(p.hp) + ' / ' + Math.round(p.maxHp);
-      var sp = document.querySelector('.vit-row.sp em');
-      if (sp) sp.textContent = Math.round(p.sp) + ' / ' + Math.round(p.maxSp);
+      document.querySelectorAll('.vit-row.hp em').forEach(function (hp) { hp.textContent = Math.round(p.hp) + ' / ' + Math.round(p.maxHp); });
+      document.querySelectorAll('.vit-row.sp em').forEach(function (sp) { sp.textContent = Math.round(p.sp) + ' / ' + Math.round(p.maxSp); });
     } catch (e) {}
   }, 300);
+})();
+/* v70.179 螢幕方向鍵:按住移動(手機/工具皆可),放開停 */
+(function () {
+  function build() {
+    if (document.getElementById('dpad179') || !document.body) return;
+    var pad = document.createElement('div');
+    pad.id = 'dpad179';
+    pad.style.cssText = 'position:fixed;left:12px;bottom:96px;z-index:900;display:grid;grid-template-columns:44px 44px 44px;grid-template-rows:44px 44px 44px;gap:2px;opacity:.75';
+    var dirs = [['', ''], ['up', '▲'], ['', ''], ['left', '◀'], ['down', '▼'], ['right', '▶'], ['', ''], ['', ''], ['', '']];
+    dirs.forEach(function (d) {
+      var b = document.createElement('button');
+      b.textContent = d[1];
+      b.style.cssText = 'border-radius:10px;border:1px solid rgba(120,90,40,.6);background:rgba(255,248,231,.85);font-size:16px;touch-action:none;' + (d[0] ? '' : 'visibility:hidden');
+      if (d[0]) {
+        var on = function (e) { e.preventDefault(); if (window.__KEYMV__) window.__KEYMV__[d[0]] = true; };
+        var off = function () { if (window.__KEYMV__) window.__KEYMV__[d[0]] = false; };
+        b.addEventListener('pointerdown', on);
+        b.addEventListener('pointerup', off);
+        b.addEventListener('pointerleave', off);
+        b.addEventListener('pointercancel', off);
+      }
+      pad.appendChild(b);
+    });
+    document.body.appendChild(pad);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();

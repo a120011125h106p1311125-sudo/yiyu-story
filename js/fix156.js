@@ -101,94 +101,13 @@ window.addEventListener('pointerdown', function (e) {
   if (e.button === 2 && socketOn()) { e.preventDefault(); cancelSocket(); }
 }, true);
 
-/* ================= 輸入焦點 ================= */
-var kbHeld = {};
-function isMoveKey(e) {
-  var k = (e.key || '').toLowerCase();
-  return k === 'w' || k === 'a' || k === 's' || k === 'd' ||
-    e.code === 'ArrowUp' || e.code === 'ArrowDown' ||
-    e.code === 'ArrowLeft' || e.code === 'ArrowRight';
-}
-function typingEl(e) {
-  var t = e && e.target;
-  return (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) ? t : null;
-}
+/* ================= 輸入焦點(v70.157 移除 blur 重送+鍵盤意圖疊層) ================= */
 function blurChat() {
   var ae = document.activeElement;
   if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.blur) ae.blur();
   var inp = document.querySelector && document.querySelector('#chatInput129');
   if (inp && document.activeElement === inp && inp.blur) inp.blur();
 }
-var redispatching = false;
-window.addEventListener('keydown', function (e) {
-  if (e.altKey || e.ctrlKey || e.metaKey) return;
-  var t = typingEl(e);
-  if (t && isMoveKey(e) && !redispatching) {
-    /* 聊天聚焦吃移動鍵:空輸入才退焦點重送(有文字保留打字,不劫持聊天) */
-    var val = (t.value === undefined || t.value === null) ? '' : String(t.value);
-    if (val.trim() === '') {
-      if (t.blur) t.blur();
-      redispatching = true;
-      try {
-        var ev = new KeyboardEvent('keydown', {
-          key: e.key, code: e.code, bubbles: true, cancelable: true
-        });
-        (document.body || window).dispatchEvent(ev);
-      } catch (err) {}
-      redispatching = false;
-    }
-    return;
-  }
-  if (!t && isMoveKey(e)) {
-    kbHeld[e.code || e.key] = true;
-    window.__FIX156_KB__ = 1; /* 鍵盤意圖:舊權威停打回出生/清目的地 */
-  }
-}, true);
-window.addEventListener('keyup', function (e) {
-  if (isMoveKey(e)) {
-    delete kbHeld[e.code || e.key];
-    if (!Object.keys(kbHeld).length) window.__FIX156_KB__ = 0;
-  }
-}, true);
-window.addEventListener('blur', function () {
-  kbHeld = {}; window.__FIX156_KB__ = 0;
-});
-
-/* ================= 點地覆蓋層 fallback ================= */
-var OVERLAY_SEL = '#fix152Layer,#dmgLayer,#atmosTint,#atmosGlow,#atmosBubbles,' +
-  '#fix154Dest,#fix154Guide,#fix154Zone,.ro-sock-cur';
-function isOverlayTarget(el) {
-  if (!el || el.tagName === 'CANVAS') return false;
-  if (el === document.body || el === document.documentElement) return true;
-  if (el.closest && el.closest(OVERLAY_SEL)) return true;
-  /* 純顯示覆蓋層:本身與祖先都不是互動/面板元素,且蓋滿或大面積 */
-  if (el.closest && el.closest('button,input,textarea,select,a,[role="button"]')) return false;
-  return false;
-}
-function groundDest(R, clientX, clientY, W, H) {
-  if (!R || !R.camera || typeof THREE === 'undefined') return null;
-  var ndc = new THREE.Vector2((clientX / W) * 2 - 1, -(clientY / H) * 2 + 1);
-  var rc = new THREE.Raycaster();
-  rc.setFromCamera(ndc, R.camera);
-  var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  var out = new THREE.Vector3();
-  if (!rc.ray.intersectPlane(plane, out)) return null;
-  var ct = R.projectTarget
-    ? R.projectTarget(new THREE.Vector3(out.x, 0, out.z), 0.5, R.player.pos.x, R.player.pos.z)
-    : out;
-  return { x: ct.x, z: ct.z };
-}
-window.addEventListener('pointerdown', function (e) {
-  if (e.button !== 0 || socketOn() || window.__LOBBY_ON__) return;
-  if (!isOverlayTarget(e.target)) return;
-  var R = window.__RO3__;
-  if (!R || !R.player || !R.player.pos || R.player.dead) return;
-  var dest = groundDest(R, e.clientX, e.clientY, window.innerWidth, window.innerHeight);
-  if (!dest) return;
-  R.player.target = null; R.player.lootTarget = null;
-  R.player.goal = null; R.player.blockT = 0; R.player.detourN = 0;
-  R.player.moveTarget = dest; /* fix155 navTick 接手繞路 */
-}, true);
 
 /* ================= 進世界 / __ROITEM__ 出現強制取消 ================= */
 var roitemSeen = false, enteredZone = null;
@@ -210,13 +129,13 @@ if (document.addEventListener) document.addEventListener('DOMContentLoaded', can
 setInterval(function () {
   try { socketTick(); } catch (e) {}
   try { worldTick(); } catch (e2) {}
-  window.__FIX156_STATE__ = { socket: socketOn(), kb: !!window.__FIX156_KB__, zone: enteredZone };
+  window.__FIX156_KB__ = 0; /* v70.157 無鍵盤意圖疊層 */
+  window.__FIX156_STATE__ = { socket: socketOn(), kb: false, zone: enteredZone };
 }, 50);
 
 window.__FIX156_CORE__ = {
   socketOn: socketOn, cancelSocket: cancelSocket, cleanSocketDom: cleanSocketDom,
   bindAllClose: bindAllClose, pruneOrphanBars: pruneOrphanBars,
-  isOverlayTarget: isOverlayTarget, groundDest: groundDest,
-  blurChat: blurChat, worldTick: worldTick, isMoveKey: isMoveKey
+  blurChat: blurChat, worldTick: worldTick
 };
 })();

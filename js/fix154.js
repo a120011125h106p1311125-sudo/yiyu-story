@@ -1,5 +1,5 @@
-/* FIX154 v70.154 六項:移動繞路/鑲嵌殘留UI點擊/名牌不穿UI/
-   南門導引/野外戰鬥自檢/手機直式。基準v70.153名牌寵物不回歸。 */
+/* FIX154 v70.154 六項(UI點擊/名牌不穿UI/南門導引/戰鬥自檢/直式/目的地標記)。
+   v70.157 移除 A* navTick+鑲嵌清除疊層:移動回 app 原 mover,鑲嵌在 fix155/156。 */
 (function () {
 'use strict';
 if (window.__FIX154__) return; window.__FIX154__ = 1;
@@ -44,112 +44,15 @@ function mount() { [destEl, guideEl, zoneEl].forEach(function (e) {
   if (!e.parentNode && document.body) document.body.appendChild(e); }); }
 if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 
-/* ---- 1 移動碰撞繞路:A*格網(用pointBlocked同源碰撞表) ---- */
-function astar(R, sx, sz, gx, gz) {
-  var B = 34, step = 1.0;
-  function key(x, z) { return Math.round(x / step) + ',' + Math.round(z / step); }
-  function blocked(x, z) {
-    if (Math.abs(x) > B || z < -38 || z > 34) return true;
-    return R.pointBlocked && R.pointBlocked(x, z, 0.55);
-  }
-  if (blocked(gx, gz)) { /* 目的地在障礙內:找最近可走格 */
-    var found = null;
-    for (var r = 1; r <= 4 && !found; r++)
-      for (var a = 0; a < 16 && !found; a++) {
-        var nx = gx + Math.cos(a / 16 * 6.283) * r, nz = gz + Math.sin(a / 16 * 6.283) * r;
-        if (!blocked(nx, nz)) found = [nx, nz];
-      }
-    if (!found) return null; gx = found[0]; gz = found[1];
-  }
-  var open = [{ x: sx, z: sz, g: 0, f: Math.hypot(gx - sx, gz - sz), p: null }];
-  var seen = {}; seen[key(sx, sz)] = open[0];
-  var dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-  var iter = 0;
-  while (open.length && iter++ < 4000) {
-    var bi = 0;
-    for (var i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
-    var cur = open.splice(bi, 1)[0];
-    if (Math.hypot(cur.x - gx, cur.z - gz) < 1.2) {
-      var path = [], n = cur;
-      while (n) { path.unshift([n.x, n.z]); n = n.p; }
-      path.push([gx, gz]);
-      return path;
-    }
-    for (var d = 0; d < 8; d++) {
-      var nx2 = cur.x + dirs[d][0] * step, nz2 = cur.z + dirs[d][1] * step;
-      if (blocked(nx2, nz2)) continue;
-      var k = key(nx2, nz2), g = cur.g + Math.hypot(dirs[d][0], dirs[d][1]) * step;
-      if (seen[k] && seen[k].g <= g) continue;
-      var node = { x: nx2, z: nz2, g: g, f: g + Math.hypot(gx - nx2, gz - nz2), p: cur };
-      seen[k] = node; open.push(node);
-    }
-  }
-  return null;
-}
-var route154 = null, stuck154 = { x: 0, z: 0, t: 0 };
-function navTick(R) {
-  if (window.__FIX155__) return; /* v70.155 移動單一權威在 fix155 */
-  var p = R.player, pp = p.pos;
-  var goal = p.goal || p.moveTarget;
-  /* 目的地標記 */
+/* ---- 1 目的地標記(只顯示,不寫 moveTarget/goal;v70.157 移除 A* 導航疊層) ---- */
+function destTick(R) {
+  var p = R.player, goal = p.goal || p.moveTarget;
   if (goal && R.toScreen && !p.target) {
     var s = R.toScreen(goal.x, (R.terrainY ? R.terrainY(goal.x, goal.z) : 0), goal.z);
     destEl.style.display = 'block';
     destEl.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px)';
   } else destEl.style.display = 'none';
-  if (!goal || p.target) { route154 = null; return; }
-  /* 沿既有路徑走 */
-  if (route154 && route154.length) {
-    var wp = route154[0];
-    if (Math.hypot(wp[0] - pp.x, wp[1] - pp.z) < 0.7) route154.shift();
-    if (route154.length) {
-      wp = route154[0];
-      if (!p.moveTarget || Math.hypot(p.moveTarget.x - wp[0], p.moveTarget.z - wp[1]) > 0.1)
-        p.moveTarget = { x: wp[0], z: wp[1] };
-      return;
-    }
-    route154 = null;
-  }
-  /* 直線被擋或卡住>0.8秒:算繞路 */
-  var now = Date.now();
-  if (Math.hypot(pp.x - stuck154.x, pp.z - stuck154.z) > 0.3) {
-    stuck154 = { x: pp.x, z: pp.z, t: now };
-  }
-  var lineHit = R.lineBlocked && Math.hypot(goal.x - pp.x, goal.z - pp.z) > 1.5 &&
-    R.lineBlocked(pp.x, pp.z, goal.x, goal.z, 0.5);
-  var stuck = now - stuck154.t > 800 && Math.hypot(goal.x - pp.x, goal.z - pp.z) > 1.5;
-  if (lineHit || stuck) {
-    var path = astar(R, pp.x, pp.z, goal.x, goal.z);
-    if (path && path.length > 1) {
-      if (!p.goal) p.goal = { x: goal.x, z: goal.z };
-      route154 = path.slice(1);
-      p.detourN = 0; p.blockT = 0;
-      stuck154.t = now;
-    }
-  }
 }
-
-/* ---- 2 鑲嵌提示殘留清除 ---- */
-function socketTick() {
-  if (window.__FIX155__) return; /* v70.155 鑲嵌單一權威在 fix155 */
-  var bar = document.querySelector('.ro-sock-bar');
-  var cur = document.querySelector('.ro-sock-cur');
-  if (bar && bar.classList.contains('on') && cur && !cur.classList.contains('on')) {
-    bar.classList.remove('on'); /* 提示條殘留:游標已關=模式已結束 */
-  }
-  if (cur && !cur.classList.contains('on') && document.body.style.cursor === 'none')
-    document.body.style.cursor = '';
-}
-document.addEventListener('keydown', function (e) {
-  if (window.__FIX155__) return; /* v70.155 ESC 取消鑲嵌在 fix155 */
-  if (e.key === 'Escape') {
-    document.querySelectorAll('.ro-sock-bar.on,.ro-sock-cur.on').forEach(function (el) {
-      el.classList.remove('on'); });
-    document.querySelectorAll('.has-hole').forEach(function (el) {
-      el.classList.remove('has-hole'); });
-    if (document.body.style.cursor === 'none') document.body.style.cursor = '';
-  }
-}, true);
 
 /* ---- 3 名牌不穿UI:牌中心落在真UI矩形內就藏 ---- */
 function tagTick() {
@@ -181,7 +84,6 @@ function guideTick(R) {
       zoneEl.style.display = 'block';
       zoneUntil154 = Date.now() + 2600;
     }
-    route154 = null;
   }
   if (Date.now() > zoneUntil154) zoneEl.style.display = 'none';
   var def = zid === 'prontera' ? { x: 0, z: 31.2, label: '南門出口' } /* v70.155 終點在觸發帶 z>30.8 內 */
@@ -214,19 +116,17 @@ function combatTick(R) {
     if (m.hp !== undefined && m.hp < 0) { m.hp = 0; fixed++; }
   });
   window.__FIX154_STATE__ = { zone: R.ZONE.id, monsters: mons.length,
-    target: !!(p.target && !p.target.dead), route: route154 ? route154.length : 0,
+    target: !!(p.target && !p.target.dead), route: 0,
     combatFixed: fixed };
 }
 
 setInterval(function () {
   mount();
-  socketTick();
   var R = window.__RO3__;
   if (!R || !R.ZONE || !R.player || !R.player.pos) return;
-  try { navTick(R); } catch (e) {}
+  try { destTick(R); } catch (e) {}
   try { guideTick(R); } catch (e2) {}
   try { combatTick(R); } catch (e3) {}
   try { tagTick(); } catch (e4) {}
 }, 150);
-window.__FIX154_ASTAR__ = astar;
 })();

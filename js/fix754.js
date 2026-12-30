@@ -121,13 +121,8 @@
       nx = cand.x; nz = cand.z; placed = true;
     }
     if (!placed) {
-      // v70.155 route 期間不清除目的地,卡住由 fix155 重算 A*
-      if (window.__FIX155_ROUTE__ || window.__FIX156_KB__) { lastPos = [p.pos.x, p.pos.z]; stuckSince = now; return; } // v70.156 鍵盤意圖不清目的地
-      // 前方是建築/水域且側移也無路：停下，不穿牆
-      p.moveTarget = null; p.goal = null;
-      p.vx = 0; p.vz = 0;
-      lastPos = [p.pos.x, p.pos.z];
-      return;
+      /* v70.157 不清目的地/不打回:卡住交給 mover detour/側移,脫困只做安全推出。 */
+      lastPos = [p.pos.x, p.pos.z]; stuckSince = now; return;
     }
     p.pos.x = nx; p.pos.z = nz;
     p.pos.y = R.terrainY ? R.terrainY(nx, nz) : p.pos.y;

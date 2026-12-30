@@ -163,7 +163,7 @@ function depthUpdate(ctx){
     }
   }
   // 南門往返:目的地在副本門另一側時先走中央通道
-  if(R.player&&R.player.moveTarget&&!R.player.goal&&!window.__FIX155_ROUTE__){ // v70.156 route期間不劫持路點
+  if(R.player&&R.player.moveTarget&&!R.player.goal){ // v70.157 原 mover goal 語意:南門往返走中央通道
     var mt=R.player.moveTarget,pp=R.player.pos,pz2=ctx.layout.portal[1];
     if((pp.z<pz2-2&&mt.z>pz2+2)||(pp.z>pz2+2&&mt.z<pz2-2)){
       R.player.goal=mt.clone?mt.clone():{x:mt.x,z:mt.z};
@@ -174,11 +174,7 @@ function depthUpdate(ctx){
   if(R.player&&R.pointBlocked&&R.resolveColliders&&
      R.pointBlocked(R.player.pos.x,R.player.pos.z,0.5)){
     R.resolveColliders(R.player.pos,0.5,null,R.player.pos.x,R.player.pos.z+3);
-    if(R.pointBlocked(R.player.pos.x,R.player.pos.z,0.5)&&
-       !window.__FIX155_ROUTE__&&!window.__FIX156_KB__){ // v70.156 移動意圖期間不打回出生/不清目的地,卡住由fix155重算/側移
-      R.player.pos.x=ctx.layout.spawnSafe[0];R.player.pos.z=ctx.layout.spawnSafe[1];
-      R.player.moveTarget=null;R.player.goal=null;
-    }
+    /* v70.157 不打回出生/不清目的地:推不開交給 mover detour/側移,舊權威不再競寫。 */
     if(R.player.sprite)R.player.sprite.position.copy(R.player.pos);
   }
   if(now-(depthUpdate._sp||0)>1000){

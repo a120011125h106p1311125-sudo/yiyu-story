@@ -5,6 +5,40 @@
    - 全部角色 / 怪物 / 植物皆為 Sprite 紙片人
    - 離屏 Canvas 256x256 繪製貼圖
    ========================================================================= */
+
+/* v70.157 結構批:進世界統一清旗標 + 鍵盤側移純函數(只由 updatePlayer 呼叫) */
+window.__ENTER_WORLD157__ = function () {
+  window.__LOBBY_ON__ = false;
+  window.__GPAUSE__ = false;
+  try { document.body.classList.remove('lobby-on'); } catch (e) {}
+  return true;
+};
+/* 頂障礙側移:pos 就地側移一步;blocked(x,z)/lineClear(ax,az,bx,bz) 由 mover 傳入統一碰撞核心。
+   state={side} 跨幀保留選邊,前方通了由 mover 清 side。回傳是否側移。 */
+window.__SIDESTEP157__ = function (pos, intent, blocked, lineClear, step, state) {
+  var aheadX = pos.x + intent[0] * 0.9, aheadZ = pos.z + intent[1] * 0.9;
+  if (!blocked(aheadX, aheadZ)) { state.side = null; return false; }
+  var sides = [[-intent[1], intent[0]], [intent[1], -intent[0]]];
+  function score(t) {
+    var ok = 0;
+    for (var off = 0.5; off <= 3.5; off += 0.5) {
+      var ex = pos.x + t[0] * off, ez = pos.z + t[1] * off;
+      if (blocked(ex, ez) || !lineClear(pos.x, pos.z, ex, ez)) continue;
+      var ax = ex + intent[0], az = ez + intent[1];
+      if (!blocked(ax, az) && lineClear(ex, ez, ax, az)) return 100 - off;
+      ok++;
+    }
+    return ok;
+  }
+  if (!state.side) state.side = score(sides[0]) >= score(sides[1]) ? sides[0] : sides[1];
+  for (var tries = 0; tries < 2; tries++) {
+    var t = state.side;
+    var nx = pos.x + t[0] * step, nz = pos.z + t[1] * step;
+    if (!blocked(nx, nz) && lineClear(pos.x, pos.z, nx, nz)) { pos.x = nx; pos.z = nz; return true; }
+    state.side = (t === sides[0]) ? sides[1] : sides[0];
+  }
+  return false;
+};
 window.__boot = function () {
   'use strict';
   const __t0 = performance.now();
@@ -1970,10 +2004,21 @@ window.__boot = function () {
       projectTarget(p.moveTarget, 0.5, p.pos.x, p.pos.z);
     }
     const hitC = resolveColliders(p.pos, 0.5, p, p.lastX, p.lastZ);
+    /* v70.157 繞路寫進 mover:鍵盤/搖桿頂障礙切線側移(原 resolveColliders 滑動+側移),
+       點地繞點走下方原 detour;不再有 fix154/155/156 導航疊層競寫 moveTarget/goal。 */
+    if ((kx || kz) && !p.target) {
+      const kl157 = Math.hypot(kx, kz) || 1;
+      p.__side157 = p.__side157 || { side: null };
+      window.__SIDESTEP157__(p.pos, [kx / kl157, kz / kl157],
+        (x, z) => pointBlocked(x, z, 0.5),
+        (ax, az, bx, bz) => !lineBlocked(ax, az, bx, bz, 0.5),
+        Math.max(0.06, baseSpd * dt), p.__side157);
+      clampToBound(p.pos);
+    } else if (p.__side157) p.__side157.side = null;
     // v41.8：點到建築後方、或鎖定的怪物在障礙物另一側時，
     // 沿障礙物外緣取一個順路繞點，不再頂牆原地卡住
     const pursuit = p.target && !p.target.dead ? p.target.pos : null;
-    if (hitC && moving && (p.moveTarget || pursuit) && !window.__FIX155_ROUTE__) { // v70.155 route 期間移動單一權威在 fix155,停舊 detour 清除
+    if (hitC && moving && (p.moveTarget || pursuit)) { // v70.157 原 mover detour(點地繞點),無導航疊層
       p.blockT += dt;
       if (p.blockT > 0.18) {
         const goal = p.goal || (p.moveTarget
@@ -25796,7 +25841,17 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
   let lastT = performance.now();
   function tick(nowMs) {
     requestAnimationFrame(tick);
-    if (window.__GPAUSE__) { lastT = nowMs; return; }   // 選角大廳就地暫停：不模擬、不渲染
+    if (window.__GPAUSE__) {
+      /* v70.157 主迴圈健康檢查:已在世界且無大廳 UI 卻暫停=進世界漏清旗標,自動解除。
+         真大廳(returnToLobby 同時設 __LOBBY_ON__+大廳顯示)不解除。 */
+      var _lb157 = document.getElementById('lobby');
+      var _lobbyUi157 = window.__LOBBY_ON__ && _lb157 &&
+        (_lb157.classList.contains('on') || _lb157.style.display !== 'none');
+      if (window.__RO3__ && !_lobbyUi157) {
+        window.__ENTER_WORLD157__();
+        console.warn('[v70.157] GPAUSE stuck in world, auto-cleared');
+      } else { lastT = nowMs; return; }   // 選角大廳就地暫停：不模擬、不渲染
+    }
     // v43.7：dt 一定夾在 0～0.05，負 dt（rAF 時間戳比初始 lastT 早）會讓速度變 NaN
     let dt = Math.min(Math.max((nowMs - lastT) / 1000, 0), 0.05);
     lastT = nowMs;
@@ -26331,7 +26386,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       p = Math.min(100, p + 7 + Math.random() * 13);
       bar.style.width = p.toFixed(0) + '%';
       document.getElementById('lbPct').textContent = p.toFixed(0) + '%';
-      if (p >= 100) { clearInterval(iv); setTimeout(() => location.reload(), 380); }
+      if (p >= 100) { clearInterval(iv); window.__ENTER_WORLD157__(); setTimeout(() => location.reload(), 380); }
     }, 110);
     if (text) document.getElementById('lbLoading').querySelector('.t').textContent = text;
   }
@@ -26345,9 +26400,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
     if (host) host.style.display = 'none';
     document.getElementById('lbChar').classList.remove('on');
     document.getElementById('lbTitle').classList.remove('out');
-    document.body.classList.remove('lobby-on');
-    window.__LOBBY_ON__ = false;
-    window.__GPAUSE__ = false;
+    window.__ENTER_WORLD157__(); // v70.157 統一清暫停+大廳旗標
     return true;
   }
 
@@ -26367,9 +26420,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
       var c = document.getElementById('lbChar'); if (c) c.classList.remove('on');
       var t = document.getElementById('lbTitle'); if (t) t.classList.remove('out');
       var lb = document.getElementById('lobby'); if (lb) { lb.classList.remove('on'); lb.style.display = 'none'; }
-      document.body.classList.remove('lobby-on');
-      window.__LOBBY_ON__ = false;
-      window.__GPAUSE__ = false;
+      window.__ENTER_WORLD157__(); // v70.157 統一清暫停+大廳旗標
       mode = 'play';
       var ld = document.getElementById('loading'); if (ld) ld.style.display = '';
       window.__BOOT_WORLD__();
@@ -26427,7 +26478,7 @@ window.__MOBS_BOSS_ART__ = {"treant": {"idle": ["assets/embedded/d81a1df72aaf01d
   /* 無法寫入存檔時的保底進入：關掉大廳、就地建世界 */
   function fallbackEnter() {
     try {
-      window.__LOBBY_ON__ = false;
+      window.__ENTER_WORLD157__(); // v70.157 原漏清 __GPAUSE__:回大廳再進世界主迴圈永久暫停
       mode = 'play';
       const l = document.getElementById('lobby');
       if (l) { l.classList.remove('on'); l.style.display = 'none'; }

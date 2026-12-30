@@ -84,7 +84,10 @@
         p.hp = Math.min(p.maxHp, hpBefore162);
         p.sp = Math.min(p.maxSp, spBefore162);
       }
-    } catch (e) {}
+    } catch (e) { derivedMax163 = 'err:' + (e && e.message); }
+    /* v70.176 上限下限:公式 900/300 起跳,低於此是舊存檔壞值,回復不被假上限封頂 */
+    if (p.maxHp < 900) p.maxHp = 900;
+    if (p.maxSp < 300) p.maxSp = 300;
     if (fx.warp) {
       var M = G.WORLD_MAPS && G.ZONE ? G.WORLD_MAPS[G.ZONE.id] : null;
       var r = G.boundRect ? G.boundRect(M) : null;
@@ -108,7 +111,12 @@
     }
     slot.n -= 1;
     if (slot.n <= 0) R.INV.splice(R.INV.indexOf(slot), 1);
+    var hpAfter176 = p.hp, spAfter176 = p.sp, maxAfter176 = p.maxHp;
     if (R.refresh) R.refresh();
+    /* v70.176 refresh 內的 apply 按比例縮放可能把回復吃掉,寫回回復後數值 */
+    if (p.hp < hpAfter176) p.hp = hpAfter176;
+    if (p.sp < spAfter176) p.sp = spAfter176;
+    if (p.maxHp < maxAfter176) p.maxHp = maxAfter176;
     if (G.spawnNumber && typeof THREE !== 'undefined') {
       if (healed > 0) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.6, p.pos.z), '+' + healed, 'heal');
       else if (fx.hp || fx.full) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.6, p.pos.z), 'HP 已滿', 'heal');

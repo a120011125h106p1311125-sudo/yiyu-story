@@ -74,10 +74,13 @@
     if (!slot) return false;
     var p = G.player, healed = 0, sp = 0;
     /* v70.162 同步素質上限,保留 HP/SP 絕對值不按比例縮放(舊 maxHp 壓低根除) */
-    var hpBefore162 = p.hp, spBefore162 = p.sp, maxBefore162 = p.maxHp;
+    var hpBefore162 = p.hp, spBefore162 = p.sp, maxBefore162 = p.maxHp, derivedMax163 = null;
     try {
-      if (window.__ROSTAT__ && window.__ROSTAT__.apply) {
-        window.__ROSTAT__.apply();
+      /* v70.163 只讀 derived 上限,不呼叫 apply()(比例填滿+render 例外會跳過還原) */
+      if (window.__ROSTAT__ && window.__ROSTAT__.derived) {
+        var d163 = window.__ROSTAT__.derived();
+        if (d163 && d163.maxHp > 0) { derivedMax163 = d163.maxHp; p.maxHp = d163.maxHp; }
+        if (d163 && d163.maxSp > 0) p.maxSp = d163.maxSp;
         p.hp = Math.min(p.maxHp, hpBefore162);
         p.sp = Math.min(p.maxSp, spBefore162);
       }
@@ -112,7 +115,7 @@
       if (sp > 0) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), '+' + sp, 'spmana');
       else if (fx.sp) G.spawnNumber(new THREE.Vector3(p.pos.x, 2.2, p.pos.z), 'SP 已滿', 'spmana');
     }
-    window.__LASTUSE162__ = { id: id, hpBefore: hpBefore162, maxHpBefore: maxBefore162,
+    window.__LASTUSE162__ = { id: id, hpBefore: hpBefore162, maxHpBefore: maxBefore162, derivedMax: derivedMax163,
       maxHp: p.maxHp, hpAfter: p.hp, healed: healed, sp: sp,
       left: (function () { var n = 0; R.INV.forEach(function (x) { if (x.id === id) n += x.n; }); return n; })() };
     return true;

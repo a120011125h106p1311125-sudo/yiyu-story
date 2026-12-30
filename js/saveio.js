@@ -8,7 +8,7 @@
     var o = {};
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
-      if (k && (k.indexOf('ro') === 0 || (k.indexOf('yiyu') === 0 && k !== 'yiyuPreImportBackup')) && !RESERVED.test(k)) /* v70.168 yiyu鍵一併備份 */ o[k] = localStorage.getItem(k);
+      if (k && (k.indexOf('ro') === 0 || (k.indexOf('yiyu') === 0 && k !== 'yiyuPreImportBackup' && k !== 'yiyuCloudCode' && k !== 'yiyuCloudMeta')) && !RESERVED.test(k)) /* v70.168 yiyu鍵一併備份 */ o[k] = localStorage.getItem(k);
     }
     return o;
   }
@@ -47,7 +47,7 @@
     if (obj && obj.roSave_v1) {
       var keys = {};
       Object.keys(obj).forEach(function (k) {
-        if (k.indexOf('ro') === 0 || (k.indexOf('yiyu') === 0 && k !== 'yiyuPreImportBackup')) keys[k] = typeof obj[k] === 'string' ? obj[k] : JSON.stringify(obj[k]);
+        if (k.indexOf('ro') === 0 || (k.indexOf('yiyu') === 0 && k !== 'yiyuPreImportBackup' && k !== 'yiyuCloudCode' && k !== 'yiyuCloudMeta')) keys[k] = typeof obj[k] === 'string' ? obj[k] : JSON.stringify(obj[k]);
       });
       return { kind: 'full-backup', slots: {}, keys: keys };
     }
@@ -63,7 +63,7 @@
     });
     var nKeys = 0;
     if (b.keys) Object.keys(b.keys).forEach(function (k) {
-      if ((k.indexOf('ro') === 0 || (k.indexOf('yiyu') === 0 && k !== 'yiyuPreImportBackup')) && !RESERVED.test(k)) {
+      if ((k.indexOf('ro') === 0 || (k.indexOf('yiyu') === 0 && k !== 'yiyuPreImportBackup' && k !== 'yiyuCloudCode' && k !== 'yiyuCloudMeta')) && !RESERVED.test(k)) {
         localStorage.setItem(k, typeof b.keys[k] === 'string' ? b.keys[k] : JSON.stringify(b.keys[k]));
         nKeys++;
       }

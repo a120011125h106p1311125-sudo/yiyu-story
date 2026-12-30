@@ -101,14 +101,7 @@ window.addEventListener('pointerdown', function (e) {
   if (e.button === 2 && socketOn()) { e.preventDefault(); cancelSocket(); }
 }, true);
 
-/* ================= 輸入焦點(v70.157 移除 blur 重送+鍵盤意圖疊層) ================= */
-function blurChat() {
-  var ae = document.activeElement;
-  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.blur) ae.blur();
-  var inp = document.querySelector && document.querySelector('#chatInput129');
-  if (inp && document.activeElement === inp && inp.blur) inp.blur();
-}
-
+/* v70.158:blurChat 殘留移除,聊天焦點只由 fix129 源頭 guard 處理。 */
 /* ================= 進世界 / __ROITEM__ 出現強制取消 ================= */
 var roitemSeen = false, enteredZone = null;
 function worldTick() {
@@ -121,7 +114,6 @@ function worldTick() {
   if (enteredZone !== R.ZONE.id) {
     enteredZone = R.ZONE.id;
     cancelSocket(); /* 進世界/切圖第一 tick 無殘留 */
-    blurChat();     /* 進世界聊天不聚焦,WASD 直接走 */
   }
 }
 cancelSocket();
@@ -136,6 +128,6 @@ setInterval(function () {
 window.__FIX156_CORE__ = {
   socketOn: socketOn, cancelSocket: cancelSocket, cleanSocketDom: cleanSocketDom,
   bindAllClose: bindAllClose, pruneOrphanBars: pruneOrphanBars,
-  blurChat: blurChat, worldTick: worldTick
+  worldTick: worldTick
 };
 })();

@@ -1420,6 +1420,7 @@ window.__boot = function () {
   };
   // WASD／方向鍵直接移動（點擊移動仍保留）
   const KEYMV = { up: false, down: false, left: false, right: false, run: false };
+  window.__KEYMV__ = KEYMV; /* v70.158 狀態讀值 */
   player.sprite = makeSprite(TEX.sword.idle, 2.5, 2.5);
   player.shadow = makeShadow(1.5);
   // 角色是最重要的視覺主體：不讓山坡、樹幹或前排物件把人整個蓋掉
@@ -4289,7 +4290,11 @@ window.__boot = function () {
   // v41.5：WASD／方向鍵直接走，Shift 加速；按下方向鍵會接手點擊移動
   function typingNow(ev) {
     const t = ev.target;
-    return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable));
+    /* v70.158:fix129 空聊天移動鍵 capture 先 blur 再放行同一事件,
+       事件 target 仍是輸入框,故以 activeElement 判定是否真在打字;
+       已 blur 放行者不算 typing,KEYMV 收得到。 */
+    return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) &&
+      document.activeElement === t);
   }
   function stopAutoMove() {
     player.target = null; player.moveTarget = null; player.goal = null; player.blockT = 0; player.detourN = 0;

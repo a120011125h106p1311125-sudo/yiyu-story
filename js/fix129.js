@@ -72,6 +72,19 @@
   /* ---- 全鍵防護(capture,先於 app/hotbar/所有模組) ---- */
   function guard(e) {
     if (typing(e)) {
+      /* v70.158 源頭放行:聊天空輸入+移動鍵(WASD/方向鍵)先 blur,
+         不 stopPropagation,同一事件繼續到 app KEYMV(不再疊 blur 重送層);
+         preventDefault 防字元插入。聊天有文字/IME/修飾鍵照舊全停打字。
+         ArrowUp/Down 歷史只在有文字時(空輸入歸移動)。 */
+      var inChat0 = input && (e.target === input || document.activeElement === input);
+      var moveKey = /^[wasd]$/i.test(e.key || '') ||
+        /^Arrow(Up|Down|Left|Right)$/.test(e.key || '');
+      if (inChat0 && moveKey && !e.altKey && !e.ctrlKey && !e.metaKey &&
+          !e.isComposing && !(input.value || '')) {
+        e.preventDefault();
+        if (document.activeElement === input) input.blur();
+        return;
+      }
       e.stopPropagation();
       if (e.type !== 'keydown') return;
       var inChat = input && (e.target === input || document.activeElement === input);
@@ -201,6 +214,7 @@
   guardChat();
   setInterval(guardChat, 3000);
 
-  window.__FIX129__ = { version: '70.129', focusChat: function () { ensureInput(); if (input) input.focus(); },
-    get input() { return input; } };
+  window.__FIX129__ = { version: '70.158', focusChat: function () { ensureInput(); if (input) input.focus(); },
+    get input() { return input; },
+    get chatLen() { return input ? (input.value || '').length : null; } };
 })();

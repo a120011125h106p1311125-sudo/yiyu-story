@@ -9,6 +9,8 @@ window.__FIX156_KB__ = 0;
 window.__STATE157__ = function () {
   var R = window.__RO3__, p = R && R.player;
   var ae = document.activeElement;
+  var km = window.__KEYMV__ || {};
+  var ci = document.getElementById ? document.getElementById('chatInput129') : null;
   var s = {
     version: window.__VERSION__ || null,
     GPAUSE: !!window.__GPAUSE__,
@@ -20,9 +22,12 @@ window.__STATE157__ = function () {
     goal: p && p.goal ? { x: +p.goal.x.toFixed(2), z: +p.goal.z.toFixed(2) } : null,
     dead: !!(p && p.dead),
     cast: !!(p && p.cast),
-    socket: !!(window.__ROITEM__ && window.__ROITEM__.socketOn && window.__ROITEM__.socketOn())
+    socket: !!(window.__ROITEM__ && window.__ROITEM__.socketOn && window.__ROITEM__.socketOn()),
+    keymv: { up: !!km.up, down: !!km.down, left: !!km.left, right: !!km.right },
+    chatLen: ci ? (ci.value || '').length : null
   };
   try { console.log('[STATE157]', JSON.stringify(s)); } catch (e) {}
   return s;
 };
+window.__STATE158__ = window.__STATE157__; /* v70.158 別名,欄位同上 */
 })();

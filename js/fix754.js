@@ -671,7 +671,7 @@
     var petSp = window.__PET__ && window.__PET__.sprite && window.__PET__.sprite();
     var petTag = document.getElementById('petTag');
     if (petSp && petTag && R.toScreen) {
-      var petOk = window.__PET__.on && petSp.visible && petSp.material &&
+      var petOk = petSp.visible && petSp.material &&
         texOk758(petSp.material.map) && Math.abs(petSp.scale.y) > 0.5;
       if (!petOk) { if (petTag.style.display !== 'none') petTag.style.display = 'none'; }
       else {

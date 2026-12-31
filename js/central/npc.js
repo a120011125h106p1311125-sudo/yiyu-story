@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=979', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=989', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-male','boy','elder','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
 /* v70.138 guardfix走路幀重新置中(原frame5/6/7內容中心0.62-0.77偏右,
@@ -59,7 +59,7 @@ function fbEntry(name){
   var img = new Image(); img.decoding = 'async';
   if ('fetchPriority' in img) img.fetchPriority = 'high';
   var t = new THREE.Texture(img);
-  t.anisotropy = 16; t.generateMipmaps = true;
+  t.anisotropy = 4; t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
   var entry = { img: img, ready: false, tex: t };
@@ -101,7 +101,7 @@ function makeActor(g, sheet, x, z, kind){ /* v70.232 居民14人各用不同shee
   if (sheet) {
     var se = sheetEntry(sheet);
     var t = new THREE.Texture(se.img);
-    t.anisotropy = 16; t.generateMipmaps = true;
+    t.anisotropy = 4; t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
     t.repeat.set(1/8 - 4/4096, 1/4 - 4/2048); /* 分數內縮,2048衍生版同比例不變 */
@@ -226,7 +226,7 @@ function update(ctx){
        顯示保底,兩者皆未就緒本體不顯示且bodyTexReady=false */
     if (!a.single && a.sheetEntry && a.sheetEntry.ready) {
       if (a.sp.material.map !== a.tex) { a.sp.material.map = a.tex; a.tex.needsUpdate = true; a.sp.material.needsUpdate = true; }
-      var frame = a.walking ? 4 + (Math.floor(a.walkDist/0.42)%4) : (Math.floor(now/340)%4);
+      var frame = a.walking ? 4 + (Math.floor(a.walkDist/0.42)%4) : 0; /* idle static */
       a.frame138 = frame;
       a.visualCenterOffset = a.sheet === 'guardfix'
         ? GUARDFIX_VC138[a.dir][frame] : 0; /* v70.138 視覺中心偏移實測表 */

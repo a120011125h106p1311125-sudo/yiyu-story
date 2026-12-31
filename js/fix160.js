@@ -246,3 +246,7 @@ b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropaga
 
 /* v70.244 中央只留central NPC,隱藏townplus重複本體名牌 */
 setInterval(function(){try{var T=window.__TOWNPLUS__;if(!T)return;(T.npcsRaw()||[]).forEach(function(n){if(n.sp)n.sp.visible=false;if(n.tag)n.tag.style.display='none';if(n.ring)n.ring.visible=false;if(n.ownerSp)n.ownerSp.visible=false;});}catch(e){}},500);
+
+/* v70.245 全域NPC名牌去重+說明鈕touch */
+setInterval(function(){try{var seen={};document.querySelectorAll('.plusTag').forEach(function(t){var k=t.textContent.trim();if(seen[k])t.style.display='none';seen[k]=1;});}catch(e){}},500);
+setInterval(function(){try{var b=document.getElementById('helpToggle754');if(b&&!b.__t245){b.__t245=1;b.style.pointerEvents='auto';b.addEventListener('touchend',function(e){e.preventDefault();b.click();},{passive:false});}}catch(e){}},400);

@@ -109,7 +109,7 @@ function freeze152(R) {
       seen249[a.kind] = 1;
     }
     if (a.grp) a.grp.visible = true; /* v70.250 功能NPC本體必顯 */
-    if (a.sp) { a.sp.visible = true;
+    if (a.sp) { a.sp.visible = true; if (a.sp.material && a.sp.material.map) a.sp.material.map.needsUpdate = true; /* v70.253 貼圖每幀上傳防本體隱形 */
       if (a.sp.material) { a.sp.material.opacity = 1; a.sp.material.depthTest = false; }
       a.sp.renderOrder = 800 + a.z; }
   });

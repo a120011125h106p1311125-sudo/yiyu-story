@@ -253,3 +253,6 @@ setInterval(function(){try{var b=document.getElementById('helpToggle754');if(b&&
 
 /* v70.246 隱藏舊居民名牌避免重複浮空 */
 setInterval(function(){try{document.querySelectorAll('.npc-name130,.npc-name131').forEach(function(t){t.style.display='none';});}catch(e){}},300);
+
+/* v70.253 說明面板寬度強制 */
+setInterval(function(){var p=document.querySelector('#hud .panel');if(p){p.style.setProperty('width','min(520px,92vw)','important');p.style.setProperty('left','50%','important');p.style.setProperty('transform','translateX(-50%)','important');p.style.setProperty('position','fixed','important');p.style.setProperty('top','64px','important');}},400);

@@ -2,9 +2,9 @@
 README_#U03a3#U2551#U00f1#U00b5#U00c4#U00d1#U00b5#U00fb#U00e7#U03a3#U2557#U2562.md	26338	360	a03ed4a944d0
 _loader.html	3629	85	7f740773d8c4
 _worker.js	3108	65	55ffd762d107
-index.html	24369	408	9371e80c9341
+index.html	24369	408	70b2410a885f
 manifest.webmanifest	464	23	d9cf9e5d6e57
-sw.js	5088	143	f96b084249f0
+sw.js	5088	143	7b76f84c8b9e
 vercel.json	5213	140	532a9a75de98
 assets/art/cottage_1.png	233319	0	19c6a5b434e8
 assets/art/cottage_1.webp	208602	0	51c5481dc764
@@ -30,7 +30,7 @@ assets/char/knight_sheet.webp	1788736	0	609fb3b5a943
 assets/char/lordknight_sheet.webp	1911034	0	fe087131f393
 assets/char/mage_sheet.webp	1818070	0	51baf6635c85
 assets/char/monk_sheet.webp	1569986	0	8ccf590c05c1
-assets/char/novice_sheet.webp	1177206	0	fe02d780e74c
+assets/char/novice_sheet.webp	3118502	0	a84bffddd5f3
 assets/char/priest_sheet.webp	2119320	0	1cd5e8a4814c
 assets/char/sniper_sheet.webp	1825134	0	0d58c4ec0cab
 assets/char/sword_sheet.webp	1925584	0	7f62d583a233
@@ -2722,7 +2722,7 @@ css/ro-skin.css	20779	794	d33fd52c1d7a
 docs/release-checklist.md	2046	34	647d672e0d57
 js/achieve.js	19780	379	f320340f7746
 js/aline.js	3873	30	63b908597ec6
-js/app.min.js	1219654	26867	c8777347cd81
+js/app.min.js	1219674	26867	150212684a49
 js/b1line.js	12073	103	6918e10b45fe
 js/b2line.js	12064	92	e6f0c509a59a
 js/b3line.js	14705	126	ec839f6c9f98
@@ -2751,7 +2751,7 @@ js/metaui.js	10768	188	eebbd674f35d
 js/mobart.js	10510	186	8edc1e538db2
 js/mobname.js	10748	211	70437c986a23
 js/petplus.js	10399	201	c3e079e65064
-js/preload.js	5610	115	deb51f797ee9
+js/preload.js	5610	115	a85d00cdda6c
 js/propart.js	7000	170	742aa32a1cd4
 js/r4.js	13210	316	63c1249aea89
 js/saveio.js	11137	210	b7095d4b301e
@@ -2762,7 +2762,7 @@ js/three.min.js.gz	153954	0	31ed61e453c1
 js/title.js	12161	250	d787f2bab4eb
 js/townrebuild.js	27839	482	0a1a1b19cc23
 js/tutorial.js	9477	191	6b8f88d32c25
-js/version.js	802	16	096c14e93b64
+js/version.js	802	16	b557c8cd5e53
 js/visfix.js	49351	878	e12e903914b8
 js/weaponfix.js	2498	46	a9d239963b4f
 js/worldboss.js	11468	250	9e4c98d9891a
@@ -2771,5 +2771,5 @@ js/central/buildings.js	1191	23	8e20b021d70e
 js/central/collision.js	9316	192	1326341d5848
 js/central/core.js	6772	132	655e000059e0
 js/central/ground.js	819	12	3e445ecaaf7f
-js/central/npc.js	14547	267	6e55c4ff9d8c
+js/central/npc.js	14547	267	66e8637138cf
 yiyu_pkg/.gitignore	8	1	56537ebe0316

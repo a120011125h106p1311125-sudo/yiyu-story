@@ -53,14 +53,14 @@ function build(g, ctx) {
         'float dTile = rectSdf(p, vec2(0.0,2.0), vec2(17.5,21.5));',
         pads,
         'float tileM = 1.0 - smoothstep(-1.7, 1.7, dTile + (n1 - 0.5) * 2.6);',
-        'vec3 gCol = oneTex(uGrass, p, 5.0, 0.41) * vec3(0.78,0.88,0.66);',
-        'vec3 tCol = oneTex(uTile, p, 5.4, 0.12) * vec3(1.02,0.98,0.88);',
+        'vec3 gCol = mix(oneTex(uGrass,p,13.0,0.41),oneTex(uGrass,p+vec2(31.7,17.3),7.9,-0.57),0.42) * vec3(0.78,0.88,0.66);',
+        'vec3 tCol = mix(oneTex(uTile,p,14.5,0.12),oneTex(uTile,p+vec2(23.1,41.9),8.7,-0.63),0.45) * vec3(1.02,0.98,0.88);', /* v70.231 廣場石磚大尺度雙採樣破方格重複 */
         'vec3 groundCol = mix(gCol, tCol, tileM);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
         'diffuseColor.rgb *= groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-111'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-231'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

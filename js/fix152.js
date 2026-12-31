@@ -123,9 +123,7 @@ function freeze152(R) {
           pw = grp.parent.getWorldPosition(new THREE.Vector3()); } catch (e) {}
         grp.position.set(s[0] - pw.x, grp.position.y, s[1] - pw.z);
       } else sp.position.set(s[0], sp.position.y, s[1]);
-      sp.visible = true;
-      if (sp.material) { sp.material.opacity = 1; sp.material.depthTest = false; }
-      sp.renderOrder = 800 + s[1];
+      sp.visible = false; /* v70.248 模板NPC重複隱藏 */
     });
   }
 }

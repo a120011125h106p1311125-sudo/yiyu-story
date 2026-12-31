@@ -4,7 +4,7 @@
    CacheStorage；之後每次開啟 js/css/貼圖直接本機讀，不再走 CDN。 */
 'use strict';
 
-var VER = '993'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
+var VER = '994'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
 var CACHE = 'ro3-cache-v' + VER;
 var HTML_CACHE = 'ro3-html-v' + VER;
 

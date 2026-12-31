@@ -243,3 +243,6 @@ setInterval(function(){try{var C=window.__CENTRAL__,n=C&&C.part&&C.part('npc');i
 /* v70.243 說明鈕自建面板保證可開 */
 setInterval(function(){var b=document.getElementById('helpToggle754');if(!b||b.__h243)return;b.__h243=1;b.style.cssText+=';position:fixed!important;top:76px!important;right:18px!important;z-index:2147483647!important;pointer-events:auto!important';
 b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();var d=document.getElementById('help243');if(!d){d=document.createElement('div');d.id='help243';d.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483646;background:#fff8e7;color:#333;padding:16px;border-radius:12px;max-width:520px;width:90%;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.7';d.innerHTML='<b>操作說明</b><br>點地面移動，點怪物攻擊；普通掉落自動撿，稀有掉落近距離顯示標籤、點標籤拾取。<br>技能按鈕在右上，點開可看技能列表。';document.body.appendChild(d);}else d.style.display=d.style.display==='none'?'block':'none';},true);},400);
+
+/* v70.244 中央只留central NPC,隱藏townplus重複本體名牌 */
+setInterval(function(){try{var T=window.__TOWNPLUS__;if(!T)return;(T.npcsRaw()||[]).forEach(function(n){if(n.sp)n.sp.visible=false;if(n.tag)n.tag.style.display='none';if(n.ring)n.ring.visible=false;if(n.ownerSp)n.ownerSp.visible=false;});}catch(e){}},500);

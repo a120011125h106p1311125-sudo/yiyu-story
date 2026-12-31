@@ -51,15 +51,15 @@ function build(g, ctx) {
         'vec2 p = vGW;',
         'float n1 = gNoise(p*0.32) * 0.65 + gNoise(p*0.09+7.0) * 0.35;',
         'float dTile = rectSdf(p, vec2(0.0,2.0), vec2(17.5,21.5));',
-        'float tileM = 1.0 - smoothstep(-7.0, 7.0, dTile + (n1 - 0.5) * 7.0);',
-        'vec3 gCol = oneTex(uGrass,p,52.0,0.0) * vec3(0.95,0.98,0.88);',
-        'vec3 tCol = oneTex(uTile,p,34.0,0.0) * vec3(1.0,0.97,0.90);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
+        'float tileM = 1.0 - smoothstep(-14.0, 14.0, dTile + (n1 - 0.5) * 16.0);',
+        'vec3 gCol = oneTex(uGrass,p,90.0,0.0) * vec3(0.95,0.98,0.88);',
+        'vec3 tCol = oneTex(uTile,p,64.0,0.0) * vec3(1.0,0.97,0.90);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
         'vec3 groundCol = mix(gCol, tCol, tileM);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
         'diffuseColor.rgb *= groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-257'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-261'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

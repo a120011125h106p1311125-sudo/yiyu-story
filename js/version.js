@@ -1,8 +1,8 @@
-/* v70.260 版號單一來源:全站顯示版號與快取號只改這一處。
+/* v70.261 版號單一來源:全站顯示版號與快取號只改這一處。
    index 徽章/fix754/visfix/登入列全讀 window.__VERSION__;
    sw.js 的 VER 由打包檢查與 __CACHE_VER__ 對齊(不一致不出包)。 */
-window.__VERSION__ = 'v70.260';
-window.__CACHE_VER__ = '960';
+window.__VERSION__ = 'v70.261';
+window.__CACHE_VER__ = '961';
 (function () {
   function fill141() {
     var b = document.getElementById('verBig');

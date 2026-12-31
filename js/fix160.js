@@ -261,3 +261,6 @@ setInterval(function(){document.querySelectorAll('div').forEach(function(d){if(d
 
 /* v70.259 說明黑條隱藏+守衛無牌隱藏 */
 setInterval(function(){try{var p=document.querySelector('#hud .panel');if(p&&!p.classList.contains('open232'))p.style.setProperty('display','none','important');document.querySelectorAll('div').forEach(function(d){if(d.textContent&&d.textContent.indexOf('操作說明')===0&&d.offsetWidth>innerWidth*0.7&&!d.id)d.style.display='none';});}catch(e){}},300);
+
+/* v70.261 說明面板預設全隱藏,僅open時顯示 */
+try{var st2=document.createElement('style');st2.textContent='#hud .panel{display:none!important}#hud .panel.open232{display:block!important;width:min(520px,92vw)!important}';document.head.appendChild(st2);}catch(e){}

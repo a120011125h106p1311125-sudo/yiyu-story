@@ -39,7 +39,7 @@
     { name: '齒輪工坊會', emblem: 'violet', lv: 10, note: '艾爾帕蘭工匠聯盟' }
   ];
   var NPC_MEMBERS = [
-    { name: '艾莉亞', job: '祭司', base: 420 }, { name: '凱恩', job: '騎士', base: 380 },
+    { name: '艾莉亞', job: '大主教', base: 420 }, { name: '凱恩', job: '騎士', base: 380 },
     { name: '小滿', job: '獵人', base: 300 }, { name: '羅文', job: '巫師', base: 260 },
     { name: '波利', job: '吉祥物', base: 999 }
   ];

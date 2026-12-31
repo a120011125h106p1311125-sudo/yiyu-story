@@ -12,7 +12,7 @@
   'use strict';
   if (window.__WEAPONFIX__) return;
   var STAFF_JOBS = { mage: 1, wizard: 1, highwizard: 1, acolyte: 1,
-    priest: 1, archbishop: 1, cardinal: 1 };
+    archbishop: 1, cardinal: 1 };
 
   function tick() {
     var now = window.__CHARNOW__;

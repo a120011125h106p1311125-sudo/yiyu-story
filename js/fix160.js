@@ -250,3 +250,6 @@ setInterval(function(){try{var T=window.__TOWNPLUS__;if(!T)return;(T.npcsRaw()||
 /* v70.245 全域NPC名牌去重+說明鈕touch */
 setInterval(function(){try{var seen={};document.querySelectorAll('.plusTag').forEach(function(t){var k=t.textContent.trim();if(seen[k])t.style.display='none';seen[k]=1;});}catch(e){}},500);
 setInterval(function(){try{var b=document.getElementById('helpToggle754');if(b&&!b.__t245){b.__t245=1;b.style.pointerEvents='auto';b.addEventListener('touchend',function(e){e.preventDefault();b.click();},{passive:false});}}catch(e){}},400);
+
+/* v70.246 隱藏舊居民名牌避免重複浮空 */
+setInterval(function(){try{document.querySelectorAll('.npc-name130,.npc-name131').forEach(function(t){t.style.display='none';});}catch(e){}},300);

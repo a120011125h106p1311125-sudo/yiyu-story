@@ -43,7 +43,7 @@ function build(g, ctx) {
       'float gNoise(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.0-2.0*f);\n' +
       ' return mix(mix(gHash(i),gHash(i+vec2(1,0)),f.x),mix(gHash(i+vec2(0,1)),gHash(i+vec2(1,1)),f.x),f.y); }\n' +
       'float rectSdf(vec2 p,vec2 c,vec2 h){ vec2 d=abs(p-c)-h; return length(max(d,0.0))+min(max(d.x,d.y),0.0); }\n' +
-      'vec2 gWarp(vec2 p){ return p + (vec2(gNoise(p*0.33+3.1),gNoise(p*0.33+17.7))-0.5)*0.22; }\n' +
+      'vec2 gWarp(vec2 p){ return p + (vec2(gNoise(p*0.33+3.1),gNoise(p*0.33+17.7))-0.5)*0.9; }\n' +
       'vec3 oneTex(sampler2D t,vec2 p,float span,float ang){\n' +
       ' vec2 q=gWarp(p); float c=cos(ang),sn=sin(ang); q=mat2(c,-sn,sn,c)*q;\n' +
       ' return texture2D(t,q/span+vec2(0.37,0.61)).rgb; }\n') +
@@ -53,13 +53,13 @@ function build(g, ctx) {
         'float dTile = length((p-vec2(0.0,2.0))*vec2(0.055,0.045))-1.0;',
         'float tileM = 1.0 - smoothstep(-0.45, 0.45, dTile + (n1 - 0.5) * 0.55);',
         'vec3 gCol = oneTex(uGrass,p,90.0,0.0) * vec3(0.95,0.98,0.88);',
-        'vec3 tCol = oneTex(uTile,p,64.0,0.0) * vec3(1.0,0.97,0.90);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
+        'vec3 tCol = oneTex(uTile,p,128.0,0.35) * vec3(1.0,0.97,0.90);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
         'vec3 groundCol = mix(gCol, tCol, tileM);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
         'diffuseColor.rgb *= groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-262'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-263'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

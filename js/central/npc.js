@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=990', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=991', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-male','boy','elder','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
 /* v70.138 guardfix走路幀重新置中(原frame5/6/7內容中心0.62-0.77偏右,
@@ -182,11 +182,12 @@ function tagOcclusion(R, L){
   });
 }
 function update(ctx){
+  var now0=Date.now();
   var R = ctx.R, L = ctx.layout, g = ctx.group;
   if (!built || !g) return;
   tagOcclusion(R, L);
   var folk = ensureFolkActors(g);
-  hideOldBodies(R, L);
+  if(!update._hb||now0-update._hb>1000){update._hb=now0;hideOldBodies(R,L);} 
   var mine = actors.filter(function(a){ return a.kind==='folk' || a.kind==='guard'; });
   mine.forEach(function(a,i){
     var f = folk[i]; if (!f) { a.sp.visible=false; a.sh.visible=false; return; }
@@ -230,7 +231,7 @@ function update(ctx){
       a.frame138 = frame;
       a.visualCenterOffset = a.sheet === 'guardfix'
         ? GUARDFIX_VC138[a.dir][frame] : 0; /* v70.138 視覺中心偏移實測表 */
-      a.tex.offset.set(frame/8 + 2/4096, 1-(a.dir+1)/4 + 2/2048);
+      var dRow=a.walking?a.dir:0; a.tex.offset.set(frame/8 + 2/4096, 1-(dRow+1)/4 + 2/2048);
       a.sp.material.opacity = 1; a.usingFallback = false; a.bodyTexReady = true;
       a.sp.scale.set(CELL,CELL,1);
     } else if (a.fbEntry && a.fbEntry.ready) {

@@ -2,7 +2,7 @@
 (function(){'use strict';var C=window.__CENTRAL__;if(!C||C.part('buildings'))return;
 var MATS={};
 function spr(g,file,x,z,w,h){
- if(!MATS[file])MATS[file]=new THREE.SpriteMaterial({map:C.tex('assets/map/routea/'+file),transparent:true,depthTest:false,depthWrite:false,alphaTest:0.35});
+ if(!MATS[file])MATS[file]=new THREE.SpriteMaterial({map:C.tex('assets/map/routea/'+file),transparent:true,depthTest:true,depthWrite:false,alphaTest:0.35});
  var s=new THREE.Sprite(MATS[file]);
  s.scale.set(w,h,1);s.center.set(0.5,0);s.position.set(x,0,z);
  s.renderOrder=100+z;g.add(s);return s;

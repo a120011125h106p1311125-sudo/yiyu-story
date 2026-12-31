@@ -231,7 +231,11 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
 
-try{var st=document.createElement('style');st.textContent='#hud .panel{display:none!important}#skillBtn{position:fixed!important;left:auto!important;right:18px!important;top:120px!important;bottom:auto!important;z-index:2147483647!important;pointer-events:auto!important}#roSkill{position:fixed!important;left:calc(50% - 173px)!important;top:70px!important;z-index:2147483647!important;pointer-events:auto!important}#hud .panel button{pointer-events:auto!important}';document.head.appendChild(st);}catch(e){}
+try{var st=document.createElement('style');st.textContent='#hud .panel{display:block!important;pointer-events:auto!important;cursor:pointer;max-height:82vh;overflow:auto}#hud .panel:not(.open232) .row,#hud .panel:not(.open232) .foot{display:none!important}#skillBtn{position:fixed!important;left:auto!important;right:18px!important;top:120px!important;bottom:auto!important;z-index:2147483647!important;pointer-events:auto!important}#roSkill{position:fixed!important;left:calc(50% - 173px)!important;top:70px!important;z-index:2147483647!important;pointer-events:auto!important}#hud .panel button{pointer-events:auto!important}';document.head.appendChild(st);}catch(e){}
 
 /* v70.230 NPC不重複:同名功能NPC只留一份 */
 setInterval(function(){try{var tp=window.__TOWNPLUS__;if(!tp)return;['npcsRaw'].forEach(function(k){if(!tp[k])return;var seen={};(tp[k]()||[]).forEach(function(n){var key=n.id||n.name||n.label;if(!key)return;if(seen[key]){if(n.sp)n.sp.visible=false;if(n.tag)n.tag.style.display='none';if(n.ring)n.ring.visible=false;}else seen[key]=1;});});}catch(e){}},600);
+
+/* v70.232 說明可點開收合+NPC本體必顯 */
+document.addEventListener('click',function(e){var h=e.target.closest&&e.target.closest('#hud .panel h1');if(h)h.parentNode.classList.toggle('open232');});
+setInterval(function(){try{var C=window.__CENTRAL__,n=C&&C.part&&C.part('npc');if(n&&n.actors)n.actors().forEach(function(a){if(a.grp)a.grp.visible=true;if(a.sp&&a.sp.material&&a.sp.material.map){a.sp.visible=true;a.sp.material.opacity=1;}});}catch(e){}},500);

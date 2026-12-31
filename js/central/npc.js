@@ -74,8 +74,7 @@ function fbEntry(name){
   return entry;
 }
 FB_PRELOAD136.forEach(fbEntry); /* 進中央前優先預載保底本體 */
-function makeActor(g, sheet, x, z, kind){ /* v70.230 NPC不重複:同sheet只建一份 */
-  if(sheet){var ex=actors.filter(function(a){return a.sheet===sheet;})[0]; if(ex) return ex;}
+function makeActor(g, sheet, x, z, kind){ /* v70.232 居民14人各用不同sheet不重複,本體必建 */
   /* v70.137 actor群組:本體+影+名牌(art132掛入)同一群組同一權威;
      居民/守衛update補建也打__central/__routeA,不被purge/覆寫者碰 */
   var grp = new THREE.Group();

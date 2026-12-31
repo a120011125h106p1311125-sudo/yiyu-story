@@ -108,7 +108,8 @@ function freeze152(R) {
       if (seen249[a.kind]) { if (a.grp) a.grp.visible = false; if (a.sp) a.sp.visible = false; if (a.sh) a.sh.visible = false; return; }
       seen249[a.kind] = 1;
     }
-    if (a.bodyTexReady && a.sp) { a.sp.visible = true;
+    if (a.grp) a.grp.visible = true; /* v70.250 功能NPC本體必顯 */
+    if (a.sp) { a.sp.visible = true;
       if (a.sp.material) { a.sp.material.opacity = 1; a.sp.material.depthTest = false; }
       a.sp.renderOrder = 800 + a.z; }
   });

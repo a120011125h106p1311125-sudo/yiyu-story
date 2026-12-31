@@ -227,7 +227,8 @@ function update152() {
     var pHeadY = ps.y - (0.90 - (psp.center ? psp.center.y : 0)) *
       Math.abs(psp.scale.y) * pppu;
     var jb330 = window.__JOB__;
-    var pLabel = (jb330 && jb330.name ? jb330.name() : '') ||
+    var pLabel = (jb330 && jb330.previewName ? jb330.previewName() : '') ||
+      (jb330 && jb330.name ? jb330.name() : '') || /* v70.331 名牌顯示預覽職業名 */
       (window.__CHARNOW__ && window.__CHARNOW__.name) || '';
     if (pLabel && isFinite(ps.x) && isFinite(pHeadY)) {
       var pEl = tagFor('__player330__', pLabel, '#ffffff');

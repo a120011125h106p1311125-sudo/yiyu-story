@@ -14,8 +14,8 @@ var C = window.__CENTRAL__; if (!C || C.part('ground')) return;
 var BASE = 'assets/map/routea/';
 function build(g, ctx) {
   var L = ctx.layout;
-  var tile = C.tex(BASE + 'brick_clean249.webp');
-  var grass = C.tex(BASE + 'grass_clean249.webp');
+  var tile = C.tex(BASE + 'brick_soft251.webp');
+  var grass = C.tex(BASE + 'grass_soft251.webp');
   [tile, grass].forEach(function (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
 
   var base = new THREE.Mesh(new THREE.BoxGeometry(64.4, 0.18, 65.4),
@@ -53,14 +53,14 @@ function build(g, ctx) {
         'float dTile = rectSdf(p, vec2(0.0,2.0), vec2(17.5,21.5));',
         pads,
         'float tileM = 1.0 - smoothstep(-1.7, 1.7, dTile + (n1 - 0.5) * 2.6);',
-        'vec3 gCol = oneTex(uGrass,p,38.0,0.0) * vec3(0.86,0.94,0.76);',
-        'vec3 tCol = oneTex(uTile,p,44.0,0.0) * vec3(1.0,0.97,0.90);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
+        'vec3 gCol = oneTex(uGrass,p,26.0,0.0) * vec3(0.86,0.94,0.76);',
+        'vec3 tCol = oneTex(uTile,p,28.0,0.0) * vec3(1.0,0.97,0.90);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
         'vec3 groundCol = mix(gCol, tCol, tileM);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
         'diffuseColor.rgb *= groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-249'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-251'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

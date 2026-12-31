@@ -231,4 +231,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
 
-try{var st=document.createElement('style');st.textContent='#hud .panel{display:none!important}#hud .panel button{pointer-events:auto!important}';document.head.appendChild(st);}catch(e){}
+try{var st=document.createElement('style');st.textContent='#hud .panel{display:none!important}#roSkill{z-index:9999!important;pointer-events:auto!important}#hud .panel button{pointer-events:auto!important}';document.head.appendChild(st);}catch(e){}

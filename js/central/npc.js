@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=999', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=1000', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-male','boy','elder','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
 /* v70.138 guardfix走路幀重新置中(原frame5/6/7內容中心0.62-0.77偏右,
@@ -231,7 +231,7 @@ function update(ctx){
       a.frame138 = frame;
       a.visualCenterOffset = a.sheet === 'guardfix'
         ? GUARDFIX_VC138[a.dir][frame] : 0; /* v70.138 視覺中心偏移實測表 */
-      var dRow=a.walking?a.dir:0; a.tex.offset.set(frame/8 + 2/4096, 1-(dRow+1)/4 + 2/2048);
+      var dRow=(a.walking||a.sheet==='kapra')?a.dir:0; a.tex.offset.set(frame/8 + 2/4096, 1-(dRow+1)/4 + 2/2048);
       a.sp.material.opacity = 1; a.usingFallback = false; a.bodyTexReady = true;
       a.sp.scale.set(CELL,CELL,1);
     } else if (a.fbEntry && a.fbEntry.ready) {

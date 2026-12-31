@@ -102,7 +102,12 @@ function freeze152(R) {
     if (a.walking) a.dir = Math.abs(v[0]) > Math.abs(v[1]) ? (v[0] > 0 ? 3 : 2) : (v[1] > 0 ? 0 : 1);
     if (a.grp) a.grp.position.set(s[0], 0, s[1]);
   });
-  actors.forEach(function (a) { /* v70.154 本體必顯置頂,與DOM牌成對 */
+  var seen249 = {};
+  actors.forEach(function (a) { /* v70.249 毛毛接手:NPC不重複,同類居民/守衛只留一份本體 */
+    if (a.kind === 'folk' || a.kind === 'guard') {
+      if (seen249[a.kind]) { if (a.grp) a.grp.visible = false; if (a.sp) a.sp.visible = false; if (a.sh) a.sh.visible = false; return; }
+      seen249[a.kind] = 1;
+    }
     if (a.bodyTexReady && a.sp) { a.sp.visible = true;
       if (a.sp.material) { a.sp.material.opacity = 1; a.sp.material.depthTest = false; }
       a.sp.renderOrder = 800 + a.z; }
@@ -135,6 +140,7 @@ function collect152(R) {
     var C = window.__CENTRAL__;
     var npcPart = C && C.part ? C.part('npc') : null;
     var actors = (npcPart && npcPart.actors) ? (npcPart.actors() || []) : [];
+    var seenLbl249 = {};
     actors.forEach(function (a) {
       if (!a || !a.sp) return;
       var label, color = '#ffffff';
@@ -142,6 +148,7 @@ function collect152(R) {
       else if (a.kind === 'owner') { label = OWNER_LABEL[String(a.x)] || '商人'; color = '#ffe9b0'; }
       else if (a.kind === 'guard') { label = '普隆德拉守衛'; color = '#bfe3ff'; }
       else label = '居民';
+      if (seenLbl249[label]) return; seenLbl249[label] = 1;
       want.push({ key: a, label: label, color: color, x: a.x, z: a.z,
         yOff: 2.22, ready: !!a.bodyTexReady && a.sp.visible });
     });

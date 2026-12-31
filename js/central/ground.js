@@ -14,8 +14,8 @@ var C = window.__CENTRAL__; if (!C || C.part('ground')) return;
 var BASE = 'assets/map/routea/';
 function build(g, ctx) {
   var L = ctx.layout;
-  var tile = C.tex(BASE + 'brick_cobble254.webp');
-  var grass = C.tex(BASE + 'grass_soft251.webp');
+  var tile = C.tex(BASE + 'brick_clean249.webp');
+  var grass = C.tex(BASE + 'grass_clean249.webp');
   [tile, grass].forEach(function (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
 
   var base = new THREE.Mesh(new THREE.BoxGeometry(64.4, 0.18, 65.4),
@@ -30,7 +30,7 @@ function build(g, ctx) {
       '),vec2(' + w.toFixed(2) + ',' + d.toFixed(2) + ')));';
   }).join('\n');
 
-  var mat = new THREE.MeshLambertMaterial({ map: tile, color: 0xffffff });
+  var mat = new THREE.MeshLambertMaterial({ color: 0xffffff }); /* v70.265 毛毛接手:拿掉map,舊版整張磚圖拉滿64m再乘shader=矩形拼貼根源 */
   mat.onBeforeCompile = function (sh) {
     sh.uniforms.uTile = { value: tile };
     sh.uniforms.uGrass = { value: grass };
@@ -50,16 +50,17 @@ function build(g, ctx) {
       sh.fragmentShader.replace('#include <map_fragment>', [
         'vec2 p = vGW;',
         'float n1 = gNoise(p*0.32) * 0.65 + gNoise(p*0.09+7.0) * 0.35;',
-        'float dTile = length((p-vec2(0.0,2.0))*vec2(0.055,0.045))-1.0;',
-        'float tileM = 1.0 - smoothstep(-0.9, 0.9, dTile + (n1 - 0.5) * 1.8 + (gNoise(p*0.7+31.0)-0.5)*0.7);',
-        'vec3 gCol = oneTex(uGrass,p,90.0,0.0) * vec3(0.95,0.98,0.88);',
-        'vec3 tCol = oneTex(uTile,p,128.0,0.35) * vec3(1.0,0.97,0.90);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
+        'float dTile = (length((p-vec2(0.0,2.0))/vec2(19.0,22.0))-1.0)*19.0;',
+        'float tileM = 1.0 - smoothstep(-1.7, 1.7, dTile + (n1 - 0.5) * 5.0 + (gNoise(p*0.7+31.0)-0.5)*1.6);',
+        'vec3 gCol = oneTex(uGrass,p,15.0,0.3) * vec3(0.80,0.88,0.70);',
+        'vec3 tCol = oneTex(uTile,p,13.0,0.0) * vec3(0.94,0.90,0.82);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
         'vec3 groundCol = mix(gCol, tCol, tileM);',
+        'float band = pow(1.0 - abs(tileM*2.0-1.0), 2.0); groundCol = mix(groundCol, vec3(0.55,0.50,0.38), band*0.30);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
-        'diffuseColor.rgb *= groundCol;'
+        'diffuseColor.rgb = groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-264'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-265'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

@@ -55,8 +55,8 @@ function tex(path) {
   if (texCache[path]) return texCache[path];
   var t = new THREE.TextureLoader().load(path + V, function () { t.__ok = 1; });
   t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
-  t.anisotropy = 16; t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 4; t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
   if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
   texCache[path] = t; return t;
 }

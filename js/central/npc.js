@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
-var V = '?v=855', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
+var V = '?v=979', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
 var FOLK_SHEETS = ['resident-female','elaine','resident-male','boy','elder','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
 /* v70.138 guardfix走路幀重新置中(原frame5/6/7內容中心0.62-0.77偏右,

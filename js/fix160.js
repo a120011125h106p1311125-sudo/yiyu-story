@@ -214,7 +214,7 @@
 /* v70.183 死亡畫面(自動重生 2.6s 期間明示)+直式按鈕避讓 */
 (function () {
   var st = document.createElement('style');
-  st.textContent = '@media (orientation:portrait){#dpad179{left:176px!important;bottom:96px!important}#atk181{bottom:210px!important;right:12px!important}}' +
+  st.textContent = '@media (orientation:portrait){#dpad179{left:calc(50% - 64px)!important;bottom:88px!important;transform:scale(.82)!important;transform-origin:bottom center!important}#atk181{bottom:210px!important;right:12px!important}}' +
     '#death183{position:fixed;inset:0;z-index:950;display:none;align-items:center;justify-content:center;background:rgba(20,8,8,.55);pointer-events:none}' +
     '#death183 div{background:rgba(255,244,230,.96);border:2px solid #b98a3e;border-radius:16px;padding:22px 34px;text-align:center;font:700 20px sans-serif;color:#5a3d16}';
   (document.head || document.documentElement).appendChild(st);

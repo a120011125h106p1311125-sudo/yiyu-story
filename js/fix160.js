@@ -238,7 +238,6 @@ setInterval(function(){try{var tp=window.__TOWNPLUS__;if(!tp)return;['npcsRaw'].
 
 /* v70.232 說明可點開收合+NPC本體必顯 */
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#helpToggle754');var panel=document.querySelector('#hud .panel');if(b&&panel){e.preventDefault();e.stopPropagation();panel.classList.toggle('open232');panel.style.setProperty('display','block','important');}var h=e.target.closest&&e.target.closest('#hud .panel h1');if(h)h.parentNode.classList.toggle('open232');},true);setInterval(function(){var b=document.getElementById('helpToggle754');if(b){b.style.zIndex='2147483647';b.style.pointerEvents='auto';b.style.top='76px';}},500);
-setInterval(function(){try{var C=window.__CENTRAL__,n=C&&C.part&&C.part('npc');if(n&&n.actors)var seen237={};n.actors().forEach(function(a){if(a.sheet&&seen237[a.sheet]){if(a.grp)a.grp.visible=false;if(a.sp)a.sp.visible=false;return;}if(a.sheet)seen237[a.sheet]=1;if(a.grp)a.grp.visible=true;if(a.sp&&a.sp.material&&a.sp.material.map){a.sp.visible=true;a.sp.material.opacity=1;a.sp.renderOrder=38;if(a.sh)a.sh.visible=true;}});}catch(e){}},500);
 
 /* v70.243 說明鈕自建面板保證可開 */
 setInterval(function(){var b=document.getElementById('helpToggle754');if(!b||b.__h243)return;b.__h243=1;b.style.cssText+=';position:fixed!important;top:76px!important;right:18px!important;z-index:2147483647!important;pointer-events:auto!important';

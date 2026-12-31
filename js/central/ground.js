@@ -50,17 +50,17 @@ function build(g, ctx) {
       sh.fragmentShader.replace('#include <map_fragment>', [
         'vec2 p = vGW;',
         'float n1 = gNoise(p*0.32) * 0.65 + gNoise(p*0.09+7.0) * 0.35;',
-        'float dTile = (length((p-vec2(0.0,2.0))/vec2(19.0,22.0))-1.0)*19.0;',
-        'float tileM = 1.0 - smoothstep(-1.7, 1.7, dTile + (n1 - 0.5) * 5.0 + (gNoise(p*0.7+31.0)-0.5)*1.6);',
+        'float dTile = (length((p-vec2(0.0,2.0))/vec2(13.5,15.5))-1.0)*13.5;',
+        'float tileM = 1.0 - smoothstep(-2.6, 2.6, dTile + (n1 - 0.5) * 7.0 + (gNoise(p*0.7+31.0)-0.5)*2.4);',
         'vec3 gCol = oneTex(uGrass,p,15.0,0.3) * vec3(0.80,0.88,0.70);',
-        'vec3 tCol = oneTex(uTile,p,13.0,0.0) * vec3(0.94,0.90,0.82);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
+        'vec3 tCol = oneTex(uTile,p,10.0,0.0) * vec3(0.94,0.90,0.82);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
         'vec3 groundCol = mix(gCol, tCol, tileM);',
-        'float band = pow(1.0 - abs(tileM*2.0-1.0), 2.0); groundCol = mix(groundCol, vec3(0.55,0.50,0.38), band*0.30);',
+        'float band = pow(1.0 - abs(tileM*2.0-1.0), 2.0); groundCol = mix(groundCol, vec3(0.55,0.50,0.38), band*0.45);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
         'diffuseColor.rgb = groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-265'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-266'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

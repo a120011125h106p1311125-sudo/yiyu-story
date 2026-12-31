@@ -16,7 +16,7 @@
     'champion', 'cardinal'];
   var done = {};
   // 重生職業表 cache-bust（與 index data-src 一致）
-  var VER = { novice:764, sword:764, thief:764, assassin:764, priest:764,
+  var VER = { novice:971, sword:764, thief:764, assassin:764, priest:764,
     mage:764, wizard:764, highwizard:764, acolyte:764, archbishop:764, cardinal:764,
     archer:764, hunter:764, sniper:764, assassincross:764, monk:764, champion:764,
     knight:764, lordknight:764 };

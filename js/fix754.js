@@ -1120,7 +1120,7 @@
      PCACHE 快取住；refreshPreview 又以 mode==='select' 判斷(實際
      'char')永不重繪。改自有預覽：依三槽 roJob_v1 載職業表(版本與
      preload/index 對齊)，先畫保底剪影、真圖到裁第一幀 bbox 貼台座。 */
-  var SHEET_VER760 = { novice: 764, sword: 764, thief: 764, assassin: 764, priest: 764,
+  var SHEET_VER760 = { novice: 971, sword: 764, thief: 764, assassin: 764, priest: 764,
     mage: 764, wizard: 764, highwizard: 764, acolyte: 764, archbishop: 764, cardinal: 764,
     archer: 764, hunter: 764, sniper: 764, assassincross: 764, monk: 764, champion: 764,
     knight: 764, lordknight: 764 };

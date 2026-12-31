@@ -86,8 +86,8 @@
   load('assets/map/south_full_sharp.webp?v=812', true); // v70.124 與3D同URL吃快取(舊south_full預載錯圖)
   load('assets/char/npc/guard2.webp?v=812', true);
   load('assets/char/npc/guard2-b.webp?v=812', false);
-  load('assets/map/routea/grass_asym_seamless_sharp.webp?v=812', true);
-  load('assets/map/routea/brick_asym_seamless_sharp.webp?v=812', true);
+  
+  
   load('assets/prop/town/city-gate.webp?v=812', false);
   load('assets/prop/town/city-wall.webp?v=812', false);
   // v70.124 相鄰圖預熱:南門閒置時低優先預載中央建築貼圖,切中央只剩解碼
@@ -109,7 +109,7 @@
       else setTimeout(idleNext, 400);
     });
   }
-  setTimeout(idleNext, 20000); // v70.47 其他職業延遲20s，不搶南門怪物/地圖載入
+  /* v70.277 不預載全部職業大圖,避免手機顯存爆掉變綠卡頓 */ // v70.47 其他職業延遲20s，不搶南門怪物/地圖載入
 
   window.__PRELOAD__ = { version: '70.136', currentJob: cur, slotJobs: slotJobs, done: done, load: load };
 })();

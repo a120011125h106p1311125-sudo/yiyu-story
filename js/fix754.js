@@ -641,8 +641,8 @@
       var moving758 = Math.abs(p.vx || 0) + Math.abs(p.vz || 0) > 0.4;
       if (moving758) {
         var ph = (p.walkT2 || 0) * Math.PI;
-        p.sprite.position.y += (0.5 - 0.5 * Math.cos(ph)) * 0.12; // v70.60 bob 實機可見但不晃過頭
-        if (p.sprite.material) p.sprite.material.rotation += Math.sin(ph / 2) * 0.038;
+        //v318 no bob
+        if (p.sprite.material) p.sprite.material.rotation = 0; //v318 no tilt
       }
       if (p.shadow) {
         p.shadow.position.set(p.pos.x, p.pos.y + 0.055, p.pos.z);

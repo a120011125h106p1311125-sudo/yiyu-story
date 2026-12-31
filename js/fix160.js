@@ -231,4 +231,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
 
-try{var st=document.createElement('style');st.textContent='#hud .panel{pointer-events:none!important;transform:scale(.78)!important;transform-origin:top left!important;opacity:.88!important}#hud .panel button{pointer-events:auto!important}';document.head.appendChild(st);}catch(e){}
+try{var st=document.createElement('style');st.textContent='#hud .panel{display:none!important}#hud .panel button{pointer-events:auto!important}';document.head.appendChild(st);}catch(e){}

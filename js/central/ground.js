@@ -53,8 +53,8 @@ function build(g, ctx) {
         'float dTile = rectSdf(p, vec2(0.0,2.0), vec2(17.5,21.5));',
         pads,
         'float tileM = 1.0 - smoothstep(-1.7, 1.7, dTile + (n1 - 0.5) * 2.6);',
-        'vec3 gCol = mix(oneTex(uGrass,p,19.0,0.41),oneTex(uGrass,p+vec2(31.7,17.3),11.3,-0.57),0.5) * vec3(0.78,0.88,0.66);',
-        'vec3 tCol = mix(oneTex(uTile,p,31.0,0.12),oneTex(uTile,p+vec2(23.1,41.9),17.7,-0.63),0.5) * vec3(1.02,0.98,0.88);', /* v70.231 廣場石磚大尺度雙採樣破方格重複 */
+        'vec3 gCol = mix(oneTex(uGrass,p,34.0,0.41),oneTex(uGrass,p+vec2(31.7,17.3),21.0,-0.57),0.5) * vec3(0.78,0.88,0.66);',
+        'vec3 tCol = mix(oneTex(uTile,p,52.0,0.12),oneTex(uTile,p+vec2(23.1,41.9),30.0,-0.63),0.5) * vec3(1.02,0.98,0.88);', /* v70.231 廣場石磚大尺度雙採樣破方格重複 */
         'vec3 groundCol = mix(gCol, tCol, tileM);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
         'diffuseColor.rgb *= groundCol;'

@@ -8,8 +8,7 @@
 'use strict';
 var C = window.__CENTRAL__; if (!C || C.part('npc')) return;
 var V = '?v=855', NPC_H = 2.05, CELL = NPC_H / 0.891, NEAR136 = 8;
-var FOLK_SHEETS = ['resident-female','elaine','resident-female-b','elaine-b',
-  'resident-male','boy','resident-male-b','boy-b','grocer','elder','elder-b','girl-c'];
+var FOLK_SHEETS = ['resident-female','elaine','resident-male','boy','elder','girl-c'];
 var GUARD_SHEETS = ['guardfix','guard2'];
 /* v70.138 guardfix走路幀重新置中(原frame5/6/7內容中心0.62-0.77偏右,
    牌置中看似牌偏;母檔masters/guardfix_sheet_pre138.webp保留)。
@@ -132,11 +131,11 @@ function build(g, ctx){
 function ensureFolkActors(g){
   var tp = window.__TOWNPLUS__;
   if (!tp || !tp.folkRaw || !g) return [];
-  var folk = (tp.folkRaw() || []).slice(0,14);
+  var folk = (tp.folkRaw() || []).slice(0,8);
   var mine = actors.filter(function(a){ return a.kind==='folk' || a.kind==='guard'; });
   if (mine.length < folk.length) {
     for (var i = mine.length; i < folk.length; i++) {
-      var isGuard = i >= folk.length - 2 && folk.length >= 14;
+      var isGuard = i >= folk.length - 2 && folk.length >= 8;
       var sheet = isGuard ? GUARD_SHEETS[i-(folk.length-2)] : FOLK_SHEETS[i % FOLK_SHEETS.length];
       makeActor(g, sheet, folk[i].x, folk[i].z, isGuard ? 'guard' : 'folk');
     }

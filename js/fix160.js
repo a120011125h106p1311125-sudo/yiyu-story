@@ -255,3 +255,6 @@ setInterval(function(){try{document.querySelectorAll('.npc-name130,.npc-name131'
 
 /* v70.253 說明面板寬度強制 */
 setInterval(function(){var p=document.querySelector('#hud .panel');if(p){p.style.setProperty('width','min(520px,92vw)','important');p.style.setProperty('left','50%','important');p.style.setProperty('transform','translateX(-50%)','important');p.style.setProperty('position','fixed','important');p.style.setProperty('top','64px','important');}},400);
+
+/* v70.257 全寬說明條隱藏 */
+setInterval(function(){document.querySelectorAll('div').forEach(function(d){if(d.children.length<3&&d.textContent&&d.textContent.indexOf('操作說明 · RO')===0&&d.offsetWidth>innerWidth*0.8)d.style.display='none';});},500);

@@ -180,7 +180,7 @@ function collect152(R) {
       }
     });
   }
-  return want;
+  var seenAll255={}, dedup255=[]; want.forEach(function(w){ if(seenAll255[w.label]) return; seenAll255[w.label]=1; dedup255.push(w); }); return dedup255; /* v70.256 名牌全域去重 */
 }
 
 function update152() {

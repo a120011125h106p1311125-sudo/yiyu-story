@@ -73,7 +73,7 @@ function inCentral(R) { return !!(R && R.ZONE && R.ZONE.id === 'prontera' && R.Z
 function ensure(R) {
   if (!inCentral(R)) return false;
   if (R.renderer && !ensure._dpr) { ensure._dpr = 1;
-    try { R.renderer.setPixelRatio(Math.min(1.25, window.devicePixelRatio || 1));
+    try { R.renderer.setPixelRatio(Math.min(1, window.devicePixelRatio || 1));
           R.renderer.setSize(window.innerWidth, window.innerHeight, false); } catch (e) {} }
   var found = null;
   R.ZONE.group.traverse(function (o) { if (o.userData && o.userData.__central && o.isGroup) found = o; });

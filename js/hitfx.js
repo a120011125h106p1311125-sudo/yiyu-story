@@ -119,7 +119,7 @@
   function install() {
     if (!wrapPop() || !window.__RO3__) { setTimeout(install, 600); return; }
     window.addEventListener('pointerdown', onPointerDown, true);
-    setInterval(function () { bindMenu(); tickFlash(); }, 120);
+    setInterval(function () { bindMenu(); tickFlash(); }, 250);
     bindMenu();
   }
   window.__HITFX__ = {

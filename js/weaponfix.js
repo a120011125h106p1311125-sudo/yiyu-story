@@ -40,7 +40,7 @@
     return 0;
   }
   try { tick(); } catch (e) {}
-  setInterval(function () { try { tick(); } catch (e) {} }, 60); // v70.54 縮短守衛間隔，切職/重建幀立刻停浮空武器
+  setInterval(function () { try { tick(); } catch (e) {} }, 250); // v70.54 縮短守衛間隔，切職/重建幀立刻停浮空武器
 
   window.__WEAPONFIX__ = { version: '70.60', tick: tick };
 })();

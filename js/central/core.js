@@ -75,8 +75,8 @@ function ensure(R) {
   if (R.renderer && !ensure._dpr) { ensure._dpr = 1;
     try { R.renderer.setPixelRatio(Math.min(1, window.devicePixelRatio || 1));
           R.renderer.setSize(window.innerWidth, window.innerHeight, false); } catch (e) {} }
-  var found = null;
-  R.ZONE.group.traverse(function (o) { if (o.userData && o.userData.__central && o.isGroup) found = o; });
+  var found = (builtGroup && builtGroup.parent === R.ZONE.group) ? builtGroup : null;
+  if (!found) R.ZONE.group.traverse(function (o) { if (o.userData && o.userData.__central && o.isGroup) found = o; });
   if (found) { found.visible = true; builtGroup = found; return true; }
   var g = new THREE.Group();
   g.userData.__central = 1; g.userData.__routeA = 1; // __routeA: townrebuild purge 保護標籤

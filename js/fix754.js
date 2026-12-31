@@ -1048,7 +1048,7 @@
     var bar = document.getElementById('loadMaskBar760');
     if (bar) bar.style.width = (d.total ? Math.round(d.done / d.total * 100) : 0) + '%';
   }
-  setInterval(function () { try { loadMaskTick758(); } catch (e) {} }, 90);
+  setInterval(function () { try { loadMaskTick758(); } catch (e) {} }, 250);
   try { loadMaskTick758(); } catch (e) {}
 
   /* ---------- v70.60 UI 佈局：版號單一/選單不蓋右欄/Slot 可讀 ---------- */

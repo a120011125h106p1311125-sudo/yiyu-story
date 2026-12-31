@@ -234,33 +234,24 @@
 try{var st=document.createElement('style');st.textContent='#hud .panel{display:block!important;pointer-events:auto!important;cursor:pointer;max-height:82vh;overflow:auto;position:fixed!important;left:50%!important;transform:translateX(-50%)!important;top:64px!important;width:min(520px,92vw)!important;z-index:2147483645!important}#hud .panel:not(.open232) .row,#hud .panel:not(.open232) .foot{display:none!important}#skillBtn{position:fixed!important;left:auto!important;right:18px!important;top:120px!important;bottom:auto!important;z-index:2147483647!important;pointer-events:auto!important}#roSkill{position:fixed!important;left:calc(50% - 173px)!important;top:70px!important;z-index:2147483647!important;pointer-events:auto!important}#hud .panel button{pointer-events:auto!important}';document.head.appendChild(st);}catch(e){}
 
 /* v70.230 NPC不重複:同名功能NPC只留一份 */
-setInterval(function(){try{var tp=window.__TOWNPLUS__;if(!tp)return;['npcsRaw'].forEach(function(k){if(!tp[k])return;var seen={};(tp[k]()||[]).forEach(function(n){var key=n.id||n.name||n.label;if(!key)return;if(seen[key]){if(n.sp)n.sp.visible=false;if(n.tag)n.tag.style.display='none';if(n.ring)n.ring.visible=false;}else seen[key]=1;});});}catch(e){}},600);
 
 /* v70.232 說明可點開收合+NPC本體必顯 */
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#helpToggle754');var panel=document.querySelector('#hud .panel');if(b&&panel){e.preventDefault();e.stopPropagation();panel.classList.toggle('open232');panel.style.setProperty('display','block','important');}var h=e.target.closest&&e.target.closest('#hud .panel h1');if(h)h.parentNode.classList.toggle('open232');},true);setInterval(function(){var b=document.getElementById('helpToggle754');if(b){b.style.zIndex='2147483647';b.style.pointerEvents='auto';b.style.top='76px';}},500);
 
 /* v70.243 說明鈕自建面板保證可開 */
-setInterval(function(){var b=document.getElementById('helpToggle754');if(!b||b.__h243)return;b.__h243=1;b.style.cssText+=';position:fixed!important;top:76px!important;right:18px!important;z-index:2147483647!important;pointer-events:auto!important';
 b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();var d=document.getElementById('help243');if(!d){d=document.createElement('div');d.id='help243';d.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483646;background:#fff8e7;color:#333;padding:16px;border-radius:12px;max-width:520px;width:90%;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.7';d.innerHTML='<b>操作說明</b><br>點地面移動，點怪物攻擊；普通掉落自動撿，稀有掉落近距離顯示標籤、點標籤拾取。<br>技能按鈕在右上，點開可看技能列表。';document.body.appendChild(d);}else d.style.display=d.style.display==='none'?'block':'none';},true);},400);
 
 /* v70.244 中央只留central NPC,隱藏townplus重複本體名牌 */
-setInterval(function(){try{var T=window.__TOWNPLUS__;if(!T)return;(T.npcsRaw()||[]).forEach(function(n){if(n.sp)n.sp.visible=false;if(n.tag)n.tag.style.display='none';if(n.ring)n.ring.visible=false;if(n.ownerSp)n.ownerSp.visible=false;});}catch(e){}},500);
 
 /* v70.245 全域NPC名牌去重+說明鈕touch */
-setInterval(function(){try{var seen={};document.querySelectorAll('.plusTag').forEach(function(t){var k=t.textContent.trim();if(seen[k])t.style.display='none';seen[k]=1;});}catch(e){}},500);
-setInterval(function(){try{var b=document.getElementById('helpToggle754');if(b&&!b.__t245){b.__t245=1;b.style.pointerEvents='auto';b.addEventListener('touchend',function(e){e.preventDefault();b.click();},{passive:false});}}catch(e){}},400);
 
 /* v70.246 隱藏舊居民名牌避免重複浮空 */
-setInterval(function(){try{document.querySelectorAll('.npc-name130,.npc-name131').forEach(function(t){t.style.display='none';});}catch(e){}},300);
 
 /* v70.253 說明面板寬度強制 */
-setInterval(function(){var p=document.querySelector('#hud .panel');if(p){p.style.setProperty('width','min(520px,92vw)','important');p.style.setProperty('left','50%','important');p.style.setProperty('transform','translateX(-50%)','important');p.style.setProperty('position','fixed','important');p.style.setProperty('top','64px','important');}},400);
 
 /* v70.257 全寬說明條隱藏 */
-setInterval(function(){document.querySelectorAll('div').forEach(function(d){if(d.children.length<3&&d.textContent&&d.textContent.indexOf('操作說明 · RO')===0&&d.offsetWidth>innerWidth*0.8)d.style.display='none';});},500);
 
 /* v70.259 說明黑條隱藏+守衛無牌隱藏 */
-setInterval(function(){try{var p=document.querySelector('#hud .panel');if(p&&!p.classList.contains('open232'))p.style.setProperty('display','none','important');document.querySelectorAll('div').forEach(function(d){if(d.textContent&&d.textContent.indexOf('操作說明')===0&&d.offsetWidth>innerWidth*0.7&&!d.id)d.style.display='none';});}catch(e){}},300);
 
 /* v70.261 說明面板預設全隱藏,僅open時顯示 */
 try{var st2=document.createElement('style');st2.textContent='#hud .panel{display:none!important}#hud .panel.open232{display:block!important;width:min(520px,92vw)!important}';document.head.appendChild(st2);}catch(e){}

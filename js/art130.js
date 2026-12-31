@@ -293,7 +293,7 @@ function tick() {
     }
   } catch (e) { window.__ART130_ERR__ = String(e && e.message || e); }
 }
-setInterval(tick, 1500);
+/* v70.276 舊掃描移除,只跑一次 */ tick();
 window.__ART130__ = {
   version: '70.130',
   get enabled() { return enabled; },

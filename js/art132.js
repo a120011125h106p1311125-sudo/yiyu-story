@@ -508,9 +508,9 @@ function collectDesired(R) {
       } else if (a.kind === 'owner') {
         label = OWNER_LABEL[String(a.x)] || '商人'; color = '#ffe9b0';
       } else if (a.kind === 'guard') {
-        label = '普隆德拉守衛'; color = '#bfe3ff';
+        label = a.sheet==='guard2'?'守衛・東門':'守衛・西門'; color = '#bfe3ff';
       } else {
-        label = '居民';
+        label = ({'resident-female':'居民・安娜',elaine:'居民・伊蓮','resident-male':'居民・馬可',boy:'居民・小傑',elder:'居民・老爺爺','girl-c':'居民・小鈴'})[a.sheet]||'居民';
       }
       /* v70.141 本體座標讀actor a.x/a.z(grp座標),sp local恆(0,0,0) */
       want.push({ label: label, color: color, src: a.kind,

@@ -14,7 +14,7 @@ var C = window.__CENTRAL__; if (!C || C.part('ground')) return;
 var BASE = 'assets/map/routea/';
 function build(g, ctx) {
   var L = ctx.layout;
-  var tile = C.tex(BASE + 'brick_soft251.webp');
+  var tile = C.tex(BASE + 'brick_cobble254.webp');
   var grass = C.tex(BASE + 'grass_soft251.webp');
   [tile, grass].forEach(function (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
 
@@ -54,13 +54,13 @@ function build(g, ctx) {
         pads,
         'float tileM = 1.0 - smoothstep(-1.7, 1.7, dTile + (n1 - 0.5) * 2.6);',
         'vec3 gCol = oneTex(uGrass,p,52.0,0.0) * vec3(0.86,0.94,0.76);',
-        'vec3 tCol = oneTex(uTile,p,62.0,0.0) * vec3(1.0,0.97,0.90);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
+        'vec3 tCol = oneTex(uTile,p,34.0,0.0) * vec3(1.0,0.97,0.90);', /* v70.249 毛毛接手:乾淨單層石磚單採樣,雙採樣混色=拼貼鬼影根源 */
         'vec3 groundCol = mix(gCol, tCol, tileM);',
         'groundCol *= 0.92 + gNoise(p*0.14+21.0) * 0.14;',
         'diffuseColor.rgb *= groundCol;'
       ].join('\n'));
   };
-  mat.customProgramCacheKey = function () { return 'central-ground-252'; };
+  mat.customProgramCacheKey = function () { return 'central-ground-254'; };
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(64.4, 65.4), mat);
   ground.rotation.x = -Math.PI / 2;

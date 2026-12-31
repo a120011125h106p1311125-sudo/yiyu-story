@@ -1,10 +1,11 @@
 /* CENTRAL v70.269 建築層全部重新生成,舊素材不用。 */
 (function(){'use strict';var C=window.__CENTRAL__;if(!C||C.part('buildings'))return;
+var MATS={};
 function spr(g,file,x,z,w,h){
- var t=C.tex('assets/map/routea/'+file);
- var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:true,depthWrite:true,alphaTest:0.35}));
+ if(!MATS[file])MATS[file]=new THREE.SpriteMaterial({map:C.tex('assets/map/routea/'+file),transparent:true,depthTest:true,depthWrite:true,alphaTest:0.35});
+ var s=new THREE.Sprite(MATS[file]);
  s.scale.set(w,h,1);s.center.set(0.5,0.06);s.position.set(x,0,z);
- s.renderOrder=100+z;s.frustumCulled=false;g.add(s);return s;
+ s.renderOrder=100+z;g.add(s);return s;
 }
 function build(g,ctx){
  var L=ctx.layout;

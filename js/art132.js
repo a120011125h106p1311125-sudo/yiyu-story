@@ -1127,7 +1127,7 @@ function tick() {
     if (R.ZONE.id === 'prontera' || R.ZONE.id === 'prt_fild08') buildNew(R);
   } catch (e) { window.__ART132_ERR__ = String(e && e.message || e); }
 }
-setInterval(tick, 500);
+setInterval(tick, 1500);
 window.__ART132__ = {
   version: '70.149',
   get enabled() { return enabled; },

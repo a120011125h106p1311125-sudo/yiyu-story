@@ -372,7 +372,7 @@ function tick() {
     }
   } catch (e) { window.__ART131_ERR__ = String(e && e.message || e); }
 }
-setInterval(tick, 500);
+setInterval(tick, 1500);
 window.__ART131__ = {
   version: '70.131',
   get enabled() { return enabled; },

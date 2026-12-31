@@ -44,7 +44,7 @@ if (document.body) mount(); else document.addEventListener('DOMContentLoaded', m
 
 var petEl = document.createElement('div');
 petEl.style.cssText = 'position:absolute;left:0;top:0;display:none;text-align:center;transform:translate(-50%,-100%)';
-petEl.innerHTML = '<div class="fix152Tag" style="position:relative;transform:none;display:inline-block;color:#ffd7e8">波利</div>' +
+petEl.innerHTML = '<div class="fix152Tag" style="position:relative;transform:none;display:block;width:max-content;margin:0 auto;color:#ffd7e8">波利</div>' +
   '<img alt="" style="display:block;margin:0 auto;image-rendering:auto">';
 layer.appendChild(petEl);
 var petImg = petEl.querySelector('img');
@@ -108,10 +108,15 @@ function freeze152(R) {
       if (seen249[a.kind]) { if (a.grp) a.grp.visible = false; if (a.sp) a.sp.visible = false; if (a.sh) a.sh.visible = false; return; }
       seen249[a.kind] = 1;
     }
-    if (a.grp) a.grp.visible = true; /* v70.250 功能NPC本體必顯 */
-    if (a.sp) { a.sp.visible = true; if (a.sp.material && a.sp.material.map) a.sp.material.map.needsUpdate = true; /* v70.253 貼圖每幀上傳防本體隱形 */
-      if (a.sp.material) { a.sp.material.opacity = 1; a.sp.material.depthTest = false; }
+    /* v70.330 NPC圖全清未重生:未就緒(map=null/破圖)強制visible+opacity1
+       =大塊純白矩形。只在本體貼圖就緒才必顯,未就緒整組藏(名牌collect已同步ready)。 */
+    var ready330 = !!a.bodyTexReady && texReadySp(a.sp);
+    if (a.grp) a.grp.visible = ready330;
+    if (a.sp) { a.sp.visible = ready330;
+      if (ready330 && a.sp.material && a.sp.material.map) a.sp.material.map.needsUpdate = true;
+      if (a.sp.material) { a.sp.material.opacity = ready330 ? 1 : 0; a.sp.material.depthTest = false; }
       a.sp.renderOrder = 800 + a.z; }
+    if (a.sh) a.sh.visible = ready330;
   });
   /* 模板女僕/鐵匠:群組釘開闊點 */
   if (R.ZONE.group) {
@@ -212,6 +217,26 @@ function update152() {
       el.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' +
         s.y.toFixed(1) + 'px) translate(-50%,-100%)';
     });
+  }
+  /* v70.330 玩家名牌:DOM錨sprite頭頂置中(與app HP/SP同錨公式,名牌在雙條上方) */
+  if (!hideAll && R.player.sprite && !R.player.dead) {
+    var psp = R.player.sprite;
+    var ps = R.toScreen(psp.position.x, psp.position.y, psp.position.z);
+    var psx = R.toScreen(psp.position.x + 1, psp.position.y, psp.position.z);
+    var pppu = Math.abs(psx.x - ps.x);
+    var pHeadY = ps.y - (0.90 - (psp.center ? psp.center.y : 0)) *
+      Math.abs(psp.scale.y) * pppu;
+    var jb330 = window.__JOB__;
+    var pLabel = (jb330 && jb330.name ? jb330.name() : '') ||
+      (window.__CHARNOW__ && window.__CHARNOW__.name) || '';
+    if (pLabel && isFinite(ps.x) && isFinite(pHeadY)) {
+      var pEl = tagFor('__player330__', pLabel, '#ffffff');
+      seen.add('__player330__');
+      pEl.style.display = 'block';
+      pEl.style.opacity = '1';
+      pEl.style.transform = 'translate(' + ps.x.toFixed(1) + 'px,' +
+        (pHeadY - 26).toFixed(1) + 'px) translate(-50%,-100%)';
+    }
   }
   pool.forEach(function (el, key) {
     if (!seen.has(key)) el.style.display = 'none';

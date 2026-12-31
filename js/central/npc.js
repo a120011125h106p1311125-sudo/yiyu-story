@@ -43,7 +43,7 @@ function sheetEntry(name){
   var entry = { img: img, ready: false, tex: null };
   var tries = 0;
   img.onload = function(){ markReady(entry); };
-  img.onerror = function(){ if (++tries < 8) setTimeout(function(){
+  img.onerror = function(){ if (++tries < 2) /* v70.330 圖未重生不狂重試404 */ setTimeout(function(){
     img.src = 'assets/char/npc/small/' + name + '_sheet.webp' + V + '&rt=' + tries; }, 1200*tries); };
   imgCache[name] = entry;
   img.src = 'assets/char/npc/small/' + name + '_sheet.webp' + V; /* 2048衍生版,母檔保留 */
@@ -65,7 +65,7 @@ function fbEntry(name){
   var entry = { img: img, ready: false, tex: t };
   var tries = 0;
   img.onload = function(){ markReady(entry); };
-  img.onerror = function(){ if (++tries < 8) setTimeout(function(){
+  img.onerror = function(){ if (++tries < 2) /* v70.330 圖未重生不狂重試404 */ setTimeout(function(){
     img.src = 'assets/char/npc/smallfb/' + name + '.webp' + V + '&rt=' + tries; }, 1200*tries); };
   fbCache[name] = entry;
   img.src = 'assets/char/npc/smallfb/' + name + '.webp' + V;

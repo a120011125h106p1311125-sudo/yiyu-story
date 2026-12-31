@@ -4,7 +4,7 @@
    CacheStorage；之後每次開啟 js/css/貼圖直接本機讀，不再走 CDN。 */
 'use strict';
 
-var VER = '1029'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
+var VER = '1030'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
 var CACHE = 'ro3-cache-v' + VER;
 var HTML_CACHE = 'ro3-html-v' + VER;
 
@@ -19,9 +19,7 @@ var CORE = [
   'js/bundle.min.js?v=' + VER,
   'js/central/npc.js?v=' + VER,
   'js/art132.js?v=' + VER
-].concat(['kafra','smith','woman','merchant','man','woman2','elaine','woman3',
-  'boy','man2','elder','elder2','girl','guard','guard2','valkyrie'].map(function (n) {
-  return 'assets/char/npc/smallfb/' + n + '.webp?v=' + VER; /* v70.138 保底預熱 */ }));
+]; /* v70.330 NPC保底圖全清未重生,停預熱不存在檔案 */
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function () { return self.skipWaiting(); }).catch(function () { return self.skipWaiting(); }));

@@ -11,16 +11,14 @@
   if (window.__PRELOAD__) return;
 
   var JOBS = ['novice', 'sword', 'mage', 'archer', 'acolyte', 'thief',
-    'knight', 'wizard', 'hunter', 'assassin', 'monk',
+    'knight', 'wizard', 'hunter', 'assassin', 'monk', 'fist',
     'lordknight', 'highwizard', 'sniper', 'archbishop', 'assassincross',
     'champion', 'cardinal'];
   var done = {};
   // 重生職業表 cache-bust（與 index data-src 一致）
-  var VER = { novice:971, sword:764, thief:764, assassin:764, 
-    mage:764, wizard:764, highwizard:764, acolyte:764, archbishop:764, cardinal:764,
-    archer:764, hunter:764, sniper:764, assassincross:764, monk:764, champion:764,
-    knight:764, lordknight:764 };
-  function suffix(j) { return VER[j] ? '?v=' + VER[j] : ''; }
+  var VER = {}; /* v70.330 與 index data-src 同 __CACHE_VER__,不再各寫舊版號吃不到快取 */
+  function suffix(j) { return '?v=' + (window.__CACHE_VER__ || '1030'); }
+  function sheetKey(j) { return j === 'swordman' ? 'sword' : j; }
 
   function load(src, prio) {
     if (done[src]) return done[src];
@@ -80,12 +78,7 @@
   // v70.60 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
   // 進場後才載）；與 index preload 同 URL 吃同一快取
   // v70.138 中央保底本體小衍生高優先預載(與central/npc.js同URL ?v=1007吃同一快取,合計約0.61MB,進中央前就緒)
-  ['kafra','smith','woman','merchant','man','woman2','elaine','woman3','boy','man2','elder','elder2','girl','guard','guard2','valkyrie'].forEach(function(n){
-    load('assets/char/npc/smallfb/' + n + '.webp?v=1007', true);
-  });
-  load('assets/map/south_full_sharp.webp?v=812', true); // v70.124 與3D同URL吃快取(舊south_full預載錯圖)
-  load('assets/char/npc/guard2.webp?v=812', true);
-  load('assets/char/npc/guard2-b.webp?v=812', false);
+  /* v70.330 NPC圖全清未重生:停預載不存在的smallfb/guard,避免404佔頻寬;重生後再加回 */
   
   
   load('assets/prop/town/city-gate.webp?v=812', false);
@@ -97,14 +90,14 @@
     });
   }, 6000);
   // 1) 目前職業+三槽職業立刻高優先預載（進遊戲前通常已載完）
-  load('assets/char/' + cur + '_sheet.webp' + suffix(cur), true);
-  slotJobs().forEach(function (j) { load('assets/char/' + j + '_sheet.webp' + suffix(j), true); });
+  load('assets/char/' + sheetKey(cur) + '_sheet.webp' + suffix(cur), true);
+  slotJobs().forEach(function (j) { load('assets/char/' + sheetKey(j) + '_sheet.webp' + suffix(j), true); });
   // 2) 其餘職業閒置逐張預載
   var rest = JOBS.filter(function (j) { return j !== cur; });
   function idleNext() {
     if (!rest.length) return;
     var j = rest.shift();
-    load('assets/char/' + j + '_sheet.webp' + suffix(j), false).then(function () {
+    load('assets/char/' + sheetKey(j) + '_sheet.webp' + suffix(j), false).then(function () {
       if (window.requestIdleCallback) requestIdleCallback(idleNext, { timeout: 3000 });
       else setTimeout(idleNext, 400);
     });

@@ -258,3 +258,6 @@ setInterval(function(){var p=document.querySelector('#hud .panel');if(p){p.style
 
 /* v70.257 全寬說明條隱藏 */
 setInterval(function(){document.querySelectorAll('div').forEach(function(d){if(d.children.length<3&&d.textContent&&d.textContent.indexOf('操作說明 · RO')===0&&d.offsetWidth>innerWidth*0.8)d.style.display='none';});},500);
+
+/* v70.259 說明黑條隱藏+守衛無牌隱藏 */
+setInterval(function(){try{var p=document.querySelector('#hud .panel');if(p&&!p.classList.contains('open232'))p.style.setProperty('display','none','important');document.querySelectorAll('div').forEach(function(d){if(d.textContent&&d.textContent.indexOf('操作說明')===0&&d.offsetWidth>innerWidth*0.7&&!d.id)d.style.display='none';});}catch(e){}},300);

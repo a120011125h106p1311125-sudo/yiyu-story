@@ -2,9 +2,9 @@
 README_#U03a3#U2551#U00f1#U00b5#U00c4#U00d1#U00b5#U00fb#U00e7#U03a3#U2557#U2562.md	26338	360	a03ed4a944d0
 _loader.html	3629	85	7f740773d8c4
 _worker.js	3108	65	55ffd762d107
-index.html	24366	408	0a940f5877ef
+index.html	24366	408	201627689c94
 manifest.webmanifest	464	23	d9cf9e5d6e57
-sw.js	5087	143	7b396d07f900
+sw.js	5087	143	be2ca2183dac
 vercel.json	5213	140	532a9a75de98
 assets/art/cottage_1.png	233319	0	19c6a5b434e8
 assets/art/cottage_1.webp	208602	0	51c5481dc764
@@ -30,7 +30,7 @@ assets/char/knight_sheet.webp	1429292	0	14f0ac28fe95
 assets/char/lordknight_sheet.webp	1530304	0	e8fdfcc35bc2
 assets/char/mage_sheet.webp	1568110	0	51b7d4bac151
 assets/char/monk_sheet.webp	1396762	0	1792c4f71bcd
-assets/char/novice_sheet.webp	879270	0	dcfb4382605c
+assets/char/novice_sheet.webp	1625996	0	bd2c8b0cc787
 assets/char/priest_sheet.webp	1509280	0	1d3c44d3e295
 assets/char/sniper_sheet.webp	1736612	0	0004f604600e
 assets/char/sword_sheet.webp	1285936	0	d1f6762c2236
@@ -2751,7 +2751,7 @@ js/metaui.js	10768	188	eebbd674f35d
 js/mobart.js	10510	186	8edc1e538db2
 js/mobname.js	10748	211	70437c986a23
 js/petplus.js	10399	201	c3e079e65064
-js/preload.js	5608	115	85dbf93ac052
+js/preload.js	5608	115	ba5bec76cc40
 js/propart.js	7000	170	742aa32a1cd4
 js/r4.js	13210	316	63c1249aea89
 js/saveio.js	11137	210	b7095d4b301e
@@ -2762,7 +2762,7 @@ js/three.min.js.gz	153954	0	31ed61e453c1
 js/title.js	12161	250	d787f2bab4eb
 js/townrebuild.js	27839	482	0a1a1b19cc23
 js/tutorial.js	9477	191	6b8f88d32c25
-js/version.js	801	16	484d1b25e5a9
+js/version.js	801	16	10ecdb3801f8
 js/visfix.js	49351	878	e12e903914b8
 js/weaponfix.js	2497	46	1de5d46ce4c4
 js/worldboss.js	11468	250	9e4c98d9891a
@@ -2771,5 +2771,5 @@ js/central/buildings.js	1191	23	8e20b021d70e
 js/central/collision.js	9316	192	1326341d5848
 js/central/core.js	6694	132	bf7049b15ae8
 js/central/ground.js	819	12	3e445ecaaf7f
-js/central/npc.js	14525	267	6b02c073bd2d
+js/central/npc.js	14525	267	e5288f0ee5a1
 yiyu_pkg/.gitignore	8	1	56537ebe0316

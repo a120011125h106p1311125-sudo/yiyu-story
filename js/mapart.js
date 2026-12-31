@@ -39,7 +39,7 @@
     var base = null;
     try { base = orig ? orig(kind) : null; } catch (e) {} // v70.50 整圖平面下墊正確種類地面（中央石板/南門草地），整圖未載完也不套錯/不空白
     var tex = new THREE.Texture(base && base.image ? base.image : undefined);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
     tex.anisotropy = 4;
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     cache[kind] = tex;

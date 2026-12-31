@@ -983,7 +983,7 @@
 
   function pickFolkTarget(f) {
     if (f.route) { f.ri = (f.ri + 1) % f.route.length; f.tx = f.route[f.ri][0]; f.tz = f.route[f.ri][1]; f.wait = 0.2; return; }
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 6; i++) {
       const tx = rand(-14.5, 14.5), tz = rand(-10.5, 21);
       if (folkSpotFree(tx, tz)) { f.tx = tx; f.tz = tz; f.wait = rand(0.6, 2.4); return; }
     }
@@ -993,7 +993,7 @@
 
   function buildFolk() {
     // 12 位居民隨機漫步：6 種 AI 生成立繪輪替
-    const ROLES = ['woman', 'man', 'merchant', 'elder', 'man', 'woman', 'merchant', 'girl', 'elder', 'woman', 'man', 'girl'];
+    const ROLES = ['woman', 'man', 'merchant', 'elder', 'girl', 'woman2'];
     for (let i = 0; i < 12; i++) {
       const base = FOLK_STYLE[i % FOLK_STYLE.length];
       const st = Object.assign({}, base, { npc: ROLES[i], face: (i % 4 === 1) ? -1 : 1 });

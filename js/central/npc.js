@@ -116,7 +116,7 @@ function makeActor(g, sheet, x, z, kind){ /* v70.232 居民14人各用不同shee
   actors.push(a); return a;
 }
 function build(g, ctx){
-  var L = ctx.layout; actors = []; built = true;
+  var L = ctx.layout; actors.forEach(function(a){ if(a.grp&&a.grp.parent)a.grp.parent.remove(a.grp); }); actors = []; built = true;
   L.funcNpc.forEach(function(f){
     if (f.sheet) makeActor(g, f.sheet, f.x, f.z, 'func');
     else { // 巴基力單圖（內容佔比0.859）v70.136 小衍生+decode就緒才掛

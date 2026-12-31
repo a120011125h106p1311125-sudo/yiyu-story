@@ -79,9 +79,9 @@
   });
   // v70.60 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
   // 進場後才載）；與 index preload 同 URL 吃同一快取
-  // v70.138 中央保底本體小衍生高優先預載(與central/npc.js同URL ?v=996吃同一快取,合計約0.61MB,進中央前就緒)
+  // v70.138 中央保底本體小衍生高優先預載(與central/npc.js同URL ?v=997吃同一快取,合計約0.61MB,進中央前就緒)
   ['kafra','smith','woman','merchant','man','woman2','elaine','woman3','boy','man2','elder','elder2','girl','guard','guard2','valkyrie'].forEach(function(n){
-    load('assets/char/npc/smallfb/' + n + '.webp?v=996', true);
+    load('assets/char/npc/smallfb/' + n + '.webp?v=997', true);
   });
   load('assets/map/south_full_sharp.webp?v=812', true); // v70.124 與3D同URL吃快取(舊south_full預載錯圖)
   load('assets/char/npc/guard2.webp?v=812', true);

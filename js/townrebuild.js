@@ -83,7 +83,7 @@ function ensurePlane(R){
  }
  if(R.ZONE.id==='prt_fild08'&&!R.ZONE.group.getObjectByName('southGrass')){
   var gt=new THREE.TextureLoader().load('assets/map/routea/grass_asym_seamless_sharp.webp'+V);
-  gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(9,9);gt.anisotropy=16;
+  gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(5,5);gt.anisotropy=16;
   if(THREE.SRGBColorSpace)gt.colorSpace=THREE.SRGBColorSpace;
   var gm=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshBasicMaterial({map:gt,color:0xb9c9a0}));
   gm.rotation.x=-Math.PI/2;gm.position.set(0,-0.04,geo[1]);gm.renderOrder=2;gm.frustumCulled=false;
@@ -92,13 +92,13 @@ function ensurePlane(R){
  if(R.ZONE.id==='prt_fild08'){ // v70.116 南門改路線A:平鋪銳利草地+土路+城門立面背景,整圖不再平鋪地面(近看糊直條)
   if(!plane.material.map||plane.userData.__southA!==1){
    var gt2=new THREE.TextureLoader().load('assets/map/routea/grass_asym_seamless_sharp.webp'+V);
-   gt2.wrapS=gt2.wrapT=THREE.RepeatWrapping;gt2.repeat.set(6,6);gt2.anisotropy=16;
+   gt2.wrapS=gt2.wrapT=THREE.RepeatWrapping;gt2.repeat.set(3.5,3.5);gt2.anisotropy=16;
    if(THREE.SRGBColorSpace)gt2.colorSpace=THREE.SRGBColorSpace;
    plane.material.map=gt2;plane.material.color.setHex(0xd8e6c4);plane.material.needsUpdate=true;plane.userData.__southA=1;
   }
   if(!R.ZONE.group.getObjectByName('southPath')){
    var dt=new THREE.TextureLoader().load('assets/map/routea/brick_asym_seamless_sharp.webp'+V);
-   dt.wrapS=dt.wrapT=THREE.RepeatWrapping;dt.repeat.set(1,5);dt.anisotropy=16;
+   dt.wrapS=dt.wrapT=THREE.RepeatWrapping;dt.repeat.set(1,3);dt.anisotropy=16;
    if(THREE.SRGBColorSpace)dt.colorSpace=THREE.SRGBColorSpace;
    var path=new THREE.Mesh(new THREE.PlaneGeometry(5.6,58) /* v70.127 路寬7->5.6 */,new THREE.MeshBasicMaterial({map:dt,color:0xcbb490}));
    path.rotation.x=-Math.PI/2;path.position.set(0,0.02,-9);path.renderOrder=4;path.name='southPath';path.userData.__newZone761='southPath';
@@ -126,7 +126,7 @@ function ensurePlane(R){
    // v70.124 道路邊石:磚路兩側窄石邊條,道路與草地接順不硬斷
    [-2.95,2.95].forEach(function(ex,ei){
     var et=new THREE.TextureLoader().load('assets/map/routea/brick_asym_seamless_sharp.webp'+V);
-    et.wrapS=et.wrapT=THREE.RepeatWrapping;et.repeat.set(0.2,5);et.anisotropy=16;
+    et.wrapS=et.wrapT=THREE.RepeatWrapping;et.repeat.set(0.2,3);et.anisotropy=16;
     if(THREE.SRGBColorSpace)et.colorSpace=THREE.SRGBColorSpace;
     var edge=new THREE.Mesh(new THREE.PlaneGeometry(0.55,58),new THREE.MeshBasicMaterial({map:et,color:0x8f8574}));
     edge.rotation.x=-Math.PI/2;edge.position.set(ex,0.03,-9);edge.renderOrder=5;

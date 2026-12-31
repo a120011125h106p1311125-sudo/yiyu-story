@@ -132,7 +132,7 @@ function build(g, ctx){
 function ensureFolkActors(g){
   var tp = window.__TOWNPLUS__;
   if (!tp || !tp.folkRaw || !g) return [];
-  var folk = tp.folkRaw() || [];
+  var folk = (tp.folkRaw() || []).slice(0,14);
   var mine = actors.filter(function(a){ return a.kind==='folk' || a.kind==='guard'; });
   if (mine.length < folk.length) {
     for (var i = mine.length; i < folk.length; i++) {

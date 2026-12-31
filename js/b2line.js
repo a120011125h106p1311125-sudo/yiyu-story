@@ -41,7 +41,7 @@ function tex(name){if(texCache[name])return texCache[name];var img=new Image();v
 function hasProps(R){var f=false;R.ZONE.group.children.forEach(function(o){if(o.userData&&o.userData.junoProp)f=true;});return f;}
 function decorate(){var R=window.__RO3__;if(!R||!R.ZONE||R.ZONE.id!=='juno_sky_ruins'||!R.ZONE.group)return;
  if(hasProps(R))return;
- [['juno_grass',-13,16,40],['juno_mechanism',15,14,40],['juno_grass',-16,-18,40]].forEach(function(g){var img=new Image();var t=new THREE.Texture(img);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;img.onload=function(){t.needsUpdate=true};img.src='assets/map/'+g[0]+'.webp?v=719';
+ [['juno_grass',-13,16,40],['juno_mechanism',15,14,40],['juno_grass',-16,-18,40]].forEach(function(g){var img=new Image();var t=new THREE.Texture(img);t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(1,1);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;img.onload=function(){t.needsUpdate=true};img.src='assets/map/'+g[0]+'.webp?v=719';
   var geo=new THREE.PlaneGeometry(g[3],g[3],24,24);geo.rotateX(-Math.PI/2);var pos=geo.attributes.position;
   for(var i=0;i<pos.count;i++){pos.setY(i,R.terrainY(g[1]+pos.getX(i),g[2]+pos.getZ(i))+0.06);}
   geo.computeVertexNormals();

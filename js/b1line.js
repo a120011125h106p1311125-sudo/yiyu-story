@@ -46,7 +46,7 @@ function decorate(){var R=window.__RO3__;if(!R||!R.ZONE||R.ZONE.id!=='kunlun_foo
  /* v70.17修重進地圖物件消失:ZONE物件跨圖保留,舊__kunlun旗標不重置→改查場景實際子物件 */
  if(hasKunlunProps(R))return;
  /* 地面變化:松林/溪流貼片(分段貼合地形高,舊版平面被地形埋掉看不到) */
- [['kunlun_pine',-13,16,40],['kunlun_stream',15,14,40],['kunlun_pine',-16,-18,40]].forEach(function(g){var img=new Image();var t=new THREE.Texture(img);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;img.onload=function(){t.needsUpdate=true};img.src='assets/map/'+g[0]+'.webp?v=717';
+ [['kunlun_pine',-13,16,40],['kunlun_stream',15,14,40],['kunlun_pine',-16,-18,40]].forEach(function(g){var img=new Image();var t=new THREE.Texture(img);t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(1,1);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;img.onload=function(){t.needsUpdate=true};img.src='assets/map/'+g[0]+'.webp?v=717';
   var geo=new THREE.PlaneGeometry(g[3],g[3],24,24);geo.rotateX(-Math.PI/2);var pos=geo.attributes.position;
   for(var i=0;i<pos.count;i++){pos.setY(i,R.terrainY(g[1]+pos.getX(i),g[2]+pos.getZ(i))+0.06);}
   geo.computeVertexNormals();

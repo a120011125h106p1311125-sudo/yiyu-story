@@ -68,7 +68,7 @@ html,body{height:100%;overflow:hidden;background:#1a2b4a;font-family:"PingFang T
 .eq-row small{color:#8a6a35;font-weight:800}
 .eq-row button{font-weight:900;border-radius:16px;border:2px solid #b08a4f;background:#ffd34d;color:#5b3a1a;padding:5px 16px;cursor:pointer;font-size:14px}
 .eq-row button:disabled{filter:grayscale(.8);opacity:.55;cursor:default}
-.eqicon{width:42px;height:42px;flex:none;background-repeat:no-repeat;background-size:336px 42px}
+.eqicon{width:42px;height:42px;flex:none;background-repeat:no-repeat;background-size:714px 42px}
 .eq-empty{font-weight:800;color:#8a6a35;padding:4px 0}
 #dlgExtra{margin-top:10px}
 #dlgExtra:empty{margin-top:0}

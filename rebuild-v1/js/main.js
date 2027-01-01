@@ -1,20 +1,20 @@
-import { VERSION } from "./version.js?v=v1.13.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.13.0";
+import { VERSION } from "./version.js?v=v1.14.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.14.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.13.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.14.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath, drawOrder, plateOccluded } from "./scene.js?v=v1.13.0";
-import { input, initInput } from "./ui.js?v=v1.13.0";
+         sanitizePos, findPath, drawOrder, plateOccluded } from "./scene.js?v=v1.14.0";
+import { input, initInput } from "./ui.js?v=v1.14.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
          QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, QUEST8, QUEST9,
-         QUEST10, QUEST11, acceptQuest, questKill, questKillType,
+         QUEST10, QUEST11, QUEST12, QUEST13, QUEST14, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest, questGuideState,
          JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR,
          THIRD_JOB_LEVEL, THIRD_JOB_FOR, THIRD_JOB_PREVIEWS,
@@ -22,7 +22,7 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          mergeJobForSave, verifySavedJob,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.13.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.14.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -51,7 +51,7 @@ let switching = false, portalCd = 0, portalArmed = true; // anti-bounce v1.8.0
 const sheetCache = new Map(); // img name -> ImageBitmap (loaded once)
 const floaters = [];
 const bag = new Map();        // item name -> count
-const dropsByMap = { town: [], field: [], forest: [], lanxi: [] }; // rare drops stay on their map
+const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [] }; // rare drops stay on their map
 let dropSeq = 1, dropsImg = null;
 const prog = { level: 1, exp: 0, gold: 0, job: "novice" };
 const equip = { weapon: null, armor: null };
@@ -66,9 +66,12 @@ const quest8 = { status: "none", kills: 0 }; // 南林深巡 (v1.12.0)
 const quest9 = { status: "none", kills: 0 }; // 苔芽葉收集 (v1.12.0)
 const quest10 = { status: "none", kills: 0 }; // 南林終巡 (v1.13.0)
 const quest11 = { status: "none", kills: 0 }; // 蟹殼精收集 (v1.13.0)
+const quest12 = { status: "none", kills: 0 }; // 東岸清剿 (v1.14.0)
+const quest13 = { status: "none", kills: 0 }; // 礁岩巨龜討伐 (v1.14.0)
+const quest14 = { status: "none", kills: 0 }; // 蘆葦穗收集 (v1.14.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
-                             quest6, quest7, quest8, quest9, quest10, quest11 });
+                             quest6, quest7, quest8, quest9, quest10, quest11, quest12, quest13, quest14 });
 const questGuides = () => questGuideState(questStates(), bag);
 function guideNpcPos(g) {
   const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
@@ -127,6 +130,9 @@ if (saved) {
   Object.assign(quest6, saved.quest6); Object.assign(quest7, saved.quest7);
   Object.assign(quest8, saved.quest8); Object.assign(quest9, saved.quest9);
   Object.assign(quest10, saved.quest10); Object.assign(quest11, saved.quest11);
+  Object.assign(quest12, saved.quest12);
+  Object.assign(quest13, saved.quest13);
+  Object.assign(quest14, saved.quest14);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -146,7 +152,7 @@ function saveGame() {
     localStorage.setItem(SAVE_KEY, serializeSave({
       level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip,
       quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8, quest9,
-      quest10, quest11, job,
+      quest10, quest11, quest12, quest13, quest14, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     return verifySavedJob(localStorage.getItem(SAVE_KEY), job);
   } catch { return false; /* storage unavailable: game continues unsaved */ }
@@ -218,6 +224,16 @@ function syncHud() {
       : `📜 ${QUEST10.name} ${quest10.kills} / ${QUEST10.need}`);
   if (quest11.status === "active")
     chips.push(`📜 ${QUEST11.name} ${Math.min(bag.get(QUEST11.item) || 0, QUEST11.need)} / ${QUEST11.need}（找老周）`);
+  if (quest12.status === "active")
+    chips.push(quest12.kills >= QUEST12.need
+      ? `📜 ${QUEST12.name}完成！找嵐溪守衛小嵐回報`
+      : `📜 ${QUEST12.name} ${quest12.kills} / ${QUEST12.need}`);
+  if (quest13.status === "active")
+    chips.push(quest13.kills >= QUEST13.need
+      ? `📜 ${QUEST13.name}完成！找嵐溪守衛小嵐回報`
+      : `📜 ${QUEST13.name} ${quest13.kills} / ${QUEST13.need}`);
+  if (quest14.status === "active")
+    chips.push(`📜 ${QUEST14.name} ${Math.min(bag.get(QUEST14.item) || 0, QUEST14.need)} / ${QUEST14.need}（找小汀）`);
   chip.hidden = !chips.length;
   if (chips.length) setText("questChip", chips.join("　｜　"));
   const skill = skillForJob(prog.job);
@@ -270,7 +286,7 @@ function spawnMap(map) {
     const e = createEntity("monster", {
       key: m.key, mapId: map.id, type: m.type, name: t.name, x: m.x, y: m.y,
       home: { x: m.x, y: m.y }, hp: t.hp, headOffs: t.headOffs,
-      cellW: 256, cellH: 192, foot: 175, displayH: 96,
+      cellW: 256, cellH: 192, foot: 175, displayH: t.displayH || 96,
       rows: { down: { idle: [0, t.headOffs.length, 4] } },
     });
     e.aggroT = 4;
@@ -359,7 +375,7 @@ function killMonster(m) {
   prog.gold += gold;
   floaters.push({ x: m.x, y: m.y - 130, text: `${t.drop.name} +1`, t: 0, color: "#ffe27a" });
   floaters.push({ x: m.x, y: m.y - 100, text: `金幣 +${gold}`, t: 0, color: "#ffd34d" });
-  if (Math.random() < RARE_DROP.chance) // rare: stays on ground, label near only
+  if (Math.random() < (t.rareChance ?? RARE_DROP.chance)) // rare: ground, label near
     dropsByMap[curMap.id].push({ id: dropSeq++, mapId: curMap.id, x: m.x + 26, y: m.y + 14,
                                  icon: RARE_DROP.icon, name: RARE_DROP.name });
   const qp = questKill(quest, curMap.id, QUEST);
@@ -383,6 +399,12 @@ function killMonster(m) {
   const qp10 = questKill(quest10, curMap.id, QUEST10);
   if (qp10) toast(qp10.complete ? `${QUEST10.name}完成！回城找守衛回報`
                                : `${QUEST10.name} ${qp10.kills} / ${QUEST10.need}`);
+  const qp12 = questKill(quest12, curMap.id, QUEST12);
+  if (qp12) toast(qp12.complete ? `${QUEST12.name}完成！回嵐溪鎮找小嵐回報`
+                               : `${QUEST12.name} ${qp12.kills} / ${QUEST12.need}`);
+  const qp13 = questKillType(quest13, curMap.id, m.type, QUEST13);
+  if (qp13) toast(qp13.complete ? `${QUEST13.name}完成！回嵐溪鎮找小嵐回報`
+                               : `${QUEST13.name} ${qp13.kills} / ${QUEST13.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -478,12 +500,12 @@ $("btnPotion").addEventListener("click", () => {
 const NPC_LINES = {
   guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南是洛德拉南林，南林再往南還有嵐溪鎮。記得帶紅藥水、被圍就跑出來。我這裡有巡邏與南林委託；另外 Lv.5 以上可以找我轉職，劍士、法師、弓箭手、服事、盜賊、拳師六選一；一轉 Lv.15 以上還能二轉騎士、巫師、獵人、大主教、刺客、武僧；二轉 Lv.25 以上還能三轉領主騎士、超魔導士、狙擊手、樞機主教、十字刺客、武術宗師（都照自己的職業線）。溪邊的溪石蟹最近很兇，我這裡也有討伐委託。",
   resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復 60 HP），打怪掉的東西也能賣給我換金幣喔。",
-  merchant: "我是商人阿金！紅藥水和裝備都有賣，南林的新裝備也進貨了。背包裡的掉落物我也收，星輝卡片高價收購；另外我在收集菇傘片，幫我留意一下。",
-  blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料還能打造森紋長劍和苔紋法袍。",
+  merchant: "我是商人阿金！紅藥水和裝備都有賣，南林和東岸的新裝備也進貨了。背包裡的掉落物我也收，星輝卡片高價收購；另外我在收集菇傘片，幫我留意一下。",
+  blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料能打造森紋長劍和苔紋法袍，東岸的潮汐鉗還能打造潮汐長劍和潮鱗甲。",
   residentMale: "中央廣場變大了，教堂、旅店、市場、鍛造坊都在周邊，慢慢逛吧。",
-  lanxiGuard: "歡迎來到嵐溪鎮！我是守衛小嵐。鎮上很安全，南邊溪流上的木橋可以走走看；往北回洛德拉南林的路最近怪有點多，我這裡有巡守委託，幫忙清一清吧。",
-  lanxiMerchant: "我是商人老周，嵐溪鎮的雜貨都找我。紅藥水有賣，打怪掉的東西我也收，星輝卡片高價收購喔。最近我在收蟹殼片，南林溪石蟹身上就有。",
-  lanxiResident: "我是漁家小汀，溪裡的魚最肥了！橋邊和市集都很好逛。只是南林溪邊的溪石蟹越來越兇，幫我清一清好嗎？",
+  lanxiGuard: "歡迎來到嵐溪鎮！我是守衛小嵐。鎮上很安全；往東就是嵐溪東岸，蘆葦小妖、潮汐蟹將、霧燈水母都在那邊，渡口還有一隻礁岩巨龜，我這裡有東岸清剿和巨龜討伐委託。往北回洛德拉南林的路怪也有點多，巡守委託也拜託了。",
+  lanxiMerchant: "我是商人老周，嵐溪鎮的雜貨都找我。紅藥水和東岸新裝備都有賣，打怪掉的東西我也收，星輝卡片高價收購喔。最近我在收蟹殼片，南林溪石蟹身上就有。",
+  lanxiResident: "我是漁家小汀，溪裡的魚最肥了！往東的嵐溪東岸蘆葦很多，蘆葦小妖身上的蘆葦穗幫我收集一下好嗎？南林溪邊的溪石蟹也越來越兇，幫我清一清吧。",
 };
 const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant"]);
 let pendingSell = null; // item name awaiting sell confirmation
@@ -532,6 +554,51 @@ const eqIcon = (icon) =>
 const eqDesc = (e) => e.slot === "weapon" ? `武器 ATK +${e.atk}` : `防具 DEF +${e.def}`;
 // Per-NPC extra dialog section: merchant sells equipment, blacksmith
 // crafts low tier, guard gives/claims the patrol quest.
+// Generic kill/collect quest dialog rows (v1.14.0, same rules as the
+// hand-written ones: accept -> progress -> claim once, save-persisted).
+function killQuestRows(box, row, npc, quest, def, acceptText, doneText) {
+  const head = document.createElement("div");
+  head.innerHTML = `<div class="eq-sub">📜 ${def.name}：打倒 ${def.need} 隻，獎勵 ${def.rewardGold} 金幣＋${def.rewardItem}×${def.rewardCount}</div>`;
+  box.append(head);
+  if (quest.status === "none")
+    row(`<span class="grow">接下委託後，打倒的怪才會計數。</span>`, "接受委託", () => {
+      acceptQuest(quest); syncHud(); saveGame(); renderDlgExtra(npc);
+      $("dlgInfo").textContent = acceptText;
+    });
+  else if (quest.status === "active" && quest.kills < def.need)
+    row(`<span class="grow">進行中：已打倒 ${quest.kills} / ${def.need} 隻</span>`, "進行中", () => {}, true);
+  else if (quest.status === "active")
+    row(`<span class="grow">已打倒 ${quest.kills} / ${def.need} 隻，辛苦了！</span>`, "領取獎勵", () => {
+      const st = gearState(); const r = claimQuest(st, quest, def);
+      prog.gold = st.gold;
+      $("dlgInfo").textContent = r.ok
+        ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+      if (r.ok) { syncHud(); saveGame(); renderDlgExtra(npc); }
+    });
+  else
+    row(`<span class="grow">${doneText}</span>`, "已完成", () => {}, true);
+}
+function collectQuestRows(box, row, npc, quest, def, acceptText, doneText) {
+  const head = document.createElement("div");
+  head.innerHTML = `<div class="eq-sub">📜 ${def.name}：收集${def.item} ${def.need} 個，獎勵 ${def.rewardGold} 金幣＋${def.rewardItem}×${def.rewardCount}</div>`;
+  box.append(head);
+  if (quest.status === "none")
+    row(`<span class="grow">接下後收集${def.item}，湊滿回來找我。</span>`, "接受委託", () => {
+      acceptQuest(quest); syncHud(); saveGame(); renderDlgExtra(npc);
+      $("dlgInfo").textContent = acceptText;
+    });
+  else if (quest.status === "active")
+    row(`<span class="grow">已收集 ${bag.get(def.item) || 0} / ${def.need} 個${def.item}</span>`,
+      "繳交領獎", () => {
+        const st = gearState(); const r = claimCollectQuest(st, quest, def);
+        prog.gold = st.gold;
+        $("dlgInfo").textContent = r.ok
+          ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+        if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+      }, (bag.get(def.item) || 0) < def.need);
+  else
+    row(`<span class="grow">${doneText}</span>`, "已完成", () => {}, true);
+}
 function renderDlgExtra(npc) {
   const box = $("dlgExtra");
   box.innerHTML = "";
@@ -630,6 +697,19 @@ function renderDlgExtra(npc) {
         }, (bag.get(QUEST11.item) || 0) < QUEST11.need);
     else
       row(`<span class="grow">精收集已完成，謝謝你！</span>`, "已完成", () => {}, true);
+    const eqHead = document.createElement("div");
+    eqHead.innerHTML = '<div class="eq-sub">東岸新裝備販售（買了在「裝備」面板穿上）</div>';
+    box.append(eqHead);
+    for (const e of EQUIPMENT.slice(8))
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
+        "購買", () => {
+          const st = gearState(); const r = buyEquipment(st, e.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `買到${e.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）`
+            : `${r.reason}（${e.name} ${e.price} 金幣，你有 ${prog.gold}）`;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !canAfford(prog.gold, e.price));
   } else if (npc.type === "lanxiResident") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST7.name}：去洛德拉南林打倒溪石蟹 ${QUEST7.need} 隻，獎勵 ${QUEST7.rewardGold} 金幣＋${QUEST7.rewardItem}×${QUEST7.rewardCount}</div>`;
     if (quest7.status === "none")
@@ -668,6 +748,8 @@ function renderDlgExtra(npc) {
         }, (bag.get(QUEST9.item) || 0) < QUEST9.need);
     else
       row(`<span class="grow">收集委託已完成，謝謝你！</span>`, "已完成", () => {}, true);
+    collectQuestRows(box, row, npc, quest14, QUEST14,
+      "委託接受！嵐溪東岸的蘆葦小妖會掉蘆葦穗。", "蘆葦穗收集已完成，謝謝你！");
   } else if (npc.type === "lanxiGuard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST5.name}：去洛德拉南林打倒 ${QUEST5.need} 隻怪，獎勵 ${QUEST5.rewardGold} 金幣＋${QUEST5.rewardItem}×${QUEST5.rewardCount}</div>`;
     if (quest5.status === "none")
@@ -687,6 +769,10 @@ function renderDlgExtra(npc) {
       });
     else
       row(`<span class="grow">巡守委託已完成，嵐溪鎮安靜多了，謝謝你！</span>`, "已完成", () => {}, true);
+    killQuestRows(box, row, npc, quest12, QUEST12,
+      "委託接受！往東去嵐溪東岸，小心渡口的礁岩巨龜。", "東岸清剿已完成，東岸安靜多了，謝謝你！");
+    killQuestRows(box, row, npc, quest13, QUEST13,
+      "委託接受！礁岩巨龜在東岸渡口，血很厚，帶足紅藥水。", "巨龜討伐已完成，渡口安全了，謝謝你！");
   } else if (npc.type === "guard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST.name}：去洛德拉南郊打倒 ${QUEST.need} 隻怪，獎勵 ${QUEST.rewardGold} 金幣＋${QUEST.rewardItem}×${QUEST.rewardCount}</div>`;
     if (quest.status === "none")

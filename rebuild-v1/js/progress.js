@@ -13,7 +13,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 40; // v1.13.0: Lv cap 35 -> 40 (old saves clamp up)
+export const MAX_LEVEL = 45; // v1.14.0: Lv cap 40 -> 45 (old saves clamp up)
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -114,7 +114,14 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "星輝卡片": 120, "紅藥水": 7,
                              "練習木劍": 16, "鐵製短劍": 56, "星紋騎士劍": 152,
                              "粗布衣": 14, "皮革背心": 48, "鎖子甲": 136,
-                             "森紋長劍": 260, "苔紋法袍": 232 };
+                             "森紋長劍": 260, "苔紋法袍": 232,
+                             "蘆葦穗": 14, "潮汐鉗": 22, "霧燈芯": 26,
+                             "礁岩甲片": 90,
+                             "潮汐長劍": 560, "紫晶法杖": 600,
+                             "翠羽長弓": 540, "晨光權杖": 520,
+                             "影襲雙匕": 580, "烈焰拳套": 560,
+                             "潮鱗甲": 440, "深藍法袍": 420,
+                             "鋼紋板甲": 560 };
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -152,6 +159,17 @@ export const EQUIPMENT = [
   // forest tier (v1.7.0): sold by 阿金, crafted by 巴魯 from 南林 drops
   { name: "森紋長劍", slot: "weapon", icon: 6, atk: 22, def: 0, price: 650 },
   { name: "苔紋法袍", slot: "armor", icon: 7, atk: 0, def: 13, price: 580 },
+  // east-bank tier (v1.14.0, Lv25-40): 6 weapons (one per job line) +
+  // 3 armors; sold by 阿金/老周, mid pieces crafted by 巴魯.
+  { name: "潮汐長劍", slot: "weapon", icon: 8, atk: 32, def: 0, price: 1400 },
+  { name: "紫晶法杖", slot: "weapon", icon: 9, atk: 34, def: 0, price: 1500 },
+  { name: "翠羽長弓", slot: "weapon", icon: 10, atk: 31, def: 0, price: 1350 },
+  { name: "晨光權杖", slot: "weapon", icon: 11, atk: 30, def: 0, price: 1300 },
+  { name: "影襲雙匕", slot: "weapon", icon: 12, atk: 33, def: 0, price: 1450 },
+  { name: "烈焰拳套", slot: "weapon", icon: 13, atk: 32, def: 0, price: 1400 },
+  { name: "潮鱗甲", slot: "armor", icon: 14, atk: 0, def: 17, price: 1100 },
+  { name: "深藍法袍", slot: "armor", icon: 15, atk: 0, def: 16, price: 1050 },
+  { name: "鋼紋板甲", slot: "armor", icon: 16, atk: 0, def: 20, price: 1400 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
@@ -160,6 +178,9 @@ export const CRAFT_RECIPES = [
   { name: "粗布衣", gold: 15, materials: { "小羽毛": 3 } },
   { name: "森紋長劍", gold: 200, materials: { "蟹殼片": 5, "苔芽葉": 3 } },
   { name: "苔紋法袍", gold: 180, materials: { "菇傘片": 5, "苔芽葉": 3 } },
+  // east-bank mid tier crafted by 巴魯 from 東岸 drops (v1.14.0)
+  { name: "潮汐長劍", gold: 450, materials: { "潮汐鉗": 4, "蘆葦穗": 3 } },
+  { name: "潮鱗甲", gold: 380, materials: { "潮汐鉗": 3, "霧燈芯": 2 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -247,6 +268,14 @@ export const QUEST10 = { name: "南林終巡委託", need: 18, mapId: "forest",
                         rewardGold: 900, rewardItem: "紅藥水", rewardCount: 15 };
 export const QUEST11 = { name: "蟹殼精收集", need: 8, item: "蟹殼片",
                         rewardGold: 850, rewardItem: "紅藥水", rewardCount: 10 };
+// v1.14.0 east-bank quests (one-time, save-persisted, old saves none)
+export const QUEST12 = { name: "東岸清剿委託", need: 15, mapId: "eastbank",
+                        rewardGold: 1100, rewardItem: "紅藥水", rewardCount: 15 };
+export const QUEST13 = { name: "礁岩巨龜討伐", need: 1, mapId: "eastbank",
+                        monsterType: "turtle",
+                        rewardGold: 1500, rewardItem: "紅藥水", rewardCount: 20 };
+export const QUEST14 = { name: "蘆葦穗收集", need: 8, item: "蘆葦穗",
+                        rewardGold: 1000, rewardItem: "紅藥水", rewardCount: 12 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -324,6 +353,15 @@ export const QUEST_GUIDES = [
   { id: "quest11", def: QUEST11, npcKey: "lanxi:merchant", npcName: "商人老周",
     mapId: "lanxi", mapName: "嵐溪鎮",
     route: "洛德拉城往南→洛德拉南郊往南→洛德拉南林往南→嵐溪鎮市集找老周" },
+  { id: "quest12", def: QUEST12, npcKey: "lanxi:guard", npcName: "嵐溪守衛小嵐",
+    mapId: "lanxi", mapName: "嵐溪鎮",
+    route: "嵐溪鎮往東→嵐溪東岸打怪，再回嵐溪鎮廣場找小嵐" },
+  { id: "quest13", def: QUEST13, npcKey: "lanxi:guard", npcName: "嵐溪守衛小嵐",
+    mapId: "lanxi", mapName: "嵐溪鎮",
+    route: "嵐溪鎮往東→嵐溪東岸渡口打礁岩巨龜，再回嵐溪鎮廣場找小嵐" },
+  { id: "quest14", def: QUEST14, npcKey: "lanxi:resident", npcName: "漁家小汀",
+    mapId: "lanxi", mapName: "嵐溪鎮",
+    route: "嵐溪鎮往東→嵐溪東岸蘆葦小妖掉蘆葦穗，再回嵐溪鎮溪邊找小汀" },
 ];
 export function questGuideState(states, bag) {
   return QUEST_GUIDES.map((g) => {
@@ -488,7 +526,10 @@ export function serializeSave(s) {
     quest8: s.quest8 || { status: "none", kills: 0 },
     quest9: s.quest9 || { status: "none", kills: 0 },
     quest10: s.quest10 || { status: "none", kills: 0 },
-    quest11: s.quest11 || { status: "none", kills: 0 } });
+    quest11: s.quest11 || { status: "none", kills: 0 },
+    quest12: s.quest12 || { status: "none", kills: 0 },
+    quest13: s.quest13 || { status: "none", kills: 0 },
+    quest14: s.quest14 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -529,15 +570,19 @@ export function parseSave(raw) {
   const quest9 = parseQuest(o.quest9, QUEST9);
   const quest10 = parseQuest(o.quest10, QUEST10);
   const quest11 = parseQuest(o.quest11, QUEST11);
+  const quest12 = parseQuest(o.quest12, QUEST12);
+  const quest13 = parseQuest(o.quest13, QUEST13);
+  const quest14 = parseQuest(o.quest14, QUEST14);
   return {
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
-    quest9, quest10, quest11,
+    quest9, quest10, quest11, quest12, quest13, quest14,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),
     bag,
-    mapId: ["field", "forest", "lanxi"].includes(o.mapId) ? o.mapId : "town",
+    mapId: ["field", "forest", "lanxi", "eastbank"].includes(o.mapId)
+      ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
     y: clamp(o.y, 250, 1660, 1120),
     hp: clamp(o.hp, 1, st.hpMax, st.hpMax),

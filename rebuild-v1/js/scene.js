@@ -398,6 +398,8 @@ export const MAPS = {
       // v1.10.0: portal moved onto the street (was inside the house
       // block at 1140,380); arrive lands SW of the well, no bounce.
       { x: 1140, y: 430, r: 66, to: "forest", arrive: { x: 1024, y: 850 } },
+      // v1.14.0 east gate to 嵐溪東岸 (street east end, clear of stream)
+      { x: 1860, y: 860, r: 66, to: "eastbank", arrive: { x: 330, y: 470 } },
     ],
     npcs: [
       { key: "lanxi:guard", type: "lanxiGuard", name: "嵐溪守衛小嵐", x: 1150, y: 820 },
@@ -405,6 +407,94 @@ export const MAPS = {
       { key: "lanxi:resident", type: "lanxiResident", name: "漁家小汀", x: 1620, y: 880 },
     ],
     monsters: [], // town: no monsters
+  },
+  eastbank: {
+    id: "eastbank", name: "嵐溪東岸", img: "eastbank.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 250, y1: 1095 },
+    fountain: null,
+    // v1.14.0 new field east of 嵐溪鎮: grass/path/sand shore + wooden
+    // pier deck only. River, reef rocks, hut roof, hills excluded by
+    // construction; water/reed/rail blocks re-measured on the art.
+    walk: [
+      // meadow + dirt path + sandy shore (west of the shoreline)
+      [[80, 360], [300, 320], [470, 340], [560, 300], [820, 290],
+       [1050, 270], [1220, 310], [1330, 380], [1460, 470], [1400, 540],
+       [1320, 570], [1200, 620], [1040, 700], [920, 800], [840, 900],
+       [860, 980], [1020, 1030], [1240, 1080], [1240, 1095], [80, 1095]],
+      // pier deck + dock platform (over the water, rails blocked below)
+      [[790, 895], [1180, 660], [1300, 595], [1545, 610], [1540, 725],
+       [1290, 760], [905, 985], [805, 960]],
+    ],
+    blocks: [
+      R("building", 500, 55, 805, 295),      // blue-roof hut (whole)
+      P("water", [[1360, 105], [2048, 70], [2048, 615], [1630, 640],
+                  [1555, 565], [1490, 500], [1410, 420], [1310, 300],
+                  [1280, 190]]),             // river N/E of pier
+      P("water", [[905, 985], [1290, 760], [1540, 725], [1630, 760],
+                  [1740, 900], [2048, 880], [2048, 1152], [1300, 1152],
+                  [1240, 1080], [1020, 1030], [860, 980]]), // river S of pier
+      P("bridgeRail", [[800, 880], [1190, 645], [1305, 582], [1325, 605],
+                       [1210, 675], [825, 905]]), // pier rail N
+      P("bridgeRail", [[815, 965], [905, 990], [1295, 762], [1280, 735],
+                       [890, 955]]),              // pier rail S
+      P("reed", [[1080, 470], [1240, 380], [1380, 400], [1390, 500],
+                 [1250, 600], [1100, 570]]),      // reed bed center
+      P("reed", [[1240, 200], [1400, 180], [1500, 280], [1420, 360],
+                 [1300, 330]]),                   // reed bed NE shore
+      P("reed", [[1020, 1040], [1240, 1030], [1280, 1152],
+                 [1000, 1152]]),                  // reeds S shore
+      P("fence", [[400, 350], [575, 315], [580, 345], [410, 385]]),
+      P("fence", [[415, 400], [575, 360], [580, 390], [425, 435]]),
+      P("fence", [[440, 510], [560, 585], [545, 615], [430, 545]]),
+      P("fence", [[270, 730], [385, 815], [370, 845], [260, 765]]),
+      P("fence", [[855, 250], [985, 235], [988, 262], [858, 278]]),
+      E("crate", 1400, 585, 52, 28),         // dock crates
+      E("crate", 1490, 640, 40, 22),         // dock barrels
+      E("crate", 985, 295, 34, 18),          // signpost crates
+      E("rock", 880, 600, 52, 26),           // shore rock
+      E("rock", 1100, 190, 62, 30),          // hill rock N
+      E("signpost", 1015, 265, 18, 10),
+      E("signpost", 1255, 610, 16, 9),
+    ],
+    ellipses: [
+      E("tree", 345, 395, 34, 18), E("tree", 675, 555, 36, 19),
+      E("tree", 165, 715, 36, 19), E("tree", 875, 215, 34, 18),
+      E("tree", 1275, 255, 32, 17), E("tree", 150, 1010, 60, 30),
+      E("tree", 90, 210, 44, 22), E("tree", 215, 190, 40, 20),
+      E("lamp", 790, 275, 9, 6), E("lamp", 1045, 665, 9, 6),
+      E("lamp", 1520, 565, 9, 6), E("lamp", 800, 905, 9, 6),
+    ],
+    foreground: [
+      fgRect("hut", 500, 55, 805, 295),
+      fgTree(345, 395), fgTree(675, 555), fgTree(165, 715),
+      fgTree(875, 215), fgTree(1275, 255, 85, 190),
+      fgTree(150, 1010, 130, 260),
+      FG("pierRailN", 905, [[800, 880], [1190, 645], [1305, 582],
+        [1325, 605], [1210, 675], [825, 905]]),
+      FG("dockCrates", 665, [[1340, 540], [1460, 530], [1470, 630],
+        [1350, 650]]),
+      FG("boat", 765, [[1450, 640], [1620, 635], [1610, 730],
+        [1470, 765]]),
+      FG("reedBed", 600, [[1080, 470], [1240, 380], [1380, 400],
+        [1390, 500], [1250, 600], [1100, 570]]),
+    ],
+    spawn: { x: 330, y: 470 },
+    safe: { x: 330, y: 470, r: 240 },
+    portals: [
+      { x: 140, y: 450, r: 66, to: "lanxi", arrive: { x: 1700, y: 760 } },
+    ],
+    npcs: [],
+    monsters: [
+      { key: "eastbank:reed1", type: "reed", x: 1020, y: 520 },
+      { key: "eastbank:reed2", type: "reed", x: 880, y: 660 },
+      { key: "eastbank:reed3", type: "reed", x: 1080, y: 640 },
+      { key: "eastbank:tidecrab1", type: "tidecrab", x: 1300, y: 640 },
+      { key: "eastbank:tidecrab2", type: "tidecrab", x: 1080, y: 820 },
+      { key: "eastbank:tidecrab3", type: "tidecrab", x: 700, y: 760 },
+      { key: "eastbank:jelly1", type: "jelly", x: 1120, y: 745 },
+      { key: "eastbank:jelly2", type: "jelly", x: 1330, y: 680 },
+      { key: "eastbank:turtle1", type: "turtle", x: 1440, y: 695 },
+    ],
   },
 };
 
@@ -427,6 +517,21 @@ export const MONSTER_TYPES = {
   crab: { name: "溪石蟹", img: "crab.webp", hp: 115, dmg: [7, 7], speed: 80,
           hopAmp: 10, exp: 30, gold: [8, 14], drop: { icon: 2, name: "蟹殼片" },
           headOffs: [55, 61, 36.5, 50] },
+  // v1.14.0 east-bank monsters (Lv25-40 field; boss = thick HP, bigger
+  // display, guaranteed rare card on the ground near-label pickup)
+  reed: { name: "蘆葦小妖", img: "reed.webp", hp: 220, dmg: [9, 9], speed: 100,
+          hopAmp: 14, exp: 70, gold: [18, 30], drop: { icon: 4, name: "蘆葦穗" },
+          headOffs: [68, 64, 60.5, 64.5] },
+  tidecrab: { name: "潮汐蟹將", img: "tidecrab.webp", hp: 320, dmg: [12, 12],
+          speed: 85, hopAmp: 10, exp: 95, gold: [26, 42],
+          drop: { icon: 5, name: "潮汐鉗" }, headOffs: [61, 60.5, 53, 60] },
+  jelly: { name: "霧燈水母", img: "jelly.webp", hp: 260, dmg: [11, 11],
+          speed: 75, hopAmp: 18, exp: 85, gold: [22, 36],
+          drop: { icon: 6, name: "霧燈芯" }, headOffs: [67, 80, 56.5, 67] },
+  turtle: { name: "礁岩巨龜", img: "turtle.webp", hp: 1500, dmg: [18, 18],
+          speed: 60, hopAmp: 8, exp: 600, gold: [220, 340],
+          drop: { icon: 7, name: "礁岩甲片" }, displayH: 132,
+          rareChance: 1, headOffs: [107.5, 113, 96.5, 111.6] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {

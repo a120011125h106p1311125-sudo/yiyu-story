@@ -6,6 +6,24 @@
 // the player to death (v1.1.0 field feedback: hurt stun locked movement).
 export const HURT_STUN = 0.12;
 export const INVULN_T = 0.8;
+// Monster respawn (v1.18.0 return: 6s for everything was too fast):
+// normal monsters 20s, bosses (guaranteed rare card) 90s.
+export const RESPAWN_T = 20;
+export const BOSS_RESPAWN_T = 90;
+export function respawnTimeFor(typeDef) {
+  return typeDef && typeDef.rareChance === 1 ? BOSS_RESPAWN_T : RESPAWN_T;
+}
+// Dialog reopen guard (v1.18.0 return: tapping near the smith reopened
+// the dialog repeatedly). After closing, the same NPC cannot reopen
+// until BOTH 1.5s passed AND the player left the talk area (>200);
+// leaving clears the guard. state = {key, until, left} | null.
+export const DIALOG_COOLDOWN_MS = 1500;
+export const DIALOG_LEAVE_R = 200;
+export function dialogBlocked(state, npcKey, dist, nowMs) {
+  if (!state || state.key !== npcKey) return false;
+  if (dist > DIALOG_LEAVE_R) return false; // left the area: guard clears
+  return nowMs < state.until || !state.left;
+}
 export function canMove(act, actT, dead, switching) {
   if (dead || switching) return false;
   if (act === "attack" || act === "cast" || act === "death") return false;
@@ -13,7 +31,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 60; // v1.17.0: Lv cap 55 -> 60 (old saves clamp up)
+export const MAX_LEVEL = 65; // v1.18.0: Lv cap 60 -> 65 (old saves clamp up)
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -135,7 +153,14 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "松濤長弓": 1240, "晨瀑權杖": 1220,
                              "霧龍雙匕": 1340, "龍爪拳套": 1280,
                              "龍鱗甲": 1080, "霧瀑法袍": 1020,
-                             "瀑石板甲": 1320 };
+                             "瀑石板甲": 1320,
+                             "雪狐尾毛": 48, "冰蛾翼": 64, "嶺石晶片": 74,
+                             "冰龍鱗": 340,
+                             "冰晶長劍": 1720, "霜嶺法杖": 1820,
+                             "雪松長弓": 1660, "晨雪權杖": 1620,
+                             "冰龍雙匕": 1780, "霜龍拳套": 1720,
+                             "冰龍鱗甲": 1440, "雪嶺法袍": 1360,
+                             "霜鋼板甲": 1760 };
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -206,6 +231,17 @@ export const EQUIPMENT = [
   { name: "龍鱗甲", slot: "armor", icon: 32, atk: 0, def: 30, price: 2700 },
   { name: "霧瀑法袍", slot: "armor", icon: 33, atk: 0, def: 28, price: 2550 },
   { name: "瀑石板甲", slot: "armor", icon: 34, atk: 0, def: 32, price: 3300 },
+  // snowridge tier (v1.18.0, Lv55-65): 6 weapons + 3 armors; sold by
+  // 鐵匠老松/阿金, mid pieces crafted by 老松 from 雪霧嶺 drops.
+  { name: "冰晶長劍", slot: "weapon", icon: 35, atk: 65, def: 0, price: 4300 },
+  { name: "霜嶺法杖", slot: "weapon", icon: 36, atk: 67, def: 0, price: 4550 },
+  { name: "雪松長弓", slot: "weapon", icon: 37, atk: 64, def: 0, price: 4150 },
+  { name: "晨雪權杖", slot: "weapon", icon: 38, atk: 63, def: 0, price: 4050 },
+  { name: "冰龍雙匕", slot: "weapon", icon: 39, atk: 66, def: 0, price: 4450 },
+  { name: "霜龍拳套", slot: "weapon", icon: 40, atk: 65, def: 0, price: 4300 },
+  { name: "冰龍鱗甲", slot: "armor", icon: 41, atk: 0, def: 36, price: 3600 },
+  { name: "雪嶺法袍", slot: "armor", icon: 42, atk: 0, def: 34, price: 3400 },
+  { name: "霜鋼板甲", slot: "armor", icon: 43, atk: 0, def: 38, price: 4400 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
@@ -223,6 +259,9 @@ export const CRAFT_RECIPES = [
   // mistfall mid tier crafted by 老岩 from 北麓 drops (v1.17.0)
   { name: "霜瀑長劍", gold: 950, materials: { "霜狼牙": 4, "石靈符片": 3 } },
   { name: "龍鱗甲", gold: 850, materials: { "石靈符片": 3, "霧蛾翼": 2 } },
+  // snowridge mid tier crafted by 老松 from 雪霧嶺 drops (v1.18.0)
+  { name: "冰晶長劍", gold: 1250, materials: { "雪狐尾毛": 4, "嶺石晶片": 3 } },
+  { name: "冰龍鱗甲", gold: 1100, materials: { "嶺石晶片": 3, "冰蛾翼": 2 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -339,6 +378,14 @@ export const QUEST21 = { name: "霧瀑古龍討伐", need: 1, mapId: "northfoot"
                         rewardGold: 3400, rewardItem: "紅藥水", rewardCount: 30 };
 export const QUEST22 = { name: "霧蛾翼收集", need: 8, item: "霧蛾翼",
                         rewardGold: 2400, rewardItem: "紅藥水", rewardCount: 22 };
+// v1.18.0 snowridge quests (one-time, save-persisted, old saves none)
+export const QUEST23 = { name: "雪嶺清剿委託", need: 22, mapId: "snowridge",
+                        rewardGold: 3200, rewardItem: "紅藥水", rewardCount: 35 };
+export const QUEST24 = { name: "雪嶺冰龍討伐", need: 1, mapId: "snowridge",
+                        monsterType: "icedragon",
+                        rewardGold: 4200, rewardItem: "紅藥水", rewardCount: 40 };
+export const QUEST25 = { name: "冰蛾翼收集", need: 8, item: "冰蛾翼",
+                        rewardGold: 3000, rewardItem: "紅藥水", rewardCount: 28 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -449,6 +496,15 @@ export const QUEST_GUIDES = [
   { id: "quest22", def: QUEST22, npcKey: "mistfall:innkeeper", npcName: "旅店老闆小瀑",
     mapId: "mistfall", mapName: "霧瀑鎮",
     route: "霧瀑北麓瀑霧蛾掉霧蛾翼，再回霧瀑鎮旅店找小瀑" },
+  { id: "quest23", def: QUEST23, npcKey: "snowpost:resident", npcName: "居民小嶺",
+    mapId: "snowpost", mapName: "雪嶺驛",
+    route: "霧瀑北麓往北→雪霧嶺往北→雪嶺驛廣場找小嶺接清剿，再回雪霧嶺" },
+  { id: "quest24", def: QUEST24, npcKey: "snowpost:resident", npcName: "居民小嶺",
+    mapId: "snowpost", mapName: "雪嶺驛",
+    route: "雪嶺驛往南→雪霧嶺打雪嶺冰龍，再回雪嶺驛找小嶺" },
+  { id: "quest25", def: QUEST25, npcKey: "snowpost:innkeeper", npcName: "驛站老闆小雪",
+    mapId: "snowpost", mapName: "雪嶺驛",
+    route: "雪霧嶺冰晶蛾掉冰蛾翼，再回雪嶺驛驛站找小雪" },
 ];
 export function questGuideState(states, bag) {
   return QUEST_GUIDES.map((g) => {
@@ -624,7 +680,10 @@ export function serializeSave(s) {
     quest19: s.quest19 || { status: "none", kills: 0 },
     quest20: s.quest20 || { status: "none", kills: 0 },
     quest21: s.quest21 || { status: "none", kills: 0 },
-    quest22: s.quest22 || { status: "none", kills: 0 } });
+    quest22: s.quest22 || { status: "none", kills: 0 },
+    quest23: s.quest23 || { status: "none", kills: 0 },
+    quest24: s.quest24 || { status: "none", kills: 0 },
+    quest25: s.quest25 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -676,17 +735,21 @@ export function parseSave(raw) {
   const quest20 = parseQuest(o.quest20, QUEST20);
   const quest21 = parseQuest(o.quest21, QUEST21);
   const quest22 = parseQuest(o.quest22, QUEST22);
+  const quest23 = parseQuest(o.quest23, QUEST23);
+  const quest24 = parseQuest(o.quest24, QUEST24);
+  const quest25 = parseQuest(o.quest25, QUEST25);
   return {
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
     quest9, quest10, quest11, quest12, quest13, quest14, quest15, quest16,
     quest17, quest18, quest19, quest20, quest21, quest22,
+    quest23, quest24, quest25,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),
     bag,
     mapId: ["field", "forest", "lanxi", "eastbank", "highland",
-            "mistfall", "northfoot"].includes(o.mapId)
+            "mistfall", "northfoot", "snowridge", "snowpost"].includes(o.mapId)
       ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
     y: clamp(o.y, 250, 1660, 1120),

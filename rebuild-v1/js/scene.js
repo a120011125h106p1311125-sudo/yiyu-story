@@ -215,8 +215,8 @@ export const MAPS = {
       P("fence", [[430, 590], [800, 460], [820, 495], [460, 625]]),
       P("fence", [[1160, 720], [1430, 630], [1450, 665], [1190, 755]]),
       P("fence", [[1540,875],[1740,925],[1745,960],[1550,915]]), // SE fence aligned
-      E("signpost", 960, 245, 18, 10), E("signpost", 1145, 655, 20, 11),
-      E("signpost", 1400, 835, 20, 11), E("bush", 1685, 990, 58, 32),
+      E("signpost", 960, 245, 40, 22), E("signpost", 1145, 655, 40, 22),
+      E("signpost", 1400, 835, 40, 22), E("bush", 1685, 990, 58, 32),
       E("rock", 925, 655, 42, 20), E("crate", 1180, 430, 34, 18),
     ],
     ellipses: [
@@ -289,8 +289,8 @@ export const MAPS = {
       P("fence", [[1105,885],[1180,845],[1200,870],[1130,915]]),
       P("fence", [[1125,960],[1245,1010],[1235,1045],[1115,1000]]),
       P("fence", [[280,828],[500,855],[500,885],[280,858]]),
-      E("signpost", 1050, 435, 20, 11), E("signpost", 765, 695, 20, 11),
-      E("signpost", 970, 765, 20, 11), E("rock", 395, 745, 52, 26),
+      E("signpost", 1050, 435, 40, 22), E("signpost", 765, 695, 40, 22),
+      E("signpost", 970, 765, 40, 22), E("rock", 395, 745, 52, 26),
       E("rock", 615, 725, 56, 28), E("rock", 315, 1065, 60, 30),
       E("log", 430, 885, 85, 30), E("bush", 270, 945, 44, 24),
     ],
@@ -472,8 +472,8 @@ export const MAPS = {
       E("crate", 985, 295, 34, 18),          // signpost crates
       E("rock", 880, 600, 52, 26),           // shore rock
       E("rock", 1100, 190, 62, 30),          // hill rock N
-      E("signpost", 1015, 265, 18, 10),
-      E("signpost", 1255, 610, 16, 9),
+      E("signpost", 1015, 265, 40, 22),
+      E("signpost", 1255, 610, 40, 22),
     ],
     ellipses: [
       E("tree", 345, 395, 34, 18), E("tree", 675, 555, 36, 19),
@@ -589,8 +589,8 @@ export const MAPS = {
       E("rock", 660, 605, 60, 30), E("rock", 255, 885, 65, 32),
       E("rock", 620, 1035, 55, 28), E("rock", 280, 1070, 90, 45), E("rock", 1295, 705, 40, 20),
       E("rock", 1320, 875, 35, 18), E("crate", 1015, 600, 45, 22),
-      E("signpost", 965, 365, 20, 11), E("signpost", 1285, 650, 20, 11),
-      E("signpost", 1220, 960, 20, 11),
+      E("signpost", 965, 365, 40, 22), E("signpost", 1285, 650, 40, 22),
+      E("signpost", 1220, 960, 40, 22),
     ],
     ellipses: [
       E("tree", 445, 465, 36, 19), E("tree", 595, 400, 30, 16),
@@ -652,7 +652,7 @@ export const MAPS = {
       { key: "highland:tanuki2", type: "tanuki", x: 820, y: 430 },
       { key: "highland:tanuki3", type: "tanuki", x: 480, y: 580 },
       { key: "highland:tanuki4", type: "tanuki", x: 700, y: 520 },
-      { key: "highland:streamcrab1", type: "streamcrab", x: 1240, y: 660 },
+      { key: "highland:streamcrab1", type: "streamcrab", x: 1200, y: 720 },
       { key: "highland:streamcrab2", type: "streamcrab", x: 1280, y: 780 },
       { key: "highland:moth1", type: "moth", x: 1050, y: 420 },
       { key: "highland:moth2", type: "moth", x: 1800, y: 545 },
@@ -717,7 +717,7 @@ export const MAPS = {
       E("table", 600, 735, 58, 28),          // inn terrace table
       E("planter", 730, 890, 56, 27), E("planter", 1090, 880, 48, 24),
       E("crate", 1285, 425, 34, 18), E("rock", 1885, 815, 52, 28),
-      E("signpost", 615, 300, 16, 9),
+      E("signpost", 565, 300, 40, 22),
     ],
     ellipses: [
       E("tree", 340, 560, 36, 19), E("tree", 1245, 395, 34, 18),
@@ -790,7 +790,7 @@ export const MAPS = {
     blocks: [
       P("ruins", [[620, 180], [980, 160], [1005, 435], [700, 455],
                   [620, 350]]),              // ancient ruins
-      E("nest", 1180, 262, 195, 98),         // dragon nest + eggs
+      E("nest", 1180, 270, 235, 125),        // dragon nest + eggs (v1.18.0 enlarged: was overlap-weak)
       P("water", [[1540, 180], [2048, 120], [2048, 450], [1750, 475],
                   [1580, 380]]),             // waterfall pool
       P("water", [[1500, 420], [1640, 480], [1720, 585], [1620, 600],
@@ -805,7 +805,7 @@ export const MAPS = {
       P("fence", [[280, 330], [475, 392], [470, 418], [285, 358]]),
       P("fence", [[330, 452], [565, 412], [570, 438], [340, 482]]),
       P("fence", [[1020, 562], [1245, 622], [1240, 648], [1025, 592]]),
-      E("signpost", 475, 515, 22, 12), E("signpost", 785, 895, 20, 11),
+      E("signpost", 475, 515, 40, 22), E("signpost", 785, 895, 40, 22),
       E("rock", 1455, 405, 48, 25), E("rock", 1685, 850, 58, 30),
       E("rock", 1805, 890, 62, 32), E("rock", 575, 945, 58, 30),
       E("rock", 405, 985, 62, 32), E("rock", 1005, 785, 50, 26),
@@ -825,8 +825,8 @@ export const MAPS = {
         [1880, 300], [1760, 180]]),
       FG("ruins", 455, [[620, 180], [980, 160], [1005, 435],
         [700, 455], [620, 350]]),
-      FG("nest", 360, [[990, 180], [1370, 170], [1380, 320],
-        [1180, 360], [1000, 310]]),
+      FG("nest", 400, [[945, 175], [1415, 165], [1425, 330],
+        [1180, 400], [955, 320]]),
       fgTree(140, 330, 115, 270), fgTree(1995, 430, 110, 260),
       fgTree(1990, 700, 105, 250), fgTree(110, 880, 120, 280),
       fgTree(1935, 1010, 120, 280),
@@ -841,6 +841,7 @@ export const MAPS = {
     safe: { x: 850, y: 920, r: 240 },
     portals: [
       { x: 850, y: 1075, r: 66, to: "mistfall", arrive: { x: 920, y: 400 } },
+      { x: 1800, y: 520, r: 66, to: "snowridge", arrive: { x: 1020, y: 900 } },
     ],
     npcs: [],
     // monster land zones: main meadow + east meadow; stream, pool,
@@ -850,7 +851,7 @@ export const MAPS = {
       [[150, 480], [420, 400], [700, 480], [1000, 460], [1300, 430],
        [1420, 540], [1350, 700], [1400, 850], [1250, 980], [900, 1040],
        [550, 980], [250, 880], [150, 700]],
-      [[1560, 540], [1780, 500], [2020, 520], [2020, 840],
+      [[1560, 580], [1780, 560], [2020, 580], [2020, 840],
        [1880, 900], [1740, 800], [1620, 660]],
     ],
     monsters: [
@@ -864,6 +865,189 @@ export const MAPS = {
       { key: "northfoot:stonegolem2", type: "stonegolem", x: 1085, y: 530 },
       { key: "northfoot:mistdragon1", type: "mistdragon", x: 1180, y: 475 },
     ],
+  },
+  snowridge: {
+    id: "snowridge", name: "雪霧嶺", img: "snowridge.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 110, y1: 1095 },
+    fountain: null,
+    // v1.18.0 snow ridge field north of 霧瀑北麓: snow trail + west mine
+    // plateau + SW lookout + east bench only. Mine mouth, icefall,
+    // frozen lake, gorge and cliffs excluded by construction.
+    walk: [
+      [[880, 1152], [760, 980], [700, 850], [760, 650], [800, 500],
+       [850, 350], [950, 110], [1100, 110], [1180, 220], [1240, 360],
+       [1360, 470], [1380, 620], [1280, 720], [1180, 820], [1280, 950],
+       [1240, 1152]],                        // main trail snowfield
+      [[90, 500], [120, 380], [180, 260], [420, 200], [650, 230],
+       [820, 300], [800, 450], [700, 560], [520, 600], [300, 560],
+       [150, 560]],                          // west mine plateau
+      [[320, 800], [340, 680], [520, 620], [760, 650], [760, 900],
+       [620, 980], [430, 920]],              // SW lookout plateau
+      [[600, 420], [900, 420], [900, 720], [600, 720]], // plateau-trail link
+      [[550, 720], [880, 720], [880, 980], [550, 980]], // lookout-trail link
+    ],
+    blocks: [
+      R("mine", 170, 90, 420, 265),          // mine mouth + timber frame
+      P("icefall", [[1500, 60], [2048, 60], [2048, 620], [1650, 640],
+                     [1500, 420]]),          // icefall + ice cliff E
+      P("water", [[1330, 640], [1650, 620], [2048, 700], [2048, 1152],
+                   [1420, 1152], [1300, 900]]), // frozen lake SE
+      P("gorge", [[0, 520], [300, 560], [340, 800], [420, 1152],
+                   [0, 1152]]),              // misty gorge SW
+      E("logs", 520, 305, 55, 28), E("logs", 405, 445, 70, 30),
+      E("logs", 555, 800, 60, 28), E("cart", 265, 375, 55, 30),
+      E("rock", 520, 700, 62, 32), E("rock", 1240, 900, 58, 30),
+      E("rock", 820, 980, 55, 28), E("rock", 1080, 360, 50, 26),
+      P("fence", [[845, 365], [985, 425], [978, 452], [840, 392]]),
+      P("fence", [[1120, 585], [1245, 645], [1238, 672], [1115, 612]]),
+      P("fence", [[600, 905], [725, 955], [718, 982], [595, 932]]),
+      P("fence", [[1370, 950], [1520, 1030], [1510, 1058], [1362, 978]]),
+      E("signpost", 635, 300, 40, 22), E("signpost", 675, 350, 40, 22),
+      E("signpost", 705, 420, 40, 22), E("signpost", 685, 655, 40, 22),
+      E("signpost", 1305, 880, 40, 22),
+      E("rock", 730, 300, 55, 32), E("lamp", 715, 435, 14, 9), E("lamp", 1215, 500, 14, 9),
+      E("lamp", 960, 1015, 14, 9), E("lamp", 430, 760, 14, 9),
+    ],
+    ellipses: [
+      E("tree", 700, 250, 40, 21), E("tree", 770, 330, 38, 20),
+      E("tree", 1180, 300, 42, 22), E("tree", 1260, 430, 44, 23),
+      E("tree", 610, 540, 40, 21), E("tree", 740, 540, 36, 19),
+      E("tree", 1010, 700, 42, 22), E("tree", 1080, 780, 40, 21),
+      E("tree", 1500, 980, 46, 24), E("tree", 430, 700, 38, 20),
+    ],
+    foreground: [
+      FG("mineCliff", 265, [[0, 0], [560, 0], [520, 180], [440, 265],
+        [170, 265], [60, 180], [0, 120]]),
+      FG("icefall", 640, [[1500, 0], [2048, 0], [2048, 620],
+        [1650, 640], [1520, 380]]),
+      fgTree(700, 250, 95, 230), fgTree(1180, 300, 100, 240),
+      fgTree(1260, 430, 105, 250), fgTree(610, 540, 95, 230),
+      fgTree(1010, 700, 100, 240), fgTree(1500, 980, 110, 260),
+      ...fgRail("fenceE",
+        [[845, 380], [915, 410], [980, 438]],
+        [[848, 400], [918, 430], [982, 458]], 30),
+      ...fgRail("fenceSE",
+        [[1120, 600], [1185, 632], [1240, 660]],
+        [[1123, 620], [1188, 652], [1242, 680]], 30),
+    ],
+    spawn: { x: 1020, y: 900 },
+    safe: { x: 1020, y: 900, r: 240 },
+    portals: [
+      { x: 1020, y: 1075, r: 66, to: "northfoot", arrive: { x: 1720, y: 700 } },
+      { x: 1020, y: 150, r: 66, to: "snowpost", arrive: { x: 1020, y: 880 } },
+    ],
+    npcs: [],
+    // monster land zones: central snowfield + west plateau; icefall,
+    // frozen lake, gorge, mine and both portals excluded.
+    monsterZone: [
+      [[420, 650], [700, 620], [760, 500], [900, 420], [1150, 450],
+       [1300, 600], [1200, 780], [1000, 900], [700, 900], [450, 820]],
+      [[150, 480], [350, 420], [600, 430], [700, 520], [600, 600],
+       [350, 580]],
+    ],
+    monsters: [
+      { key: "snowridge:snowfox1", type: "snowfox", x: 650, y: 700 },
+      { key: "snowridge:snowfox2", type: "snowfox", x: 800, y: 560 },
+      { key: "snowridge:snowfox3", type: "snowfox", x: 480, y: 780 },
+      { key: "snowridge:icemoth1", type: "icemoth", x: 1050, y: 520 },
+      { key: "snowridge:icemoth2", type: "icemoth", x: 1150, y: 700 },
+      { key: "snowridge:icemoth3", type: "icemoth", x: 700, y: 780 },
+      { key: "snowridge:ridgestone1", type: "ridgestone", x: 900, y: 650 },
+      { key: "snowridge:ridgestone2", type: "ridgestone", x: 1150, y: 560 },
+      { key: "snowridge:icedragon1", type: "icedragon", x: 1080, y: 480 },
+    ],
+  },
+  snowpost: {
+    id: "snowpost", name: "雪嶺驛", img: "snowpost.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 110, y1: 1095 },
+    fountain: null,
+    // v1.18.0 snow relay town north of 雪霧嶺: plaza/street/market/inn
+    // front/north road/west bridge only. Roofs, stream, cliffs excluded.
+    walk: [
+      [[760, 1152], [780, 900], [650, 780], [520, 700], [600, 560],
+       [760, 470], [900, 430], [1150, 430], [1350, 500], [1500, 620],
+       [1650, 760], [1900, 820], [1950, 980], [1750, 1080],
+       [1500, 1000], [1300, 900], [1180, 1152]],
+      [[520, 700], [360, 760], [300, 860], [420, 920], [650, 850],
+       [650, 780]],                           // west bridge + street
+      [[450, 620], [760, 620], [760, 860], [450, 860]],   // west street-plaza link
+      [[1080, 430], [1340, 430], [1340, 720], [1080, 720]], // market-plaza link
+      [[580, 680], [920, 680], [920, 880], [580, 880]],   // west-plaza link
+      [[680, 420], [980, 420], [980, 730], [680, 730]],   // plaza north link
+    ],
+    blocks: [
+      R("building", 70, 80, 700, 540),       // relay inn NW
+      R("building", 650, 110, 900, 320),     // green-roof house N
+      R("building", 770, 250, 960, 430),     // red-roof house center
+      R("building", 1130, 60, 1330, 220),    // house NE
+      R("building", 1280, 180, 1520, 380),   // stone house E
+      R("building", 1780, 650, 2048, 900),   // house SE red roof
+      R("building", 1860, 900, 2048, 1152),  // house SE corner
+      R("stall", 1350, 450, 1520, 610),      // market stall red
+      R("stall", 1430, 380, 1600, 520),      // market stall teal
+      R("stall", 1560, 300, 1720, 440),      // market stall striped
+      R("stall", 1840, 340, 2010, 480),      // market stall blue
+      R("stall", 1720, 430, 1900, 590),      // market stall yellow
+      R("stall", 1630, 590, 1800, 740),      // market stall teal S
+      E("well", 1020, 560, 88, 46),          // plaza well
+      P("water", [[0, 830], [280, 800], [340, 920], [220, 1152],
+                   [0, 1152]]),              // stream SW under bridge
+      P("bridgeRail", [[285, 745], [430, 720], [440, 748], [295, 775]]),
+      P("bridgeRail", [[300, 875], [445, 900], [438, 928], [292, 902]]),
+      P("fence", [[190, 640], [420, 700], [415, 728], [195, 668]]),
+      P("fence", [[1140, 690], [1280, 760], [1272, 788], [1135, 718]]),
+      P("fence", [[1400, 880], [1560, 960], [1552, 988], [1395, 908]]),
+      E("bench", 930, 620, 30, 14), E("bench", 1110, 620, 30, 14),
+      E("bench", 930, 510, 30, 14), E("bench", 1180, 520, 30, 14),
+      E("planter", 830, 660, 34, 17), E("planter", 860, 800, 34, 17),
+      E("crate", 1550, 800, 40, 22), E("logs", 1680, 920, 60, 30),
+      E("signpost", 725, 600, 40, 22),
+    ],
+    ellipses: [
+      E("tree", 880, 180, 42, 22), E("tree", 1620, 220, 46, 24),
+      E("tree", 1780, 300, 42, 22), E("tree", 1985, 560, 48, 25),
+      E("tree", 700, 820, 44, 23), E("tree", 1330, 800, 46, 24),
+      E("tree", 1680, 1020, 48, 25), E("tree", 120, 620, 44, 23),
+      E("lamp", 770, 560, 12, 8), E("lamp", 1280, 500, 12, 8),
+      E("lamp", 1300, 650, 12, 8), E("lamp", 800, 760, 12, 8),
+      E("lamp", 1330, 940, 12, 8), E("lamp", 640, 880, 12, 8),
+    ],
+    foreground: [
+      fgRect("inn", 70, 80, 700, 540),
+      fgRect("houseGreen", 650, 110, 900, 320),
+      fgRect("houseRed", 770, 250, 960, 430),
+      fgRect("houseNE", 1130, 60, 1330, 220),
+      fgRect("houseStone", 1280, 180, 1520, 380),
+      fgRect("houseSE", 1780, 650, 2048, 900),
+      fgRect("stall", 1350, 450, 1520, 610),
+      fgRect("stall", 1430, 380, 1600, 520),
+      fgRect("stall", 1560, 300, 1720, 440),
+      fgRect("stall", 1840, 340, 2010, 480),
+      fgRect("stall", 1720, 430, 1900, 590),
+      fgRect("stall", 1630, 590, 1800, 740),
+      FG("well", 606, [[935, 430], [1020, 395], [1105, 430],
+        [1090, 560], [1020, 606], [950, 560]]),
+      fgTree(880, 180, 100, 240), fgTree(1620, 220, 110, 260),
+      fgTree(1985, 560, 110, 260), fgTree(700, 820, 105, 250),
+      fgTree(1330, 800, 105, 250), fgTree(1680, 1020, 110, 260),
+      ...fgRail("bridgeRailN",
+        [[290, 760], [365, 745], [435, 735]],
+        [[293, 782], [368, 767], [438, 757]], 34),
+      ...fgRail("bridgeRailS",
+        [[305, 888], [375, 902], [440, 915]],
+        [[308, 912], [378, 926], [442, 938]], 34),
+    ],
+    spawn: { x: 1020, y: 880 },
+    safe: { x: 1020, y: 880, r: 260 },
+    portals: [
+      { x: 1020, y: 1075, r: 66, to: "snowridge", arrive: { x: 1020, y: 340 } },
+    ],
+    npcs: [
+      { key: "snowpost:innkeeper", type: "snowpostInnkeeper", name: "驛站老闆小雪", x: 700, y: 640 },
+      { key: "snowpost:smith", type: "snowpostSmith", name: "鐵匠老松", x: 1620, y: 830 },
+      { key: "snowpost:resident", type: "snowpostResident", name: "居民小嶺", x: 1120, y: 800 },
+    ],
+    monsters: [], // town: no monsters
   },
 };
 
@@ -930,6 +1114,20 @@ export const MONSTER_TYPES = {
           speed: 60, hopAmp: 8, exp: 1800, gold: [650, 950],
           drop: { icon: 15, name: "霧龍鱗" }, displayH: 150,
           rareChance: 1, headOffs: [126.4, 127.9, 126.4, 126.4] },
+  // v1.18.0 snowridge monsters (Lv55-65 field; boss guaranteed card)
+  snowfox: { name: "雪松狐", img: "snowfox.webp", hp: 720, dmg: [25, 25],
+          speed: 130, hopAmp: 16, exp: 270, gold: [70, 105],
+          drop: { icon: 16, name: "雪狐尾毛" }, headOffs: [66, 56, 64.5, 66.5] },
+  icemoth: { name: "冰晶蛾", img: "icemoth.webp", hp: 800, dmg: [27, 27],
+          speed: 95, hopAmp: 18, exp: 300, gold: [78, 118],
+          drop: { icon: 17, name: "冰蛾翼" }, headOffs: [68, 63.5, 64, 66.5] },
+  ridgestone: { name: "嶺石靈", img: "ridgestone.webp", hp: 1020, dmg: [29, 29],
+          speed: 70, hopAmp: 8, exp: 360, gold: [92, 138],
+          drop: { icon: 18, name: "嶺石晶片" }, headOffs: [71, 67, 71, 73] },
+  icedragon: { name: "雪嶺冰龍", img: "icedragon.webp", hp: 5600, dmg: [42, 42],
+          speed: 60, hopAmp: 8, exp: 2400, gold: [850, 1200],
+          drop: { icon: 19, name: "冰龍鱗" }, displayH: 160,
+          rareChance: 1, headOffs: [135.3, 132.8, 136.2, 136.2] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {
@@ -944,6 +1142,9 @@ export const NPC_TYPES = {
   mistfallInnkeeper: { img: "mistfall-innkeeper.webp" },
   mistfallSmith: { img: "mistfall-smith.webp" },
   mistfallResident: { img: "mistfall-resident.webp" },
+  snowpostInnkeeper: { img: "snowpost-innkeeper.webp" },
+  snowpostSmith: { img: "snowpost-smith.webp" },
+  snowpostResident: { img: "snowpost-resident.webp" },
 };
 
 export const SPAWN = MAPS.town.spawn;

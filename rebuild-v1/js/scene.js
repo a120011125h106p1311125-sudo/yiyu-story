@@ -166,6 +166,9 @@ export const MAPS = {
     safe: { x: 1080, y: 470, r: 240 },
     portals: [
       { x: 1120, y: 282, r: 66, to: "field", arrive: { x: 1024, y: 925 } },
+      // v1.9.0: south to Lanxi town; arrive lands on its plaza street,
+      // 185 south of the return portal (no bounce, disarm also guards)
+      { x: 1024, y: 1040, r: 66, to: "lanxi", arrive: { x: 1065, y: 545 } },
     ],
     npcs: [],
     monsters: [
@@ -179,6 +182,65 @@ export const MAPS = {
       { key: "forest:crab2", type: "crab", x: 1240, y: 815 },
       { key: "forest:crab3", type: "crab", x: 1880, y: 1065 },
     ],
+  },
+  // v1.9.0 new town south of the forest: Lanxi (original name), newly
+  // painted whole map (stream + wooden bridge south, plaza well, market
+  // stalls, teal-roof houses, chapel NW). Collision measured on the art:
+  // buildings/stalls block whole footprint, bridge deck walkable with
+  // rails blocking, stream water blocks, tree trunks block.
+  lanxi: {
+    id: "lanxi", name: "嵐溪鎮", img: "lanxi.webp", w: 2048, h: 1152,
+    bounds: { x0: 110, x1: 1938, y0: 250, y1: 1095 },
+    fountain: { x: 1145, y: 640, rx: 62, ry: 34 }, // plaza well
+    blocks: [
+      R("building", 170, 190, 440, 340),   // chapel NW
+      R("building", 760, 170, 905, 275),   // small house N
+      R("building", 845, 245, 1090, 405),  // house center-N
+      R("building", 1105, 255, 1230, 355), // house NE of street
+      R("building", 1640, 140, 1910, 330), // houses NE
+      R("building", 655, 355, 925, 525),   // house center-W
+      R("building", 360, 425, 705, 645),   // inn W
+      R("building", 1245, 375, 1530, 565), // house center-E
+      R("building", 1645, 465, 1960, 655), // house E
+      R("building", 0, 640, 340, 905),     // house SW corner
+      R("stall", 755, 595, 925, 725),      // teal stall W plaza
+      R("stall", 925, 495, 1060, 600),     // teal stall center
+      R("stall", 1245, 675, 1440, 835),    // orange stall E plaza
+      R("stall", 1395, 615, 1530, 725),    // teal stall E
+      R("water", 470, 1005, 2048, 1152),   // stream S
+      R("water", 0, 905, 430, 1152),       // stream SW
+      R("water", 150, 565, 360, 680),      // stream W of inn
+      R("bridgeRail", 545, 815, 640, 1005), // bridge rail W
+      R("bridgeRail", 830, 745, 925, 935),  // bridge rail E
+      R("fence", 480, 665, 700, 692),
+      R("fence", 1500, 800, 1740, 827),
+      R("fence", 1240, 285, 1500, 312),
+      R("crate", 1300, 600, 1365, 645),
+      R("crate", 1580, 700, 1650, 748),
+      R("flower", 470, 350, 640, 405),
+      R("flower", 1180, 660, 1270, 705),
+    ],
+    ellipses: [
+      E("tree", 480, 300, 30, 16), E("tree", 960, 300, 28, 15),
+      E("tree", 1560, 330, 30, 16), E("tree", 1750, 420, 34, 18),
+      E("tree", 1900, 760, 36, 19), E("tree", 420, 760, 28, 15),
+      E("tree", 1470, 930, 30, 16), E("tree", 1850, 980, 34, 18),
+      E("lamp", 700, 660, 15, 9), E("lamp", 1010, 620, 15, 9),
+      E("lamp", 1080, 760, 15, 9), E("lamp", 1380, 580, 15, 9),
+      E("lamp", 1560, 720, 15, 9), E("lamp", 660, 920, 15, 9),
+      E("lamp", 900, 880, 15, 9),
+    ],
+    spawn: { x: 1065, y: 545 },
+    safe: { x: 1065, y: 545, r: 260 },
+    portals: [
+      { x: 1140, y: 380, r: 66, to: "forest", arrive: { x: 1024, y: 850 } },
+    ],
+    npcs: [
+      { key: "lanxi:guard", type: "lanxiGuard", name: "嵐溪守衛小嵐", x: 950, y: 820 },
+      { key: "lanxi:merchant", type: "lanxiMerchant", name: "商人老周", x: 1500, y: 760 },
+      { key: "lanxi:resident", type: "lanxiResident", name: "漁家小汀", x: 1620, y: 880 },
+    ],
+    monsters: [], // town: no monsters
   },
 };
 
@@ -208,6 +270,9 @@ export const NPC_TYPES = {
   guard: { img: "guard.webp" }, resident: { img: "resident.webp" },
   blacksmith: { img: "blacksmith.webp" }, merchant: { img: "merchant.webp" },
   residentMale: { img: "resident-male.webp" },
+  lanxiGuard: { img: "lanxi-guard.webp" },
+  lanxiMerchant: { img: "lanxi-merchant.webp" },
+  lanxiResident: { img: "lanxi-resident.webp" },
 };
 
 export const SPAWN = MAPS.town.spawn;

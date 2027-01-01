@@ -915,7 +915,7 @@
      之上，畫面=整片淡藍只剩名牌/血條數秒。改自有遮罩
      z-index 200 蓋過名牌/血條，大廳關閉後顯示至整圖平面
      掛上貼圖+玩家本體貼圖可用才淡出；最長15s保底放行。 */
-  var loadMask758 = null, loadMaskSince758 = 0, loadMaskEpisode760 = null;
+  var loadMask758 = null, loadMaskSince758 = 0, loadMaskEpisode760 = null, loadMaskShown333 = 0;
   function ensureLoadMask758() {
     if (loadMask758 && loadMask758.parentNode) return loadMask758;
     var el = document.createElement('div');
@@ -950,7 +950,12 @@
       checks.push(['中央路線A地圖', !!(window.__TOWNREBUILD__ && window.__TOWNREBUILD__.planeReady(R))]);
     }
     var sp = R.player.sprite;
-    checks.push(['玩家本體', !!(sp && sp.material && realTex760(sp.material.map))]);
+    // v70.333 職業sheet切幀是canvas貼圖(無src),realTex760永遠判未就緒
+    // =遮罩卡「等待玩家本體」;真圖判定改customArt且非pending且貼圖可用
+    var playerReal333 = !window.__SHEETPENDING332__ &&
+      !!((window.__SHEET__ && window.__SHEET__.customArt) || realTex760(sp && sp.material && sp.material.map)) &&
+      !!(sp && sp.material && texOk758(sp.material.map));
+    checks.push(['玩家本體', playerReal333]);
     var p = R.player, seenSpecies = {}, mobOk = true, mobFallback = true, hasMob = false;
     if (R.G && R.G.monsters) R.G.monsters.forEach(function (m) {
       if (!m || m.dead || !m.pos) return;
@@ -1004,12 +1009,28 @@
       loadMaskSince758 = 0; loadMaskEpisode760 = null;
       return;
     }
+    // v70.333 硬保底:遮罩連續顯示逾6s一律放行進地圖(本體未到先藏,
+    // 真圖到自動換上,不露程序小人),任何集數重置/例外都不能卡死冷開
+    if (el.style.display === 'flex') {
+      if (!loadMaskShown333) loadMaskShown333 = Date.now();
+      else if (Date.now() - loadMaskShown333 > 6000) {
+        loadMaskShown333 = 0;
+        if (loadMaskEpisode760) loadMaskEpisode760.released = true;
+        el.style.display = 'none';
+        clearWarpOverlay760();
+        return;
+      }
+    } else loadMaskShown333 = 0;
     var d = worldReadyDetail760();
     // v70.125 切圖進行中(warping遮罩/gate目標)立刻顯示本遮罩蓋住拆場景的
     // 空白藍虛空與舊標籤血條;舊版等新zone就緒檢查才顯示,拆場景空窗全露
     var warpingEl = document.getElementById('warping');
     if ((warpingEl && warpingEl.classList.contains('on')) || gateTarget759) {
-      if (!loadMaskEpisode760 || loadMaskEpisode760.zone !== (gateTarget759 || d.zone) || epReleased125()) {
+      if (epReleased125() && loadMaskEpisode760.zone === (gateTarget759 || d.zone)) {
+        if (el.style.display !== 'none') el.style.display = 'none'; // v70.333 已逾時放行不反覆閃遮罩
+        return;
+      }
+      if (!loadMaskEpisode760 || loadMaskEpisode760.zone !== (gateTarget759 || d.zone)) {
         loadMaskEpisode760 = { zone: gateTarget759 || d.zone, since: Date.now(), released: false };
         loadMaskSince758 = loadMaskEpisode760.since;
       }
@@ -1020,7 +1041,7 @@
     }
     // 每集數(每張地圖一次進入)獨立計時：換圖/重進重新等，不再一次
     // 逾時後永遠放行；同一集數逾時放行後不反覆閃遮罩。
-    if (!loadMaskEpisode760 || loadMaskEpisode760.zone !== d.zone) {
+    if (!loadMaskEpisode760 || (d.zone && loadMaskEpisode760.zone && loadMaskEpisode760.zone !== d.zone)) {
       loadMaskEpisode760 = { zone: d.zone, since: Date.now(), released: false };
       loadMaskSince758 = loadMaskEpisode760.since;
     }
@@ -1033,7 +1054,7 @@
     var waited = Date.now() - ep.since;
     // 給足等待：真圖優先等滿 12s；保底本體確實可見時 12s 後放行，
     // 硬上限 25s 不卡死(進度條/文字全程顯示在等什麼)。
-    if ((waited > 4000 && d.fallbackOk) || waited > 8000) { // v70.124 切圖遮罩保底12s/硬上限25s->4s/8s,ready清單已修
+    if ((waited > 2500 && d.fallbackOk) || waited > 5000) { // v70.333 冷開不卡等待本體:保底2.5s/硬上限5s放行
       ep.released = true;
       if (el.style.display !== 'none') el.style.display = 'none';
       return;

@@ -62,13 +62,13 @@ export const MAPS = {
 // HP-bar bottom sits a fixed 4 world units above the body top.
 export const MONSTER_TYPES = {
   poring: { name: "波利", img: "poring.webp", hp: 60, dmg: [6, 10], speed: 95,
-            hopAmp: 16, exp: 12, drop: { icon: 0, name: "黏黏果凍" },
+            hopAmp: 16, exp: 12, gold: [3, 6], drop: { icon: 0, name: "黏黏果凍" },
             headOffs: [67, 47] },
   chick: { name: "小啾雞", img: "chick.webp", hp: 45, dmg: [4, 7], speed: 120,
-           hopAmp: 12, exp: 10, drop: { icon: 1, name: "小羽毛" },
+           hopAmp: 12, exp: 10, gold: [2, 5], drop: { icon: 1, name: "小羽毛" },
            headOffs: [61, 64, 48.5, 63.5] },
   rabbit: { name: "瘋跳兔", img: "rabbit.webp", hp: 85, dmg: [8, 12], speed: 140,
-            hopAmp: 22, exp: 18, drop: { icon: 2, name: "兔毛球" },
+            hopAmp: 22, exp: 18, gold: [5, 9], drop: { icon: 2, name: "兔毛球" },
             headOffs: [68, 72, 42.5, 66] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };

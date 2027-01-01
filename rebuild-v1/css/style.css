@@ -30,3 +30,18 @@ html,body{height:100%;overflow:hidden;background:#1a2b4a;font-family:"PingFang T
 [hidden]{display:none!important}
 #mapName{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(20,40,70,.55);color:#fff;font-weight:900;padding:5px 18px;border-radius:16px;border:1.5px solid rgba(255,255,255,.6);font-size:16px;letter-spacing:.15em}
 #bag{position:absolute;top:calc(112px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));background:rgba(255,252,240,.88);border:2px solid #b08a4f;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:800;color:#5b3a1a;max-width:60vw}
+.bar.exp{height:11px}.bar.exp i{background:linear-gradient(#ffe27a,#f0a832)}
+.bar.exp span{font-size:9px;line-height:11px}
+#bag{top:calc(134px + env(safe-area-inset-top))}
+#btnPotion{width:64px;height:64px;font-size:12px;background:radial-gradient(circle at 35% 30%,#ff9d9d,#c62828);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+#btnPotion img{width:30px;height:30px;pointer-events:none}
+#btnPotion span{font-size:12px}
+#btnCast.cd{filter:grayscale(.7) brightness(.75)}
+#dialog{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,92vw);background:rgba(255,252,240,.96);border:3px solid #b08a4f;border-radius:16px;padding:14px 18px;pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.35);color:#5b3a1a;z-index:6}
+#dlgName{font-weight:900;font-size:18px;color:#2b5ea7;margin-bottom:6px}
+#dlgText{font-size:15px;line-height:1.55;font-weight:700}
+#dlgShop{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:800}
+#dlgShop img{width:44px;height:44px}
+#dlgShop button,#btnDlgClose{font-weight:900;border-radius:18px;border:2px solid #b08a4f;background:#ffd34d;color:#5b3a1a;padding:7px 20px;cursor:pointer;font-size:15px}
+#btnDlgClose{position:absolute;top:10px;right:12px;padding:4px 14px;font-size:13px;background:#fff}
+#dlgInfo{margin-top:8px;font-size:13px;font-weight:800;color:#8a6a35;min-height:17px}

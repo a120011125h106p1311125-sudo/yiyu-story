@@ -1,10 +1,13 @@
-import { VERSION } from "./version.js?v=v1.1.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.1.0";
+import { VERSION } from "./version.js?v=v1.2.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.2.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.1.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.2.0";
 import { WORLD, MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
-         AGGRO_R, inSafeZone, portalAt, dropLabelVisible } from "./scene.js?v=v1.1.0";
-import { input, initInput } from "./ui.js?v=v1.1.0";
+         AGGRO_R, inSafeZone, portalAt, dropLabelVisible } from "./scene.js?v=v1.2.0";
+import { input, initInput } from "./ui.js?v=v1.2.0";
+import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
+         SKILL, canUseSkill, skillTargets, POTION, REGEN, rollGold,
+         buyPotion, usePotion, SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.2.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -35,6 +38,27 @@ const floaters = [];
 const bag = new Map();        // item name -> count
 const dropsByMap = { town: [], field: [] }; // rare drops stay on their map
 let dropSeq = 1, dropsImg = null;
+const prog = { level: 1, exp: 0, gold: 0 };
+let skillCd = 0, sinceHurt = 99, saveT = 0, pendingTalk = null, dlgNpc = null;
+const effects = []; // skill ring visuals
+let saved = null;
+try { saved = parseSave(localStorage.getItem(SAVE_KEY)); } catch { saved = null; }
+if (saved) {
+  prog.level = saved.level; prog.exp = saved.exp; prog.gold = saved.gold;
+  for (const [k, v] of saved.bag) bag.set(k, v);
+  const st = statsForLevel(prog.level);
+  player.hpMax = st.hpMax; player.spMax = st.spMax;
+  player.hp = saved.hp; player.sp = saved.sp;
+  if (saved.mapId === "town") { player.x = saved.x; player.y = saved.y; }
+}
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, serializeSave({
+      level: prog.level, exp: prog.exp, gold: prog.gold, bag,
+      mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
+  } catch { /* storage unavailable: game continues unsaved */ }
+}
+addEventListener("visibilitychange", () => { if (document.hidden) saveGame(); });
 
 function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -46,8 +70,18 @@ function syncHud() {
   $("hpText").textContent = `${Math.max(0, Math.ceil(player.hp))} / ${player.hpMax}`;
   $("spText").textContent = `${Math.floor(player.sp)} / ${player.spMax}`;
   $("mapName").textContent = curMap.name;
+  $("lvText").textContent = `Lv.${prog.level}`;
+  const need = prog.level >= MAX_LEVEL ? 0 : expNeed(prog.level);
+  $("expFill").style.transform = `scaleX(${need ? prog.exp / need : 1})`;
+  $("expText").textContent = need ? `EXP ${prog.exp} / ${need}` : "EXP MAX";
   const items = [...bag.entries()].map(([n, c]) => `${n}×${c}`).join("　");
-  $("bag").textContent = items ? `🎒 ${items}` : "🎒 背包是空的";
+  $("bag").textContent = `🪙 ${prog.gold}　🎒 ${items || "背包是空的"}`;
+  $("potionCount").textContent = `×${bag.get(POTION.name) || 0}`;
+  const cd = Math.ceil(skillCd);
+  const btn = $("btnCast");
+  const label = cd > 0 ? `${SKILL.name} ${cd}` : SKILL.name;
+  if (btn.textContent !== label) btn.textContent = label;
+  btn.classList.toggle("cd", cd > 0 || player.sp < SKILL.sp);
 }
 function ensureSheet(imgName, apply) {
   if (sheetCache.has(imgName)) { apply(sheetCache.get(imgName)); return; }
@@ -112,6 +146,7 @@ async function switchMap(toId, arrive) {
     spawnMap(curMap);
     camera.follow(player);
     syncHud();
+    saveGame();
     toast(curMap.name);
   } catch (err) {
     $("loading").hidden = true;
@@ -135,15 +170,29 @@ function nearestMonster(range) {
   return best;
 }
 function addBag(name) { bag.set(name, (bag.get(name) || 0) + 1); syncHud(); }
+function applyLevelUps(gained) {
+  if (!gained) return;
+  const st = statsForLevel(prog.level);
+  player.hpMax = st.hpMax; player.spMax = st.spMax;
+  player.hp = player.hpMax; player.sp = player.spMax; // level up: full restore
+  floaters.push({ x: player.x, y: player.y - 215, text: "LEVEL UP!", t: 0, color: "#ffd34d" });
+  toast(`升級！Lv.${prog.level}　HP/SP 全回復`);
+}
 function killMonster(m) {
   const t = MONSTER_TYPES[m.type];
   m.dead = true; m.respawnT = 6;
   addBag(t.drop.name); // normal drop: auto-pick into bag
+  const gold = rollGold(t.gold);
+  prog.gold += gold;
   floaters.push({ x: m.x, y: m.y - 130, text: `${t.drop.name} +1`, t: 0, color: "#ffe27a" });
+  floaters.push({ x: m.x, y: m.y - 100, text: `金幣 +${gold}`, t: 0, color: "#ffd34d" });
   if (Math.random() < RARE_DROP.chance) // rare: stays on ground, label near only
     dropsByMap[curMap.id].push({ id: dropSeq++, mapId: curMap.id, x: m.x + 26, y: m.y + 14,
                                  icon: RARE_DROP.icon, name: RARE_DROP.name });
-  toast(`打倒${t.name}！經驗值 +${t.exp}`);
+  const gained = gainExp(prog, t.exp);
+  if (gained) applyLevelUps(gained);
+  else toast(`打倒${t.name}！經驗值 +${t.exp}`);
+  syncHud(); saveGame();
 }
 function hitMonster(m, dmg) {
   if (!m || m.dead || !entities.has(m.id)) return;
@@ -156,20 +205,26 @@ function doAttack() {
   const m = nearestMonster(300);
   if (m) faceToward(player, m.x, m.y);
   playAct(player, "attack");
-  setTimeout(() => { const t = nearestMonster(215); if (t) hitMonster(t, 16 + Math.floor(Math.random() * 11)); }, 170);
+  setTimeout(() => { const t = nearestMonster(215); if (t) hitMonster(t, 16 + statsForLevel(prog.level).atkBonus + Math.floor(Math.random() * 11)); }, 170);
 }
-function doCast() {
-  if (player.dead || player.act === "cast" || switching) return;
-  if (player.sp < 10) { toast("SP 不足"); return; }
-  player.sp -= 10; syncHud();
+function doCast() { // 旋風斬: AoE around player, cast anim 6 frames
+  if (player.dead || player.act === "cast" || switching || dlgNpc) return;
+  if (skillCd > 0) { toast(`${SKILL.name} 冷卻中 ${Math.ceil(skillCd)} 秒`); return; }
+  if (!canUseSkill(player.sp, skillCd)) { toast("SP 不足"); return; }
+  player.sp -= SKILL.sp; skillCd = SKILL.cd; syncHud();
   const m = nearestMonster(420);
   if (m) faceToward(player, m.x, m.y);
   playAct(player, "cast");
-  setTimeout(() => { const t = nearestMonster(380); if (t) hitMonster(t, 24 + Math.floor(Math.random() * 13)); }, 420);
+  setTimeout(() => {
+    effects.push({ x: player.x, y: player.y, t: 0 });
+    for (const t of skillTargets(player.x, player.y, monsters()))
+      hitMonster(t, SKILL.dmg[0] + statsForLevel(prog.level).atkBonus +
+                    Math.floor(Math.random() * (SKILL.dmg[1] - SKILL.dmg[0] + 1)));
+  }, 420);
 }
 function hurtPlayer(dmg) {
   if (player.dead || player.invulnT > 0) return;
-  player.hp -= dmg; player.invulnT = 1;
+  player.hp -= dmg; player.invulnT = INVULN_T; sinceHurt = 0;
   floaters.push({ x: player.x, y: player.y - 185, text: String(dmg), t: 0, color: "#ff6b6b" });
   syncHud();
   if (player.hp <= 0) {
@@ -177,12 +232,43 @@ function hurtPlayer(dmg) {
     setTimeout(() => { $("revive").hidden = false; }, 1100);
   } else playAct(player, "hurt");
 }
+$("btnPotion").addEventListener("click", () => {
+  const r = usePotion({ gold: prog.gold, bag }, player);
+  if (!r.ok) { toast(r.reason); return; }
+  floaters.push({ x: player.x, y: player.y - 195, text: `+${r.healed}`, t: 0, color: "#7dff8a" });
+  syncHud(); saveGame();
+});
+const NPC_LINES = {
+  guard: "洛德拉城很安全。城南的傳送光圈可以去洛德拉南郊，那邊的怪會圍攻，記得帶紅藥水、被圍就跑出來。",
+  resident: "歡迎光臨小葵的攤位！打怪掉的金幣可以跟我買紅藥水，喝了回復 60 HP。點右下藥水鈕就能喝喔。",
+};
+function openDialog(npc) {
+  dlgNpc = npc; input.target = null; pendingTalk = null;
+  faceToward(player, npc.x, npc.y);
+  $("dlgName").textContent = npc.name;
+  $("dlgText").textContent = NPC_LINES[npc.type] || "你好！";
+  $("dlgShop").hidden = npc.type !== "resident";
+  $("dlgInfo").textContent = npc.type === "resident"
+    ? `你的金幣 ${prog.gold}　紅藥水 ×${bag.get(POTION.name) || 0}` : "";
+  $("dialog").hidden = false;
+}
+function closeDialog() { dlgNpc = null; $("dialog").hidden = true; }
+$("btnDlgClose").addEventListener("click", closeDialog);
+$("btnBuy").addEventListener("click", () => {
+  const state = { gold: prog.gold, bag };
+  const r = buyPotion(state);
+  prog.gold = state.gold;
+  $("dlgInfo").textContent = r.ok
+    ? `買到紅藥水！你的金幣 ${prog.gold}　紅藥水 ×${bag.get(POTION.name) || 0}`
+    : `${r.reason}（紅藥水 ${POTION.price} 金幣，你有 ${prog.gold}）`;
+  if (r.ok) { syncHud(); saveGame(); }
+});
 $("btnAtk").addEventListener("click", doAttack);
 $("btnCast").addEventListener("click", doCast);
 $("btnRevive").addEventListener("click", async () => {
   player.hp = player.hpMax; player.sp = player.spMax;
   player.dead = false; player.dir = "down";
-  playAct(player, "idle"); $("revive").hidden = true; syncHud();
+  playAct(player, "idle"); $("revive").hidden = true; syncHud(); saveGame();
   if (curMap.id !== "town") await switchMap("town", MAPS.town.spawn);
   else { player.x = MAPS.town.spawn.x; player.y = MAPS.town.spawn.y; }
   for (const m of monsters()) { m.x = m.home.x; m.y = m.home.y; m.aggroT = 3; }
@@ -196,10 +282,23 @@ if (DEBUG) {
       else if (a === "cast") doCast();
       else if (a === "hurt") { player.invulnT = 0; hurtPlayer(8); }
       else if (a === "death") { player.invulnT = 0; hurtPlayer(9999); }
+      else if (a === "exp") { applyLevelUps(gainExp(prog, 50)); syncHud(); saveGame(); }
+      else if (a === "clearsave") {
+        try { localStorage.removeItem(SAVE_KEY); } catch {}
+        toast("存檔已清除（重新整理生效）");
+      }
     }));
 }
 // Tap a visible rare-drop label to pick it up (label only shows when near)
 function onTapWorld(wx, wy) {
+  for (const e of entities.values()) {
+    if (e.kind !== "npc" || !e.visible) continue;
+    if (Math.hypot(e.x - wx, e.y - 80 - wy) < 100) {
+      if (Math.hypot(e.x - player.x, e.y - player.y) <= 300) openDialog(e);
+      else { pendingTalk = e.key; input.target = { x: e.x, y: e.y + 60 }; }
+      return;
+    }
+  }
   const drops = dropsByMap[curMap.id];
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops[i];
@@ -219,9 +318,17 @@ function onTapWorld(wx, wy) {
 
 function update(dt) {
   portalCd = Math.max(0, portalCd - dt);
-  const busy = ["attack", "cast", "hurt", "death"].includes(player.act);
+  skillCd = Math.max(0, skillCd - dt);
+  sinceHurt += dt;
+  saveT += dt;
+  if (saveT > 5) { saveT = 0; saveGame(); }
+  if (pendingTalk) {
+    const npc = [...entities.values()].find((e) => e.key === pendingTalk);
+    if (!npc) pendingTalk = null;
+    else if (Math.hypot(npc.x - player.x, npc.y - player.y) <= 240) openDialog(npc);
+  }
   let mx = 0, my = 0;
-  if (!busy && !player.dead && !switching) {
+  if (!dlgNpc && canMove(player.act, player.actT, player.dead, switching)) {
     if (input.x || input.y) { mx = input.x; my = input.y; }
     else if (input.target) {
       const dx = input.target.x - player.x, dy = input.target.y - player.y;
@@ -237,11 +344,20 @@ function update(dt) {
     player.y += my * 265 * dt;
     player.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "right" : "left")
                                                : (my > 0 ? "down" : "up");
-    if (player.act !== "walk") playAct(player, "walk");
+    // hurt animation stays visible while escaping; walk takes over after it
+    if (player.act !== "walk" && player.act !== "hurt") playAct(player, "walk");
   } else if (player.act === "walk") playAct(player, "idle");
   collide(player, curMap);
   player.invulnT = Math.max(0, player.invulnT - dt);
-  player.sp = Math.min(player.spMax, player.sp + dt * 2.5);
+  if (!player.dead) {
+    player.sp = Math.min(player.spMax, player.sp + dt * REGEN.sp);
+    if (sinceHurt > REGEN.hpDelay)
+      player.hp = Math.min(player.hpMax, player.hp + dt * REGEN.hp);
+  }
+  for (let i = effects.length - 1; i >= 0; i--) {
+    effects[i].t += dt;
+    if (effects[i].t > 0.45) effects.splice(i, 1);
+  }
   syncHud();
 
   if (!player.dead && !switching && portalCd <= 0) {
@@ -296,16 +412,23 @@ function update(dt) {
     `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length}`;
 }
 
+function softShadow(sx, sy, rx, ry) {
+  ctx.save();
+  ctx.translate(sx, sy); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, rx * 0.25, 0, 0, rx);
+  g.addColorStop(0, "rgba(0,0,0,.18)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 function drawEntity(e) {
   if (!e.visible || (e.kind === "monster" && e.dead)) return;
   const [sx, sy] = camera.toScreen(e.x, e.y);
   const s = camera.scale;
   const scale = (e.displayH / e.cellH) * s;
   const w = e.cellW * scale, h = e.cellH * scale;
-  ctx.fillStyle = "rgba(0,0,0,.32)";
-  ctx.beginPath();
-  ctx.ellipse(sx, sy + 4 * s, (e.kind === "monster" ? 30 : 36) * s, 9 * s, 0, 0, Math.PI * 2);
-  ctx.fill();
+  softShadow(sx, sy + 4 * s, (e.kind === "monster" ? 30 : 36) * s, 9 * s);
   const spec = e.rows[e.dir]?.[e.act] || e.rows.down.idle;
   let hopY = 0;
   if (e.kind === "monster") hopY = -poringHop(e.hopT) * MONSTER_TYPES[e.type].hopAmp * s;
@@ -341,8 +464,7 @@ function drawDrop(d) {
   const [sx, sy] = camera.toScreen(d.x, d.y);
   const s = camera.scale;
   const bob = Math.sin(performance.now() / 300 + d.id) * 3 * s;
-  ctx.fillStyle = "rgba(0,0,0,.28)";
-  ctx.beginPath(); ctx.ellipse(sx, sy + 3 * s, 20 * s, 6 * s, 0, 0, Math.PI * 2); ctx.fill();
+  softShadow(sx, sy + 3 * s, 20 * s, 6 * s);
   if (dropsImg)
     ctx.drawImage(dropsImg, d.icon * 128, 0, 128, 128, sx - 26 * s, sy - 52 * s + bob, 52 * s, 52 * s);
   const pd = Math.hypot(d.x - player.x, d.y - player.y);
@@ -379,6 +501,13 @@ function draw() {
   ctx.strokeText(dest, px, py - p.r * 0.42 * s - 10 * s);
   ctx.fillStyle = "#dff2ff"; ctx.fillText(dest, px, py - p.r * 0.42 * s - 10 * s);
 
+  for (const fx of effects) {
+    const [fx2, fy2] = camera.toScreen(fx.x, fx.y);
+    const r = SKILL.radius * s * Math.min(1, fx.t / 0.3);
+    ctx.strokeStyle = `rgba(140,220,255,${0.85 * (1 - fx.t / 0.45)})`;
+    ctx.lineWidth = 7 * s;
+    ctx.beginPath(); ctx.ellipse(fx2, fy2, r, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+  }
   const sorted = [...entities.values()].sort((a, b) => a.y - b.y);
   for (const d of dropsByMap[curMap.id]) drawDrop(d);
   for (const e of sorted) drawEntity(e);
@@ -423,10 +552,17 @@ function loop(now) {
     $("loading").hidden = true;
     $("hud").hidden = false;
     spawnMap(curMap);
+    collide(player, curMap);
     syncHud();
     initInput(cv, camera, onTapWorld);
     camera.follow(player);
     requestAnimationFrame(loop);
+    if (saved && saved.mapId === "field")
+      switchMap("field", { x: saved.x, y: saved.y }); // progress overlay, no black screen
+    else if (saved) toast(`歡迎回來！Lv.${prog.level}`);
+    // potion icon: lazy after entry, not part of the first screen
+    $("potionIcon").src = `assets/potion.webp?v=${VERSION}`;
+    $("dlgPotionIcon").src = `assets/potion.webp?v=${VERSION}`;
     ensureSheet("drops.webp", (img) => { dropsImg = img; });
     // background preload (not first-screen): field + its monsters
     for (const name of ["field.webp", "chick.webp", "rabbit.webp"])

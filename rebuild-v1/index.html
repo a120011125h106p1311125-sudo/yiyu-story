@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>奕語物語</title>
-<link rel="stylesheet" href="css/style.css?v=v1.1.0">
-<link rel="preload" as="fetch" href="assets/novice.webp?v=v1.1.0" crossorigin>
-<link rel="preload" as="fetch" href="assets/town.webp?v=v1.1.0" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=v1.2.0">
+<link rel="preload" as="fetch" href="assets/novice.webp?v=v1.2.0" crossorigin>
+<link rel="preload" as="fetch" href="assets/town.webp?v=v1.2.0" crossorigin>
 </head>
 <body>
 <div id="game">
@@ -18,27 +18,41 @@
   </div>
   <div id="hud" hidden>
     <div id="playerCard">
-      <div class="pname">初心者 <span class="plv">Lv.1</span></div>
+      <div class="pname">初心者 <span class="plv" id="lvText">Lv.1</span></div>
       <div class="bar hp"><i id="hpFill"></i><span id="hpText"></span></div>
       <div class="bar sp"><i id="spFill"></i><span id="spText"></span></div>
+      <div class="bar exp"><i id="expFill"></i><span id="expText"></span></div>
     </div>
     <div id="mapName"></div>
     <div id="bag"></div>
     <div id="version"></div>
     <div id="joy"><div id="joyKnob"></div></div>
     <div id="btns">
-      <button id="btnCast" aria-label="施法">施法</button>
+      <button id="btnPotion" aria-label="喝紅藥水"><img id="potionIcon" alt="">紅藥水<span id="potionCount">×0</span></button>
+      <button id="btnCast" aria-label="旋風斬">旋風斬</button>
       <button id="btnAtk" aria-label="攻擊">攻擊</button>
     </div>
+    <div id="dialog" hidden>
+      <div id="dlgName"></div>
+      <p id="dlgText"></p>
+      <div id="dlgShop" hidden>
+        <img id="dlgPotionIcon" alt="">
+        <span>紅藥水（回復 60 HP）　15 金幣</span>
+        <button id="btnBuy">購買</button>
+      </div>
+      <div id="dlgInfo"></div>
+      <button id="btnDlgClose">關閉</button>
+    </div>
     <div id="debug" hidden>
-      <button data-act="attack">攻擊</button><button data-act="cast">施法</button>
+      <button data-act="attack">攻擊</button><button data-act="cast">技能</button>
       <button data-act="hurt">受傷</button><button data-act="death">死亡</button>
+      <button data-act="exp">經驗+50</button><button data-act="clearsave">清存檔</button>
       <span id="dbgInfo"></span>
     </div>
     <div id="toast" hidden></div>
     <div id="revive" hidden><p>你倒下了…</p><button id="btnRevive">回到洛德拉城</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=v1.1.0"></script>
+<script type="module" src="js/main.js?v=v1.2.0"></script>
 </body>
 </html>

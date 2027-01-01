@@ -53,7 +53,9 @@ export function buyPotion(state) {
 }
 // Sell prices (gold). Rare card is worth a lot - UI confirms before selling.
 export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
-                             "星輝卡片": 120, "紅藥水": 7 };
+                             "星輝卡片": 120, "紅藥水": 7,
+                             "練習木劍": 16, "鐵製短劍": 56, "星紋騎士劍": 152,
+                             "粗布衣": 14, "皮革背心": 48, "鎖子甲": 136 };
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -79,6 +81,102 @@ export function usePotion(state, player) {
   return { ok: true, healed };
 }
 
+// --- equipment: weapon/armor, 3 tiers each (v1.4.0) ---
+// state = {gold, bag:Map, equip:{weapon,armor}}; names are original.
+export const EQUIPMENT = [
+  { name: "練習木劍", slot: "weapon", icon: 0, atk: 4, def: 0, price: 40 },
+  { name: "鐵製短劍", slot: "weapon", icon: 1, atk: 9, def: 0, price: 140 },
+  { name: "星紋騎士劍", slot: "weapon", icon: 2, atk: 16, def: 0, price: 380 },
+  { name: "粗布衣", slot: "armor", icon: 3, atk: 0, def: 2, price: 35 },
+  { name: "皮革背心", slot: "armor", icon: 4, atk: 0, def: 5, price: 120 },
+  { name: "鎖子甲", slot: "armor", icon: 5, atk: 0, def: 9, price: 340 },
+];
+export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
+// Blacksmith crafts the low tier from monster drops + gold.
+export const CRAFT_RECIPES = [
+  { name: "練習木劍", gold: 20, materials: { "黏黏果凍": 3 } },
+  { name: "粗布衣", gold: 15, materials: { "小羽毛": 3 } },
+];
+export function equipStats(equip) {
+  let atk = 0, def = 0;
+  for (const slot of ["weapon", "armor"]) {
+    const e = equip?.[slot] ? equipByName(equip[slot]) : null;
+    if (e) { atk += e.atk; def += e.def; }
+  }
+  return { atk, def };
+}
+export function buyEquipment(state, name) {
+  const e = equipByName(name);
+  if (!e) return { ok: false, reason: "沒有這件裝備" };
+  if (state.gold < e.price) return { ok: false, reason: "金幣不足" };
+  state.gold -= e.price;
+  state.bag.set(name, (state.bag.get(name) || 0) + 1);
+  return { ok: true };
+}
+export function craftEquipment(state, name) {
+  const r = CRAFT_RECIPES.find((c) => c.name === name);
+  if (!r) return { ok: false, reason: "巴魯還不會打造這件" };
+  if (state.gold < r.gold) return { ok: false, reason: "金幣不足" };
+  for (const [m, n] of Object.entries(r.materials))
+    if ((state.bag.get(m) || 0) < n) return { ok: false, reason: `材料不足（需要${m}×${n}）` };
+  state.gold -= r.gold;
+  for (const [m, n] of Object.entries(r.materials)) {
+    const left = state.bag.get(m) - n;
+    if (left <= 0) state.bag.delete(m); else state.bag.set(m, left);
+  }
+  state.bag.set(name, (state.bag.get(name) || 0) + 1);
+  return { ok: true };
+}
+// Equip from bag; the previously worn piece returns to the bag (never
+// duplicated, never lost). Unequip returns it to the bag too.
+export function equipItem(state, name) {
+  const e = equipByName(name);
+  if (!e) return { ok: false, reason: "這不是裝備" };
+  if ((state.bag.get(name) || 0) <= 0) return { ok: false, reason: "背包裡沒有這件裝備" };
+  const n = state.bag.get(name);
+  if (n === 1) state.bag.delete(name); else state.bag.set(name, n - 1);
+  const old = state.equip[e.slot];
+  if (old) state.bag.set(old, (state.bag.get(old) || 0) + 1);
+  state.equip[e.slot] = name;
+  return { ok: true, replaced: old || null };
+}
+export function unequipItem(state, slot) {
+  const old = state.equip[slot];
+  if (!old) return { ok: false, reason: "這個部位沒有裝備" };
+  state.equip[slot] = null;
+  state.bag.set(old, (state.bag.get(old) || 0) + 1);
+  return { ok: true };
+}
+// Armor DEF is flat reduction, always at least 1 damage through.
+export function damageTaken(raw, def) { return Math.max(1, raw - def); }
+
+// --- quest: guard's field patrol (v1.4.0) ---
+export const QUEST = { name: "南郊巡邏委託", need: 10, mapId: "field",
+                       rewardGold: 120, rewardItem: "紅藥水", rewardCount: 3 };
+export function acceptQuest(quest) {
+  if (quest.status === "active") return { ok: false, reason: "委託進行中" };
+  if (quest.status === "done") return { ok: false, reason: "委託已完成" };
+  quest.status = "active"; quest.kills = 0;
+  return { ok: true };
+}
+// Only kills on the quest map while active count; returns progress info.
+export function questKill(quest, mapId) {
+  if (quest.status !== "active" || mapId !== QUEST.mapId) return null;
+  quest.kills = Math.min(QUEST.need, quest.kills + 1);
+  return { kills: quest.kills, need: QUEST.need, complete: quest.kills >= QUEST.need };
+}
+export function claimQuest(state, quest) {
+  if (quest.status === "done") return { ok: false, reason: "獎勵已領過" };
+  if (quest.status !== "active" || quest.kills < QUEST.need)
+    return { ok: false, reason: "委託還沒完成" };
+  quest.status = "done";
+  state.gold += QUEST.rewardGold;
+  state.bag.set(QUEST.rewardItem,
+    (state.bag.get(QUEST.rewardItem) || 0) + QUEST.rewardCount);
+  return { ok: true, gold: QUEST.rewardGold,
+           item: QUEST.rewardItem, count: QUEST.rewardCount };
+}
+
 // --- localStorage save: validate + clamp everything, bad data -> null ---
 export const SAVE_KEY = "yiyu-rebuild-save-v1";
 const clamp = (v, lo, hi, dflt) =>
@@ -87,7 +185,9 @@ export function serializeSave(s) {
   return JSON.stringify({ v: 1, level: s.level, exp: s.exp, gold: s.gold,
     bag: Object.fromEntries(s.bag), mapId: s.mapId,
     x: Math.round(s.x), y: Math.round(s.y),
-    hp: Math.round(s.hp), sp: Math.round(s.sp) });
+    hp: Math.round(s.hp), sp: Math.round(s.sp),
+    equip: s.equip || { weapon: null, armor: null },
+    quest: s.quest || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -101,7 +201,21 @@ export function parseSave(raw) {
     for (const [k, v] of Object.entries(o.bag))
       if (typeof k === "string" && k.length <= 20 && Number.isFinite(v) && v > 0)
         bag.set(k, Math.min(999, Math.floor(v)));
+  const equip = { weapon: null, armor: null };
+  if (o.equip && typeof o.equip === "object")
+    for (const slot of ["weapon", "armor"]) {
+      const e = equipByName(o.equip[slot]);
+      if (e && e.slot === slot) equip[slot] = e.name;
+    }
+  const quest = { status: "none", kills: 0 };
+  if (o.quest && typeof o.quest === "object" &&
+      ["none", "active", "done"].includes(o.quest.status)) {
+    quest.status = o.quest.status;
+    quest.kills = quest.status === "none" ? 0
+      : Math.floor(clamp(o.quest.kills, 0, QUEST.need, 0));
+  }
   return {
+    equip, quest,
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),

@@ -1,14 +1,18 @@
-import { VERSION } from "./version.js?v=v1.3.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.3.0";
+import { VERSION } from "./version.js?v=v1.4.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.4.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.3.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.4.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
-         AGGRO_R, inSafeZone, portalAt, dropLabelVisible, sanitizePos } from "./scene.js?v=v1.3.0";
-import { input, initInput } from "./ui.js?v=v1.3.0";
+         AGGRO_R, inSafeZone, portalAt, dropLabelVisible, sanitizePos,
+         findPath } from "./scene.js?v=v1.4.0";
+import { input, initInput } from "./ui.js?v=v1.4.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, canUseSkill, skillTargets, POTION, REGEN, rollGold,
          buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.3.0";
+         EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
+         equipItem, unequipItem, damageTaken,
+         QUEST, acceptQuest, questKill, claimQuest,
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.4.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -40,12 +44,19 @@ const bag = new Map();        // item name -> count
 const dropsByMap = { town: [], field: [] }; // rare drops stay on their map
 let dropSeq = 1, dropsImg = null;
 const prog = { level: 1, exp: 0, gold: 0 };
+const equip = { weapon: null, armor: null };
+const quest = { status: "none", kills: 0 };
+const gearState = () => ({ gold: prog.gold, bag, equip });
 let skillCd = 0, sinceHurt = 99, saveT = 0, pendingTalk = null, dlgNpc = null;
+// auto-walk: A* waypoints around collision (v1.4.0), recomputed when the
+// click target changes; stuck detection repaths once, then gives up.
+let walkPath = [], walkTargetKey = null, stuckT = 0, stuckX = 0, stuckY = 0, repathed = false;
 const effects = []; // skill ring visuals
 let saved = null;
 try { saved = parseSave(localStorage.getItem(SAVE_KEY)); } catch { saved = null; }
 if (saved) {
   prog.level = saved.level; prog.exp = saved.exp; prog.gold = saved.gold;
+  Object.assign(equip, saved.equip); Object.assign(quest, saved.quest);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -58,7 +69,7 @@ if (saved) {
 function saveGame() {
   try {
     localStorage.setItem(SAVE_KEY, serializeSave({
-      level: prog.level, exp: prog.exp, gold: prog.gold, bag,
+      level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip, quest,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
   } catch { /* storage unavailable: game continues unsaved */ }
 }
@@ -81,6 +92,13 @@ function syncHud() {
   const items = [...bag.entries()].map(([n, c]) => `${n}×${c}`).join("　");
   $("bag").textContent = `🪙 ${prog.gold}　🎒 ${items || "背包是空的"}`;
   $("potionCount").textContent = `×${bag.get(POTION.name) || 0}`;
+  const chip = $("questChip");
+  if (quest.status === "active") {
+    chip.hidden = false;
+    chip.textContent = quest.kills >= QUEST.need
+      ? `📜 ${QUEST.name}：完成！回洛德拉城找守衛回報`
+      : `📜 ${QUEST.name}：打倒南郊的怪 ${quest.kills} / ${QUEST.need}`;
+  } else chip.hidden = true;
   const cd = Math.ceil(skillCd);
   const btn = $("btnCast");
   const label = cd > 0 ? `${SKILL.name} ${cd}` : SKILL.name;
@@ -146,7 +164,7 @@ async function switchMap(toId, arrive) {
     mapImg = sheetCache.get(target.img);
     const ap = sanitizePos(curMap, arrive.x, arrive.y);
     player.x = ap.x; player.y = ap.y;
-    input.target = null;
+    input.target = null; walkPath = []; walkTargetKey = null;
     portalCd = 1.2;
     spawnMap(curMap);
     camera.follow(player, curMap);
@@ -194,6 +212,9 @@ function killMonster(m) {
   if (Math.random() < RARE_DROP.chance) // rare: stays on ground, label near only
     dropsByMap[curMap.id].push({ id: dropSeq++, mapId: curMap.id, x: m.x + 26, y: m.y + 14,
                                  icon: RARE_DROP.icon, name: RARE_DROP.name });
+  const qp = questKill(quest, curMap.id);
+  if (qp) toast(qp.complete ? `${QUEST.name}完成！回城找守衛回報`
+                             : `${QUEST.name} ${qp.kills} / ${QUEST.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -210,7 +231,7 @@ function doAttack() {
   const m = nearestMonster(300);
   if (m) faceToward(player, m.x, m.y);
   playAct(player, "attack");
-  setTimeout(() => { const t = nearestMonster(215); if (t) hitMonster(t, 16 + statsForLevel(prog.level).atkBonus + Math.floor(Math.random() * 11)); }, 170);
+  setTimeout(() => { const t = nearestMonster(215); if (t) hitMonster(t, 16 + statsForLevel(prog.level).atkBonus + equipStats(equip).atk + Math.floor(Math.random() * 11)); }, 170);
 }
 function doCast() { // 旋風斬: AoE around player, cast anim 6 frames
   if (player.dead || player.act === "cast" || switching || dlgNpc) return;
@@ -223,12 +244,13 @@ function doCast() { // 旋風斬: AoE around player, cast anim 6 frames
   setTimeout(() => {
     effects.push({ x: player.x, y: player.y, t: 0 });
     for (const t of skillTargets(player.x, player.y, monsters()))
-      hitMonster(t, SKILL.dmg[0] + statsForLevel(prog.level).atkBonus +
+      hitMonster(t, SKILL.dmg[0] + statsForLevel(prog.level).atkBonus + equipStats(equip).atk +
                     Math.floor(Math.random() * (SKILL.dmg[1] - SKILL.dmg[0] + 1)));
   }, 420);
 }
-function hurtPlayer(dmg) {
+function hurtPlayer(rawDmg) {
   if (player.dead || player.invulnT > 0) return;
+  const dmg = damageTaken(rawDmg, equipStats(equip).def);
   player.hp -= dmg; player.invulnT = INVULN_T; sinceHurt = 0;
   floaters.push({ x: player.x, y: player.y - 185, text: String(dmg), t: 0, color: "#ff6b6b" });
   syncHud();
@@ -244,10 +266,10 @@ $("btnPotion").addEventListener("click", () => {
   syncHud(); saveGame();
 });
 const NPC_LINES = {
-  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；那邊的怪會圍攻，記得帶紅藥水、被圍就跑出來。",
+  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；那邊的怪會圍攻，記得帶紅藥水、被圍就跑出來。對了，我這裡有巡邏委託，你願意幫忙嗎？",
   resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復 60 HP），打怪掉的東西也能賣給我換金幣喔。",
-  merchant: "我是商人阿金！紅藥水有賣，背包裡的掉落物我也收，星輝卡片可是高價收購喔。",
-  blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。裝備打造還在準備中，先去南郊練練身手吧。",
+  merchant: "我是商人阿金！紅藥水和裝備都有賣，背包裡的掉落物我也收，星輝卡片可是高價收購喔。",
+  blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備。",
   residentMale: "中央廣場變大了，教堂、旅店、市場、鍛造坊都在周邊，慢慢逛吧。",
 };
 const SHOP_TYPES = new Set(["resident", "merchant"]);
@@ -290,6 +312,118 @@ function renderSellList() {
     box.append(row);
   }
 }
+const eqIcon = (icon) =>
+  `<i class="eqicon" style="background-image:url(assets/equip.webp?v=${VERSION});background-position:-${icon * 42}px 0"></i>`;
+const eqDesc = (e) => e.slot === "weapon" ? `武器 ATK +${e.atk}` : `防具 DEF +${e.def}`;
+// Per-NPC extra dialog section: merchant sells equipment, blacksmith
+// crafts low tier, guard gives/claims the patrol quest.
+function renderDlgExtra(npc) {
+  const box = $("dlgExtra");
+  box.innerHTML = "";
+  const row = (html, btnText, onClick, disabled) => {
+    const d = document.createElement("div");
+    d.className = "eq-row"; d.innerHTML = html;
+    const b = document.createElement("button");
+    b.textContent = btnText; b.disabled = !!disabled;
+    b.addEventListener("click", onClick);
+    d.append(b); box.append(d);
+  };
+  if (npc.type === "merchant") {
+    box.innerHTML = '<div class="eq-sub">裝備販售（買了在「裝備」面板穿上）</div>';
+    for (const e of EQUIPMENT)
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
+        "購買", () => {
+          const st = gearState(); const r = buyEquipment(st, e.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `買到${e.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）`
+            : `${r.reason}（${e.name} ${e.price} 金幣，你有 ${prog.gold}）`;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, prog.gold < e.price);
+  } else if (npc.type === "blacksmith") {
+    box.innerHTML = '<div class="eq-sub">打造入門裝備（材料＋金幣）</div>';
+    for (const r of CRAFT_RECIPES) {
+      const e = EQUIPMENT.find((x) => x.name === r.name);
+      const mats = Object.entries(r.materials)
+        .map(([m, n]) => `${m}×${n}（有 ${bag.get(m) || 0}）`).join("、");
+      const can = prog.gold >= r.gold &&
+        Object.entries(r.materials).every(([m, n]) => (bag.get(m) || 0) >= n);
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}｜${mats}</small></span><span class="sell-price">${r.gold} 金幣</span>`,
+        "打造", () => {
+          const st = gearState(); const res = craftEquipment(st, r.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = res.ok
+            ? `打造完成：${r.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）` : res.reason;
+          if (res.ok) { syncHud(); saveGame(); renderDlgExtra(npc); }
+        }, !can);
+    }
+  } else if (npc.type === "guard") {
+    box.innerHTML = `<div class="eq-sub">📜 ${QUEST.name}：去洛德拉南郊打倒 ${QUEST.need} 隻怪，獎勵 ${QUEST.rewardGold} 金幣＋${QUEST.rewardItem}×${QUEST.rewardCount}</div>`;
+    if (quest.status === "none")
+      row(`<span class="grow">接下委託後，在南郊打倒的怪才會計數。</span>`, "接受委託", () => {
+        acceptQuest(quest); syncHud(); saveGame(); renderDlgExtra(npc);
+        $("dlgInfo").textContent = "委託接受！往南過橋去洛德拉南郊吧。";
+      });
+    else if (quest.status === "active" && quest.kills < QUEST.need)
+      row(`<span class="grow">進行中：已打倒 ${quest.kills} / ${QUEST.need} 隻</span>`, "進行中", () => {}, true);
+    else if (quest.status === "active")
+      row(`<span class="grow">已打倒 ${quest.kills} / ${QUEST.need} 隻，辛苦了！</span>`, "領取獎勵", () => {
+        const st = gearState(); const r = claimQuest(st, quest);
+        prog.gold = st.gold;
+        $("dlgInfo").textContent = r.ok
+          ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+        if (r.ok) { syncHud(); saveGame(); renderDlgExtra(npc); }
+      });
+    else
+      row(`<span class="grow">委託已完成，謝謝你守護洛德拉城！</span>`, "已完成", () => {}, true);
+  }
+}
+// Equipment panel: worn slots + bag equipment, ATK/DEF totals.
+function renderEquipPanel() {
+  const st = equipStats(equip);
+  const lv = statsForLevel(prog.level);
+  $("eqStats").textContent =
+    `ATK ${16 + lv.atkBonus + st.atk}～${26 + lv.atkBonus + st.atk}（裝備 +${st.atk}）　DEF ${st.def}`;
+  const slots = $("eqSlots"); slots.innerHTML = "";
+  for (const slot of ["weapon", "armor"]) {
+    const name = equip[slot];
+    const e = name ? EQUIPMENT.find((x) => x.name === name) : null;
+    const d = document.createElement("div"); d.className = "eq-row";
+    d.innerHTML = e
+      ? `${eqIcon(e.icon)}<span class="grow">${slot === "weapon" ? "武器" : "防具"}：${e.name} <small>${eqDesc(e)}</small></span>`
+      : `<span class="grow">${slot === "weapon" ? "武器" : "防具"}：<small>未裝備</small></span>`;
+    if (e) {
+      const b = document.createElement("button");
+      b.textContent = "卸下";
+      b.addEventListener("click", () => {
+        unequipItem(gearState(), slot);
+        syncHud(); saveGame(); renderEquipPanel();
+      });
+      d.append(b);
+    }
+    slots.append(d);
+  }
+  const bagBox = $("eqBag"); bagBox.innerHTML = "";
+  const owned = EQUIPMENT.filter((e) => (bag.get(e.name) || 0) > 0);
+  if (!owned.length)
+    bagBox.innerHTML = '<div class="eq-empty">背包沒有裝備（去市場找阿金買，或找巴魯打造）</div>';
+  for (const e of owned) {
+    const d = document.createElement("div"); d.className = "eq-row";
+    d.innerHTML = `${eqIcon(e.icon)}<span class="grow">${e.name} ×${bag.get(e.name)} <small>${eqDesc(e)}</small></span>`;
+    const b = document.createElement("button");
+    b.textContent = "穿上";
+    b.addEventListener("click", () => {
+      equipItem(gearState(), e.name);
+      toast(`裝備了${e.name}！`);
+      syncHud(); saveGame(); renderEquipPanel();
+    });
+    d.append(b); bagBox.append(d);
+  }
+}
+$("btnEquip").addEventListener("click", () => {
+  renderEquipPanel(); $("equipPanel").hidden = false;
+});
+$("btnEquipClose").addEventListener("click", () => { $("equipPanel").hidden = true; });
 function openDialog(npc) {
   dlgNpc = npc; input.target = null; pendingTalk = null;
   faceToward(player, npc.x, npc.y);
@@ -300,6 +434,7 @@ function openDialog(npc) {
   $("dlgSellWrap").hidden = !isShop;
   pendingSell = null;
   if (isShop) renderSellList();
+  renderDlgExtra(npc);
   $("dlgInfo").textContent = isShop
     ? `你的金幣 ${prog.gold}　紅藥水 ×${bag.get(POTION.name) || 0}` : "";
   $("dialog").hidden = false;
@@ -381,14 +516,43 @@ function update(dt) {
   }
   let mx = 0, my = 0;
   if (!dlgNpc && canMove(player.act, player.actT, player.dead, switching)) {
-    if (input.x || input.y) { mx = input.x; my = input.y; }
-    else if (input.target) {
-      const dx = input.target.x - player.x, dy = input.target.y - player.y;
-      const d = Math.hypot(dx, dy);
-      if (d < 8) input.target = null;
-      else if (Math.abs(dx) < 4) { mx = 0; my = Math.sign(dy); }
-      else if (Math.abs(dy) < 4) { mx = Math.sign(dx); my = 0; }
-      else { mx = dx / d; my = dy / d; }
+    if (input.x || input.y) {
+      mx = input.x; my = input.y;
+      walkPath = []; walkTargetKey = null;
+    } else if (input.target) {
+      const key = `${curMap.id}:${Math.round(input.target.x)},${Math.round(input.target.y)}`;
+      if (key !== walkTargetKey) {
+        walkTargetKey = key; repathed = false; stuckT = 0;
+        stuckX = player.x; stuckY = player.y;
+        walkPath = findPath(curMap, player.x, player.y, input.target.x, input.target.y);
+      }
+      while (walkPath.length &&
+             Math.hypot(walkPath[0].x - player.x, walkPath[0].y - player.y) < 10)
+        walkPath.shift();
+      if (!walkPath.length) { input.target = null; walkTargetKey = null; }
+      else {
+        const dx = walkPath[0].x - player.x, dy = walkPath[0].y - player.y;
+        const d = Math.hypot(dx, dy);
+        if (Math.abs(dx) < 4) { mx = 0; my = Math.sign(dy); }
+        else if (Math.abs(dy) < 4) { mx = Math.sign(dx); my = 0; }
+        else { mx = dx / d; my = dy / d; }
+        // stuck detection: barely moved while auto-walking -> repath / stop
+        stuckT += dt;
+        if (stuckT > 0.7) {
+          const moved = Math.hypot(player.x - stuckX, player.y - stuckY);
+          stuckT = 0; stuckX = player.x; stuckY = player.y;
+          if (moved < 12) {
+            if (!repathed) {
+              repathed = true;
+              walkPath = findPath(curMap, player.x, player.y,
+                                  input.target.x, input.target.y);
+            } else {
+              input.target = null; walkPath = []; walkTargetKey = null;
+              mx = 0; my = 0;
+            }
+          }
+        }
+      }
     }
   }
   if (mx || my) {
@@ -461,7 +625,7 @@ function update(dt) {
   }
   camera.follow(player, curMap);
   if (DEBUG) $("dbgInfo").textContent =
-    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length}`;
+    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length} atk+${equipStats(equip).atk} def${equipStats(equip).def} quest=${quest.status}${quest.kills}`;
 }
 
 function softShadow(sx, sy, rx, ry) {
@@ -616,6 +780,7 @@ function loop(now) {
     $("potionIcon").src = `assets/potion.webp?v=${VERSION}`;
     $("dlgPotionIcon").src = `assets/potion.webp?v=${VERSION}`;
     ensureSheet("drops.webp", (img) => { dropsImg = img; });
+    ensureSheet("equip.webp", () => {}); // equipment icons: lazy, not first screen
     // background preload (not first-screen): field + its monsters
     for (const name of ["field.webp", "chick.webp", "rabbit.webp"])
       ensureSheet(name, () => {});

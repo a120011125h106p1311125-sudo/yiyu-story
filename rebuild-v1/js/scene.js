@@ -1,5 +1,9 @@
 // World = painted map image. Screen y is depth (z): moving up/down
 // changes y only, left/right changes x only.
+// v1.4.0: market stall blocks cover the WHOLE stall footprint (canopy
+// projection + counter base, re-measured on the art) - v1.3.0 only blocked
+// the canopy band, so the player could walk onto the counter/roof front.
+// Umbrella tables block at the table ellipse (umbrella edge walkable).
 // v1.3.0: town (central) enlarged 1.5x linear (2048x1152 -> 3072x1728,
 // area 2.25x) with a newly painted whole map; character size and camera
 // unchanged. Field stays 2048x1152. Each map carries its own w/h.
@@ -24,13 +28,14 @@ export const MAPS = {
       R("building", 2320, 620, 2900, 840),
       R("building", 2780, 760, 3072, 1130),
       R("building", 60, 875, 500, 1290),
-      R("stall", 2120, 1080, 2300, 1180),
-      R("stall", 2260, 1030, 2440, 1130),
-      R("stall", 2370, 970, 2540, 1060),
-      R("stall", 2590, 1000, 2760, 1090),
-      R("stall", 2750, 1060, 2920, 1150),
-      R("stall", 2760, 1220, 2930, 1320),
-      R("stall", 2470, 1260, 2650, 1355),
+      R("stall", 2130, 1060, 2320, 1240),
+      R("stall", 2240, 1000, 2390, 1160),
+      R("stall", 2355, 940, 2515, 1090),
+      R("stall", 2595, 950, 2755, 1110),
+      R("stall", 2760, 1025, 2920, 1190),
+      R("stall", 2870, 1105, 3072, 1270),
+      R("stall", 2730, 1215, 2920, 1405),
+      R("stall", 2400, 1230, 2600, 1415),
       R("water", 0, 1360, 1330, 1728),
       R("water", 1780, 1360, 3072, 1728),
       R("bridgeRail", 1320, 1180, 1420, 1450),
@@ -63,6 +68,7 @@ export const MAPS = {
       E("lamp", 2075, 675, 17, 10), E("lamp", 2010, 980, 17, 10),
       E("lamp", 2195, 945, 17, 10), E("lamp", 1460, 1155, 17, 10),
       E("lamp", 1705, 1155, 17, 10),
+      E("table", 2510, 1140, 52, 26), E("table", 2655, 1245, 52, 26),
     ],
     spawn: { x: 1536, y: 1120 },
     safe: { x: 1536, y: 1120, r: 260 },
@@ -221,4 +227,88 @@ export function makeCamera() {
               (sy - this.vh / 2) / this.scale + this.y];
     },
   };
+}
+
+// --- auto-walk pathfinding (v1.4.0): grid A* over the same collision data,
+// so click-to-move / tap-NPC routes around stalls, buildings and water
+// instead of sliding into a corner and sticking. Targets inside a block
+// snap to the nearest walkable point (e.g. in front of a stall).
+export const PATH_CELL = 40;
+export function nearestWalkable(map, x, y) {
+  if (!isBlocked(map, x, y)) return { x, y };
+  for (let r = 20; r <= 640; r += 20)
+    for (let a = 0; a < 16; a++) {
+      const px = x + Math.cos(a / 16 * Math.PI * 2) * r;
+      const py = y + Math.sin(a / 16 * Math.PI * 2) * r * 0.7;
+      if (!isBlocked(map, px, py)) return { x: px, y: py };
+    }
+  return { ...map.spawn };
+}
+function losClear(map, x0, y0, x1, y1) {
+  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 18));
+  for (let i = 1; i < n; i++)
+    if (isBlocked(map, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+  return true;
+}
+export function findPath(map, sx, sy, tx, ty) {
+  const goal = nearestWalkable(map, tx, ty);
+  if (losClear(map, sx, sy, goal.x, goal.y)) return [goal];
+  const C = PATH_CELL, gw = Math.ceil(map.w / C), gh = Math.ceil(map.h / C);
+  const cellOf = (x, y) => [Math.min(gw - 1, Math.max(0, Math.floor(x / C))),
+                            Math.min(gh - 1, Math.max(0, Math.floor(y / C)))];
+  const center = (cx, cy) => [(cx + 0.5) * C, (cy + 0.5) * C];
+  const free = (cx, cy) => cx >= 0 && cy >= 0 && cx < gw && cy < gh &&
+    !isBlocked(map, ...center(cx, cy));
+  const nearestCell = (x, y) => {
+    let [cx, cy] = cellOf(x, y);
+    if (free(cx, cy)) return [cx, cy];
+    for (let r = 1; r < 24; r++)
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++)
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && free(cx + dx, cy + dy))
+          return [cx + dx, cy + dy];
+    return [cx, cy];
+  };
+  const [sxC, syC] = nearestCell(sx, sy), [gxC, gyC] = nearestCell(goal.x, goal.y);
+  const key = (x, y) => y * gw + x;
+  const gScore = new Map([[key(sxC, syC), 0]]), came = new Map();
+  const open = [[Math.hypot(gxC - sxC, gyC - syC), sxC, syC]];
+  const DIRS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
+                [1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+  let found = false;
+  while (open.length) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
+    const [, cx, cy] = open.splice(bi, 1)[0];
+    if (cx === gxC && cy === gyC) { found = true; break; }
+    const g = gScore.get(key(cx, cy)) ?? Infinity;
+    for (const [dx, dy, cost] of DIRS) {
+      const nx = cx + dx, ny = cy + dy;
+      if (!free(nx, ny)) continue;
+      if (dx && dy && (!free(cx + dx, cy) || !free(cx, cy + dy))) continue;
+      // thin fences/rails sit between cell centers: every step must be clear
+      if (!losClear(map, ...center(cx, cy), ...center(nx, ny))) continue;
+      const ng = g + cost;
+      if (ng < (gScore.get(key(nx, ny)) ?? Infinity)) {
+        gScore.set(key(nx, ny), ng);
+        came.set(key(nx, ny), [cx, cy]);
+        open.push([ng + Math.hypot(gxC - nx, gyC - ny), nx, ny]);
+      }
+    }
+  }
+  if (!found) return [goal]; // unreachable: head for snapped goal, collide slides
+  const cells = [];
+  let cur = [gxC, gyC];
+  while (cur) { cells.push(cur); cur = came.get(key(cur[0], cur[1])); }
+  cells.reverse();
+  const pts = cells.map(([cx, cy]) => { const [x, y] = center(cx, cy); return { x, y }; });
+  pts.push(goal);
+  // string-pull: drop waypoints with clear line of sight
+  const out = [];
+  let ax = sx, ay = sy;
+  for (let i = 0; i < pts.length; i++) {
+    if (i === pts.length - 1 || !losClear(map, ax, ay, pts[i + 1].x, pts[i + 1].y)) {
+      out.push(pts[i]); ax = pts[i].x; ay = pts[i].y;
+    }
+  }
+  return out;
 }

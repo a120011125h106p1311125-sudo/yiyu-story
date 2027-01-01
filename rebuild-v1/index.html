@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>奕語物語</title>
-<link rel="stylesheet" href="css/style.css?v=v1.3.0">
-<link rel="preload" as="fetch" href="assets/novice.webp?v=v1.3.0" crossorigin>
-<link rel="preload" as="fetch" href="assets/town.webp?v=v1.3.0" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=v1.4.0">
+<link rel="preload" as="fetch" href="assets/novice.webp?v=v1.4.0" crossorigin>
+<link rel="preload" as="fetch" href="assets/town.webp?v=v1.4.0" crossorigin>
 </head>
 <body>
 <div id="game">
@@ -25,6 +25,15 @@
     </div>
     <div id="mapName"></div>
     <div id="bag"></div>
+    <div id="questChip" hidden></div>
+    <button id="btnEquip">🎒 裝備</button>
+    <div id="equipPanel" hidden>
+      <div class="eq-title">裝備 <span id="eqStats"></span>
+        <button id="btnEquipClose">關閉</button></div>
+      <div id="eqSlots"></div>
+      <div class="eq-sub">背包裝備（點穿上）</div>
+      <div id="eqBag"></div>
+    </div>
     <div id="version"></div>
     <div id="joy"><div id="joyKnob"></div></div>
     <div id="btns">
@@ -44,6 +53,7 @@
         <div class="sell-title">賣出（點賣出後再確認）</div>
         <div id="dlgSell"></div>
       </div>
+      <div id="dlgExtra"></div>
       <div id="dlgInfo"></div>
       <button id="btnDlgClose">關閉</button>
     </div>
@@ -57,6 +67,6 @@
     <div id="revive" hidden><p>你倒下了…</p><button id="btnRevive">回到洛德拉城</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=v1.3.0"></script>
+<script type="module" src="js/main.js?v=v1.4.0"></script>
 </body>
 </html>

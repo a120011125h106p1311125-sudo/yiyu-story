@@ -13,7 +13,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 10;
+export const MAX_LEVEL = 15; // v1.8.0: Lv cap 10 -> 15
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -36,7 +36,12 @@ export const SKILL = { name: "旋風斬", sp: 18, cd: 4, radius: 230, dmg: [30, 
 // Mage skill (v1.7.0): fireball, stronger magic damage, same radius rule
 // (never hits far monsters), auto lock-on unaffected (basic attack only).
 export const MAGE_SKILL = { name: "火球術", sp: 22, cd: 3, radius: 230, dmg: [42, 58] };
-export function skillForJob(job) { return job === "mage" ? MAGE_SKILL : SKILL; }
+// Archer skill (v1.8.0): 散射箭, wider radius but still capped - never
+// hits monsters beyond its radius; auto lock-on is basic-attack only.
+export const ARCHER_SKILL = { name: "散射箭", sp: 20, cd: 3.5, radius: 300, dmg: [34, 48] };
+export function skillForJob(job) {
+  return job === "mage" ? MAGE_SKILL : job === "archer" ? ARCHER_SKILL : SKILL;
+}
 export function canUseSkill(sp, cdT, skill = SKILL) {
   return cdT <= 0 && sp >= skill.sp;
 }
@@ -174,6 +179,15 @@ export const QUEST2 = { name: "南林清剿委託", need: 12, mapId: "forest",
                         rewardGold: 220, rewardItem: "紅藥水", rewardCount: 5 };
 export const QUEST3 = { name: "菇傘片收集", need: 5, item: "菇傘片",
                         rewardGold: 180, rewardItem: "紅藥水", rewardCount: 2 };
+// v1.8.0: guard's crab hunt, chains the forest (one-time, like the rest).
+export const QUEST4 = { name: "溪石蟹討伐", need: 8, mapId: "forest",
+                        monsterType: "crab",
+                        rewardGold: 300, rewardItem: "紅藥水", rewardCount: 6 };
+// Kill quest variant that only counts one monster type on the quest map.
+export function questKillType(quest, mapId, monsterType, def = QUEST4) {
+  if (monsterType !== def.monsterType) return null;
+  return questKill(quest, mapId, def);
+}
 export function acceptQuest(quest) {
   if (quest.status === "active") return { ok: false, reason: "委託進行中" };
   if (quest.status === "done") return { ok: false, reason: "委託已完成" };
@@ -221,10 +235,12 @@ export const JOBS = {
   novice: { name: "初心者", img: "novice.webp", atkBonus: 0, skillBonus: 0 },
   swordsman: { name: "劍士", img: "swordsman.webp", atkBonus: 6, skillBonus: 6 },
   mage: { name: "法師", img: "mage.webp", atkBonus: 2, skillBonus: 14 },
+  // v1.8.0 archer formal job change (sample sheet from v1.7.0)
+  archer: { name: "弓箭手", img: "archer.webp", atkBonus: 4, skillBonus: 10 },
 };
 export const JOB_CHANGE_LEVEL = 5;
 export function sanitizeJob(v) { return JOBS[v] ? v : "novice"; }
-// prog = {level, job}; target = "swordsman" | "mage"
+// prog = {level, job}; target = "swordsman" | "mage" | "archer"
 export function jobChange(prog, target = "swordsman") {
   if (!JOBS[target] || target === "novice")
     return { ok: false, reason: "沒有這個職業" };
@@ -258,6 +274,10 @@ export function verifySavedJob(storedRaw, expectedJob) {
 export const LOCK_RANGE = 420;    // acquire range
 export const LOCK_RELEASE = 560;  // keep current lock up to here
 export const ATTACK_RANGE = 215;  // basic attack hits within this
+export const ARCHER_ATTACK_RANGE = 380; // archer shoots from afar (v1.8.0)
+export function attackRangeForJob(job) {
+  return job === "archer" ? ARCHER_ATTACK_RANGE : ATTACK_RANGE;
+}
 // monsters: [{key,x,y,dead}]; current = locked monster or null.
 // Keeps the current lock while alive and within release range, else
 // picks the nearest living monster within acquire range, else null.
@@ -286,7 +306,8 @@ export function serializeSave(s) {
     equip: s.equip || { weapon: null, armor: null },
     quest: s.quest || { status: "none", kills: 0 },
     quest2: s.quest2 || { status: "none", kills: 0 },
-    quest3: s.quest3 || { status: "none", kills: 0 } });
+    quest3: s.quest3 || { status: "none", kills: 0 },
+    quest4: s.quest4 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -319,8 +340,9 @@ export function parseSave(raw) {
   const quest = parseQuest(o.quest, QUEST);
   const quest2 = parseQuest(o.quest2, QUEST2);
   const quest3 = parseQuest(o.quest3, QUEST3);
+  const quest4 = parseQuest(o.quest4, QUEST4);
   return {
-    equip, quest, quest2, quest3, job: sanitizeJob(o.job),
+    equip, quest, quest2, quest3, quest4, job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),

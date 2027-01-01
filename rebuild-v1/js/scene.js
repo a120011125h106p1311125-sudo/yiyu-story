@@ -76,7 +76,7 @@ export const MAPS = {
     ],
     spawn: { x: 1536, y: 1120 },
     safe: { x: 1536, y: 1120, r: 260 },
-    portals: [{ x: 1536, y: 1620, r: 68, to: "field", arrive: { x: 1024, y: 450 } }],
+    portals: [{ x: 1536, y: 1620, r: 68, to: "field", arrive: { x: 1024, y: 470 } }],
     npcs: [
       { key: "town:guard", type: "guard", name: "洛德拉守衛", x: 1220, y: 1060 },
       { key: "town:resident", type: "resident", name: "居民小葵", x: 2140, y: 1250 },
@@ -84,9 +84,9 @@ export const MAPS = {
       { key: "town:merchant", type: "merchant", name: "商人阿金", x: 2560, y: 1180 },
       { key: "town:residentMale", type: "residentMale", name: "居民小柏", x: 1980, y: 1045 },
     ],
-    monsters: [
-      { key: "town:poring1", type: "poring", x: 760, y: 1060 },
-    ],
+    // v1.8.0: town is safe - NO monsters in town (v1.7.0 return point:
+    // a poring lived in town since v1.0.0 and players bounced back to it)
+    monsters: [],
   },
   field: {
     id: "field", name: "洛德拉南郊", img: "field.webp", w: 2048, h: 1152,
@@ -117,8 +117,8 @@ export const MAPS = {
     spawn: { x: 1024, y: 450 },
     safe: { x: 1024, y: 450, r: 240 },
     portals: [
-      { x: 1024, y: 325, r: 68, to: "town", arrive: { x: 1536, y: 1500 } },
-      { x: 1024, y: 1050, r: 68, to: "forest", arrive: { x: 1080, y: 340 } },
+      { x: 1024, y: 325, r: 68, to: "town", arrive: { x: 1536, y: 1480 } },
+      { x: 1024, y: 1050, r: 68, to: "forest", arrive: { x: 1080, y: 470 } },
     ],
     npcs: [],
     monsters: [
@@ -162,8 +162,8 @@ export const MAPS = {
       E("lamp", 920, 430, 15, 9), E("lamp", 1070, 850, 15, 9),
       E("lamp", 760, 650, 15, 9), E("lamp", 980, 760, 15, 9),
     ],
-    spawn: { x: 1080, y: 340 },
-    safe: { x: 1080, y: 340, r: 240 },
+    spawn: { x: 1080, y: 470 },
+    safe: { x: 1080, y: 470, r: 240 },
     portals: [
       { x: 1120, y: 282, r: 66, to: "field", arrive: { x: 1024, y: 925 } },
     ],
@@ -194,13 +194,13 @@ export const MONSTER_TYPES = {
             headOffs: [68, 72, 42.5, 66] },
   // v1.6.0 forest monsters: a step above 南郊, still gentle (dmg 5/5/7)
   moss: { name: "苔芽獸", img: "moss.webp", hp: 80, dmg: [5, 5], speed: 90,
-          hopAmp: 14, exp: 16, gold: [4, 8], drop: { icon: 0, name: "苔芽葉" },
+          hopAmp: 14, exp: 20, gold: [5, 10], drop: { icon: 0, name: "苔芽葉" },
           headOffs: [62, 61.5, 47.5, 58.5] },
   shroom: { name: "菇傘精", img: "shroom.webp", hp: 70, dmg: [5, 5], speed: 105,
-            hopAmp: 12, exp: 15, gold: [4, 7], drop: { icon: 1, name: "菇傘片" },
+            hopAmp: 12, exp: 19, gold: [5, 9], drop: { icon: 1, name: "菇傘片" },
             headOffs: [65, 68, 46.5, 62.5] },
   crab: { name: "溪石蟹", img: "crab.webp", hp: 115, dmg: [7, 7], speed: 80,
-          hopAmp: 10, exp: 24, gold: [6, 11], drop: { icon: 2, name: "蟹殼片" },
+          hopAmp: 10, exp: 30, gold: [8, 14], drop: { icon: 2, name: "蟹殼片" },
           headOffs: [55, 61, 36.5, 50] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
@@ -222,6 +222,31 @@ export function portalAt(map, x, y) {
   for (const p of map.portals)
     if (Math.hypot(x - p.x, y - p.y) <= p.r) return p;
   return null;
+}
+// v1.8.0 anti-bounce: after any map switch the portal trigger is disarmed
+// until the player has walked clear of every portal radius (+24 margin),
+// so an arrive point near a return portal can never instantly bounce back.
+export function portalRearmed(map, x, y) {
+  return map.portals.every((p) => Math.hypot(x - p.x, y - p.y) > p.r + 24);
+}
+export function portalTrigger(map, x, y, armed) {
+  return armed ? portalAt(map, x, y) : null;
+}
+// Arrive point hardening: sanitize out of collision, and if the arrive
+// point sits within (portal radius + 90) of any portal on the target map,
+// push it out to radius + 130 away from that portal, then re-sanitize.
+export function arrivePoint(map, arrive) {
+  let p = sanitizePos(map, arrive.x, arrive.y);
+  for (const portal of map.portals) {
+    const dx = p.x - portal.x, dy = p.y - portal.y;
+    const d = Math.hypot(dx, dy);
+    if (d <= portal.r + 90) {
+      const ux = d > 0.01 ? dx / d : 0, uy = d > 0.01 ? dy / d : 1;
+      p = sanitizePos(map, portal.x + ux * (portal.r + 130),
+                           portal.y + uy * (portal.r + 130));
+    }
+  }
+  return p;
 }
 
 export function isBlocked(map, x, y) {

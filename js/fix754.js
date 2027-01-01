@@ -946,8 +946,10 @@
     if (!R || !R.ZONE || !R.ZONE.id || !R.player) return d;
     d.zone = R.ZONE.id;
     var checks = [];
+    var planeOk334 = true;
     if (R.ZONE.id === 'prontera' || R.ZONE.id === 'prt_fild08') {
-      checks.push(['中央路線A地圖', !!(window.__TOWNREBUILD__ && window.__TOWNREBUILD__.planeReady(R))]);
+      planeOk334 = !!(window.__TOWNREBUILD__ && window.__TOWNREBUILD__.planeReady(R));
+      checks.push(['中央路線A地圖', planeOk334]);
     }
     var sp = R.player.sprite;
     // v70.333 職業sheet切幀是canvas貼圖(無src),realTex760永遠判未就緒
@@ -994,8 +996,9 @@
     var firstBad = checks.filter(function (c) { return !c[1]; })[0];
     d.label = firstBad ? firstBad[0] : '完成';
     d.ok = d.done === d.total;
-    // 保底可見(平面已掛圖或土色平面在+怪/寵/守衛保底本體在)供逾時放行
-    d.fallbackOk = mobFallback && checks[0] && (checks[0][1] || d.zone !== 'prontera');
+    // v70.334 保底放行須地圖真圖+玩家真圖都到:舊版南門免查地圖、
+    // 不查玩家,333縮短逾時後遮罩先放行=地圖全黑+本體藏著只剩名牌
+    d.fallbackOk = mobFallback && planeOk334 && playerReal333;
     return d;
   }
   function worldReady758() { return worldReadyDetail760().ok; }
@@ -1009,11 +1012,12 @@
       loadMaskSince758 = 0; loadMaskEpisode760 = null;
       return;
     }
-    // v70.333 硬保底:遮罩連續顯示逾6s一律放行進地圖(本體未到先藏,
-    // 真圖到自動換上,不露程序小人),任何集數重置/例外都不能卡死冷開
+    // v70.334 硬保底:遮罩連續顯示逾22s一律放行進地圖(地面保底色+
+    // 本體未到先藏,真圖到自動換上,不露程序小人/不黑圖),不無限等;
+    // 333的6s太短,手機冷開地圖+4.4MB sheet未到就放行=黑圖藏本體
     if (el.style.display === 'flex') {
       if (!loadMaskShown333) loadMaskShown333 = Date.now();
-      else if (Date.now() - loadMaskShown333 > 6000) {
+      else if (Date.now() - loadMaskShown333 > 22000) {
         loadMaskShown333 = 0;
         if (loadMaskEpisode760) loadMaskEpisode760.released = true;
         el.style.display = 'none';
@@ -1052,9 +1056,9 @@
       return;
     }
     var waited = Date.now() - ep.since;
-    // 給足等待：真圖優先等滿 12s；保底本體確實可見時 12s 後放行，
-    // 硬上限 25s 不卡死(進度條/文字全程顯示在等什麼)。
-    if ((waited > 2500 && d.fallbackOk) || waited > 5000) { // v70.333 冷開不卡等待本體:保底2.5s/硬上限5s放行
+    // 給足等待：地圖+玩家真圖到才保底放行，硬上限20s不卡死
+    // (進度條/文字全程顯示在等什麼,逾時進場地面保底色不黑)。
+    if ((waited > 2500 && d.fallbackOk) || waited > 20000) { // v70.334 地圖+玩家真圖到2.5s放行;硬上限20s逾時進場(保底色地面/真圖後補),不無限等也不先露黑圖
       ep.released = true;
       if (el.style.display !== 'none') el.style.display = 'none';
       return;

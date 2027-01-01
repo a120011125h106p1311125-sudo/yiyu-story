@@ -53,11 +53,29 @@ var LAYOUT = Object.freeze({
 var texCache = {};
 function tex(path) {
   if (texCache[path]) return texCache[path];
-  var t = new THREE.TextureLoader().load(path + V, function () { t.__ok = 1; });
+  /* v70.334 舊版TextureLoader無onerror/逾時重抓,手機載入失敗或掛住
+     中央地面永久黑。改自有Image+失敗/掛住20s自動重抓(換rt繞壞快取)。 */
+  var img = new Image(); img.decoding = 'async';
+  try { img.fetchPriority = 'low'; } catch (e) {}
+  var t = new THREE.Texture(img);
   t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
   t.anisotropy = 4; t.generateMipmaps = false;
   t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
   if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  var tries = 0, done = false;
+  function attempt() {
+    if (done || tries >= 10) return;
+    tries++;
+    img.src = path + V + (tries > 1 ? ('&rt334=' + tries) : '');
+    setTimeout(function () {
+      if (!done && !(img.complete && img.naturalWidth > 1)) attempt();
+    }, 20000);
+  }
+  img.onload = function () {
+    if (img.naturalWidth > 1) { done = true; t.__ok = 1; t.needsUpdate = true; }
+  };
+  img.onerror = function () { if (tries < 10) setTimeout(attempt, 800 * tries); };
+  attempt();
   texCache[path] = t; return t;
 }
 function hash(x, z) { var h = Math.sin(x*127.1 + z*311.7) * 43758.5453; return h - Math.floor(h); }
@@ -101,8 +119,11 @@ function colliders() {
   return out;
 }
 function ready() {
-  return ['brick_asym_seamless_sharp','grass_asym_seamless_sharp','wall_plaster_hq','roof_hq'] // v70.124 舊清單三張已無人載入,ready永遠false=切中央等滿遮罩
-    .every(function (n) { var t = texCache['assets/map/routea/' + n + '.webp']; return t && t.__ok; });
+  /* v70.334 舊清單四張從未經本快取載入(brick/grass在townrebuild、
+     wall/roof在preload各自快取),ready永遠false,遮罩只能等逾時放行
+     露黑地面。改查中央實際地面圖central269_ground真就緒。 */
+  var t = texCache['assets/map/routea/central269_ground.webp'];
+  return !!(t && t.__ok);
 }
 
 (function loop(now) {

@@ -27,6 +27,69 @@ function loadImg(file){
  img.onload=function(){ var R=window.__RO3__; if(R&&R.ZONE&&FULL[R.ZONE.id]===file)try{guardBodies(R);}catch(e){} };
  img.src=file+V; imgCache[file]=img; return img;
 }
+/* v70.334 南門地圖全黑根源修:舊版TextureLoader.load()立刻把未載完的
+   貼圖塞進MeshBasicMaterial.map,three取樣空貼圖=整片黑,保底色被map
+   蓋掉;且無onerror/逾時重抓,手機冷開載入失敗或掛住就永久黑。
+   改:自有Image載入+失敗/掛住自動重抓(換rt參數繞壞快取),貼圖真就緒
+   前地面只顯示保底色不掛map,就緒後ensurePlane週期檢查自動換上。 */
+var texCache334={},imgLoad334={};
+function loadTex334(file,opts){
+ opts=opts||{};
+ var key=file+'|'+(opts.repeat?opts.repeat.join(','):'')+'|'+(opts.offset?opts.offset.join(','):'');
+ if(texCache334[key])return texCache334[key];
+ /* 同一檔案不同repeat共用同一Image載入:舊版草地/磚路各抓2-3份
+    同URL平行下載,手機冷開頻寬被切分、初心者sheet更慢到 */
+ var L=imgLoad334[file];
+ if(!L){
+  var img=new Image();img.decoding='async';
+  try{img.fetchPriority='low';}catch(e){} /* 讓初心者sheet先走 */
+  L={img:img,tries:0,done:false,listeners:[]};
+  imgLoad334[file]=L;
+  L.attempt=function(){
+   if(L.done||L.tries>=10)return;
+   L.tries++;
+   img.src=file+V+(L.tries>1?('&rt334='+L.tries):'');
+   setTimeout(function(){ /* 掛住20s視同失敗重抓,不永久黑 */
+    if(!L.done&&!(img.complete&&img.naturalWidth>1))L.attempt();
+   },20000);
+  };
+  img.onload=function(){
+   if(img.naturalWidth>1){L.done=true;
+    L.listeners.forEach(function(fn){try{fn();}catch(e){}});
+    var R=window.__RO3__;
+    if(R&&R.ZONE&&R.ZONE.id==='prt_fild08')try{guardBodies(R);}catch(e){}}
+  };
+  img.onerror=function(){if(L.tries<10)setTimeout(L.attempt,800*L.tries);};
+  L.attempt();
+ }
+ var t=new THREE.Texture(L.img);
+ t.wrapS=t.wrapT=opts.wrap||THREE.ClampToEdgeWrapping;
+ if(opts.repeat)t.repeat.set(opts.repeat[0],opts.repeat[1]);
+ if(opts.offset)t.offset.set(opts.offset[0],opts.offset[1]);
+ t.anisotropy=16;t.generateMipmaps=true;
+ t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
+ if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
+ t.userData=t.userData||{};t.userData.file334=file;
+ t.userData.ready334=!!(L.done&&L.img.naturalWidth>1);
+ if(!t.userData.ready334)L.listeners.push(function(){
+  t.userData.ready334=true;t.needsUpdate=true;});
+ texCache334[key]=t;return t;
+}
+function texReady334(t){
+ return !!(t&&t.userData&&t.userData.ready334&&t.image&&t.image.naturalWidth>1);
+}
+/* 地面平面:貼圖就緒才掛map,未就緒保底色(不黑);週期呼叫自動換上 */
+function groundSwap334(mesh,tex,readyColor,fallbackColor){
+ if(!mesh||!mesh.material)return;
+ mesh.userData.__tex334=tex;
+ if(texReady334(tex)){
+  if(mesh.material.map!==tex){mesh.material.map=tex;mesh.material.needsUpdate=true;}
+  mesh.material.color.setHex(readyColor);
+ }else{
+  if(mesh.material.map){mesh.material.map=null;mesh.material.needsUpdate=true;}
+  mesh.material.color.setHex(fallbackColor);
+ }
+}
 function planeTex(zone,file,w){
  if(planeTexCache[file])return planeTexCache[file];
  var img=loadImg(file);
@@ -81,43 +144,35 @@ function ensurePlane(R){
   plane.userData.__newZone761=file;
   R.ZONE.group.add(plane);
  }
- if(R.ZONE.id==='prt_fild08'&&!R.ZONE.group.getObjectByName('southGrass')){
-  var gt=new THREE.TextureLoader().load('assets/map/routea/grass_asym_seamless_sharp.webp'+V);
-  gt.wrapS=gt.wrapT=THREE.MirroredRepeatWrapping;gt.repeat.set(1.5,1.5);gt.anisotropy=16;
-  if(THREE.SRGBColorSpace)gt.colorSpace=THREE.SRGBColorSpace;
-  var gm=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshBasicMaterial({map:gt,color:0xb9c9a0}));
-  gm.rotation.x=-Math.PI/2;gm.position.set(0,-0.04,geo[1]);gm.renderOrder=2;gm.frustumCulled=false;
-  gm.name='southGrass';gm.userData.__newZone761='southGrass';R.ZONE.group.add(gm);
- }
  if(R.ZONE.id==='prt_fild08'){ // v70.116 南門改路線A:平鋪銳利草地+土路+城門立面背景,整圖不再平鋪地面(近看糊直條)
-  if(!plane.material.map||plane.userData.__southA!==1){
-   var gt2=new THREE.TextureLoader().load('assets/map/routea/grass_asym_seamless_sharp.webp'+V);
-   gt2.wrapS=gt2.wrapT=THREE.MirroredRepeatWrapping;gt2.repeat.set(1,1);gt2.anisotropy=16;
-   if(THREE.SRGBColorSpace)gt2.colorSpace=THREE.SRGBColorSpace;
-   plane.material.map=gt2;plane.material.color.setHex(0xd8e6c4);plane.material.needsUpdate=true;plane.userData.__southA=1;
+  /* v70.334 貼圖未就緒不掛map(舊版掛未載完貼圖=整片黑),保底色先顯示,
+     就緒後本函式週期呼叫(800ms守候+貼圖onload)自動換上真圖 */
+  var GRASS='assets/map/routea/grass_asym_seamless_sharp.webp';
+  var BRICK='assets/map/routea/brick_asym_seamless_sharp.webp';
+  var gm=R.ZONE.group.getObjectByName('southGrass');
+  if(!gm){
+   gm=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshBasicMaterial({color:0x86a860}));
+   gm.rotation.x=-Math.PI/2;gm.position.set(0,-0.04,geo[1]);gm.renderOrder=2;gm.frustumCulled=false;
+   gm.name='southGrass';gm.userData.__newZone761='southGrass';R.ZONE.group.add(gm);
   }
+  groundSwap334(gm,loadTex334(GRASS,{wrap:THREE.MirroredRepeatWrapping,repeat:[1.5,1.5]}),0xb9c9a0,0x86a860);
+  plane.userData.__southA=1;
+  groundSwap334(plane,loadTex334(GRASS,{wrap:THREE.MirroredRepeatWrapping,repeat:[1,1]}),0xd8e6c4,0x86a860);
   if(!R.ZONE.group.getObjectByName('southPath')){
-   var dt=new THREE.TextureLoader().load('assets/map/routea/brick_asym_seamless_sharp.webp'+V);
-   dt.wrapS=dt.wrapT=THREE.MirroredRepeatWrapping;dt.repeat.set(1,1.5);dt.anisotropy=16;
-   if(THREE.SRGBColorSpace)dt.colorSpace=THREE.SRGBColorSpace;
-   var path=new THREE.Mesh(new THREE.PlaneGeometry(5.6,58) /* v70.127 路寬7->5.6 */,new THREE.MeshBasicMaterial({map:dt,color:0xcbb490}));
+   var path=new THREE.Mesh(new THREE.PlaneGeometry(5.6,58) /* v70.127 路寬7->5.6 */,new THREE.MeshBasicMaterial({color:0xb49a72}));
    path.rotation.x=-Math.PI/2;path.position.set(0,0.02,-9);path.renderOrder=4;path.name='southPath';path.userData.__newZone761='southPath';
    R.ZONE.group.add(path);
-   var bt=new THREE.TextureLoader().load(file+V);
-   bt.wrapS=bt.wrapT=THREE.ClampToEdgeWrapping;bt.repeat.set(1,0.52);bt.offset.set(0,0.48);bt.anisotropy=16;
-   if(THREE.SRGBColorSpace)bt.colorSpace=THREE.SRGBColorSpace;
-   var back=new THREE.Mesh(new THREE.PlaneGeometry(80,30),new THREE.MeshBasicMaterial({map:bt,side:THREE.DoubleSide,fog:false,depthTest:false,depthWrite:false}));
+   var back=new THREE.Mesh(new THREE.PlaneGeometry(80,30),new THREE.MeshBasicMaterial({color:0x9a8a6a,side:THREE.DoubleSide,fog:false,depthTest:false,depthWrite:false}));
    back.position.set(0,12,-36);back.renderOrder=-1;back.frustumCulled=false;back.name='southGateBack';back.userData.__newZone761='southGateBack';
    R.ZONE.group.add(back);
    // v70.124 北邊真城門:重用包內AI生圖 city-gate/city-wall(原零引用),sprite開深度測試
    // 正確遮擋;門洞寬約3.3對齊碰撞門洞|x|<3.0,守衛+-4.2站門柱外,背景板退為遠景
-   function gateSprite(file,w,h,x,z,name){
-    var t=new THREE.TextureLoader().load(file+V);
-    if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
-    t.anisotropy=16;
+   function gateSprite(gfile,w,h,x,z,name){
+    var t=loadTex334(gfile,{});
     var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:true,depthWrite:true,alphaTest:0.35}) /* v70.144 城牆城門寫深度 */);
     sp.scale.set(w,h,1);sp.center.set(0.5,0.02);sp.position.set(x,0,z);
     sp.renderOrder=100+z;sp.frustumCulled=false;sp.name=name;sp.userData.__newZone761=name;
+    sp.userData.__tex334=t;sp.visible=texReady334(t); /* v70.334 未就緒不露黑塊 */
     R.ZONE.group.add(sp);return sp;
    }
    gateSprite('assets/prop/town/city-wall.webp',18,13,-15.5,-22.8,'southWallL');
@@ -125,14 +180,24 @@ function ensurePlane(R){
    gateSprite('assets/prop/town/city-gate.webp',15,15.2,-0.3,-21.8,'southGate'); // v70.127 城門放大前移確保出生視野可見 // 門洞中心對齊x=0通道
    // v70.124 道路邊石:磚路兩側窄石邊條,道路與草地接順不硬斷
    [-2.95,2.95].forEach(function(ex,ei){
-    var et=new THREE.TextureLoader().load('assets/map/routea/brick_asym_seamless_sharp.webp'+V);
-    et.wrapS=et.wrapT=THREE.MirroredRepeatWrapping;et.repeat.set(0.2,1.5);et.anisotropy=16;
-    if(THREE.SRGBColorSpace)et.colorSpace=THREE.SRGBColorSpace;
-    var edge=new THREE.Mesh(new THREE.PlaneGeometry(0.55,58),new THREE.MeshBasicMaterial({map:et,color:0x8f8574}));
+    var edge=new THREE.Mesh(new THREE.PlaneGeometry(0.55,58),new THREE.MeshBasicMaterial({color:0x8f8574}));
     edge.rotation.x=-Math.PI/2;edge.position.set(ex,0.03,-9);edge.renderOrder=5;
     edge.name='southPathEdge'+ei;edge.userData.__newZone761=edge.name;R.ZONE.group.add(edge);
    });
   }
+  /* 週期換圖:路/背景/邊石/城門貼圖就緒自動補上,不用等切圖 */
+  groundSwap334(R.ZONE.group.getObjectByName('southPath'),
+   loadTex334(BRICK,{wrap:THREE.MirroredRepeatWrapping,repeat:[1,1.5]}),0xcbb490,0xb49a72);
+  groundSwap334(R.ZONE.group.getObjectByName('southGateBack'),
+   loadTex334(file,{repeat:[1,0.52],offset:[0,0.48]}),0xffffff,0x9a8a6a);
+  [0,1].forEach(function(ei){
+   groundSwap334(R.ZONE.group.getObjectByName('southPathEdge'+ei),
+    loadTex334(BRICK,{wrap:THREE.MirroredRepeatWrapping,repeat:[0.2,1.5]}),0x8f8574,0x8f8574);
+  });
+  ['southWallL','southWallR','southGate'].forEach(function(nm){
+   var sp=R.ZONE.group.getObjectByName(nm);
+   if(sp&&sp.userData.__tex334)sp.visible=texReady334(sp.userData.__tex334);
+  });
   plane.visible=true;return;
  }
  var pt=planeTex(R.ZONE.id,file,geo[2]);
@@ -147,7 +212,16 @@ function planeReady(R){
   return built&&!!(window.__ROUTEA__&&window.__ROUTEA__.ready());
  }
  var file=FULL[R.ZONE.id];if(!file)return true;
- if(R.ZONE.id==='prt_fild08'){var ok2=false;R.ZONE.group.traverse(function(o){if(o.userData&&o.userData.__southA===1)ok2=true;});return ok2;}
+ if(R.ZONE.id==='prt_fild08'){
+  /* v70.334 舊版只查__southA旗標(map一塞就true),草地貼圖根本沒載完
+     遮罩就放行=地圖全黑。改查草地貼圖真就緒+平面已掛上真圖。 */
+  var gt334=loadTex334('assets/map/routea/grass_asym_seamless_sharp.webp',
+   {wrap:THREE.MirroredRepeatWrapping,repeat:[1,1]});
+  if(!texReady334(gt334))return false;
+  var ok2=false;R.ZONE.group.traverse(function(o){
+   if(o.userData&&o.userData.__southA===1&&o.material&&o.material.map===gt334)ok2=true;});
+  return ok2;
+ }
  var img=loadImg(file);
  if(!img.complete||!(img.naturalWidth>1))return false;
  var pt=planeTexCache[file];if(!pt)return false;
@@ -436,7 +510,7 @@ function guardBodies(R){
   if(R.scene&&R.player){
    if(R.player.sprite&&!R.player.sprite.parent)R.scene.add(R.player.sprite);
    if(R.player.shadow&&!R.player.shadow.parent)R.scene.add(R.player.shadow);
-   if(R.player.sprite)R.player.sprite.visible=true;
+   if(R.player.sprite)R.player.sprite.visible=!window.__SHEETPENDING332__; /* v70.334 sheet未就緒藏本體,不與332打架閃程序圖 */
   }
   (R.G&&R.G.monsters||[]).forEach(function(m){if(m.sprite&&!m.dead)m.sprite.visible=true;});
  }catch(e){}

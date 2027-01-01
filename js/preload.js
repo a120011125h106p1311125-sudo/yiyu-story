@@ -23,7 +23,7 @@
   function load(src, prio) {
     if (done[src]) return done[src];
     var img = new Image();
-    if (prio && 'fetchPriority' in img) img.fetchPriority = 'high';
+    if ('fetchPriority' in img) img.fetchPriority = prio ? 'high' : 'low'; /* v70.338 非關鍵預載一律low,不搶本體sheet */
     img.decoding = 'async';
     done[src] = new Promise(function (res) {
       img.onload = function () {
@@ -75,7 +75,7 @@
   function start337() {
   ['poring','mush','dewbug','mossling','worm'].forEach(function(k){
     ['idle0','idle1','idle2','idle3','walk0','walk1','walk2','walk3'].forEach(function(f,i){
-      load('assets/mob/'+k+'/'+f+'.webp?v=722', i<2);
+      load('assets/mob/'+k+'/'+f+'.webp?v=722', false); /* v70.338 怪圖low,不搶本體sheet */
     });
   });
   // v70.60 整圖+守衛高優先預載（出生淡藍空白根因之一：整圖939KB
@@ -93,8 +93,11 @@
     });
   }, 6000);
   // 1) 目前職業+三槽職業立刻高優先預載（進遊戲前通常已載完）
-  load('assets/char/' + sheetKey(cur) + '_sheet.webp' + suffix(cur), true);
-  slotJobs().forEach(function (j) { load('assets/char/' + sheetKey(j) + '_sheet.webp' + suffix(j), true); });
+  /* v70.338 目前職業sheet由index fetch單路擁有,preload再用Image抓同URL
+     =SW cache-miss雙份下載互搶;其餘槽sheet延12s低優先,不擋本體。 */
+  setTimeout(function () {
+    slotJobs().filter(function (j) { return j !== cur; }).forEach(function (j) { load('assets/char/' + sheetKey(j) + '_sheet.webp' + suffix(j), false); });
+  }, 12000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start337, { once: true });
   else start337();

@@ -4,7 +4,7 @@
    CacheStorage；之後每次開啟 js/css/貼圖直接本機讀，不再走 CDN。 */
 'use strict';
 
-var VER = '1037'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
+var VER = '1038'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
 var CACHE = 'ro3-cache-v' + VER;
 var HTML_CACHE = 'ro3-html-v' + VER;
 
@@ -165,7 +165,7 @@ self.addEventListener('fetch', function (e) {
         return hit;
       }
       try {
-        var res2 = await fetchT335(req, {}, 25000); /* v70.336 8s太短:慢網4.4MB職業表/地圖被abort回404,重試再abort=本體永遠不到;非關鍵圖已低優先+重試上限,不靠SW短abort */
+        var res2 = await fetchT335(req, {}, /_sheet\.webp$/i.test(u.pathname) ? 60000 : 25000); /* v70.338 職業sheet 2.6-4.4MB手機慢網25s abort回404重試循環=本體永遠不到;sheet給60s */ /* v70.336 8s太短:慢網4.4MB職業表/地圖被abort回404,重試再abort=本體永遠不到;非關鍵圖已低優先+重試上限,不靠SW短abort */
         if (res2 && res2.ok) c.put(req, res2.clone());
         return res2;
       } catch (err) {

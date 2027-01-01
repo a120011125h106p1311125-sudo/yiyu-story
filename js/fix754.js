@@ -995,6 +995,7 @@
     // v70.334 保底放行須地圖真圖+玩家真圖都到:舊版南門免查地圖、
     // 不查玩家,333縮短逾時後遮罩先放行=地圖全黑+本體藏著只剩名牌
     d.fallbackOk = mobFallback && planeOk334 && playerReal333;
+    d.planeOk338 = planeOk334; d.mobFallback338 = mobFallback; d.playerReal338 = playerReal333;
     return d;
   }
   function worldReady758() { return worldReadyDetail760().ok; }
@@ -1013,7 +1014,7 @@
     // 333的6s太短,手機冷開地圖+4.4MB sheet未到就放行=黑圖藏本體
     if (el.style.display === 'flex') {
       if (!loadMaskShown333) loadMaskShown333 = Date.now();
-      else if (Date.now() - loadMaskShown333 > 22000) {
+      else if (Date.now() - loadMaskShown333 > 14000) { /* v70.338 連續顯示硬保底22s->14s:手機冷開等滿22s被當進不去;世界已建放行進場(地面保底色/本體後補),0/0仍留重試 */
         if (!window.__RO3__) {
           /* v70.337 0/0=世界未建立,藏遮罩只露空白/凍結大廳且無出口;
              留遮罩+顯示重試按鈕,文字講清卡在哪。 */
@@ -1049,7 +1050,7 @@
          20s一律放行進地圖(保底色地面/本體後補),不無限等。 */
       var waitedW335 = Date.now() - loadMaskEpisode760.since;
       if ((waitedW335 > 2500 && d.fallbackOk && (!gateTarget759 || d.zone === gateTarget759)) ||
-          waitedW335 > 20000) {
+          waitedW335 > 12000) { /* v70.338 warping硬放行20s->12s */
         loadMaskEpisode760.released = true;
         if (el.style.display !== 'none') el.style.display = 'none';
         clearWarpOverlay760();
@@ -1077,7 +1078,10 @@
     var waited = Date.now() - ep.since;
     // 給足等待：地圖+玩家真圖到才保底放行，硬上限20s不卡死
     // (進度條/文字全程顯示在等什麼,逾時進場地面保底色不黑)。
-    if ((waited > 2500 && d.fallbackOk) || (waited > 20000 && d.total > 0)) { // v70.334 地圖+玩家真圖到2.5s放行;硬上限20s逾時進場。v70.337 d.total=0(世界未建立)不放行,由22s連續保底顯示重試按鈕
+    /* v70.338 手機卡3/4等待玩家本體:地圖+怪物已就緒只差本體時6s放行
+       (本體未到先藏名牌血條在,真圖到自動換上,不露程序小人);
+       硬上限20s->12s。d.total=0(世界未建立)仍不放行,留重試按鈕。 */
+    if ((waited > 2500 && d.fallbackOk) || (waited > 6000 && d.planeOk338 && d.mobFallback338) || (waited > 12000 && d.total > 0)) {
       ep.released = true;
       if (el.style.display !== 'none') el.style.display = 'none';
       return;

@@ -40,13 +40,16 @@ export function skillTargets(px, py, monsters) {
 }
 
 export const POTION = { name: "紅藥水", heal: 60, price: 15 };
+// Exact gold == price CAN buy (v1.5.0 return point). Every purchase /
+// craft check and every shop button disabled state goes through here.
+export function canAfford(gold, price) { return gold >= price; }
 export const REGEN = { hp: 1.5, sp: 3, hpDelay: 3 }; // per second
 export function rollGold(range, rand = Math.random) {
   return range[0] + Math.floor(rand() * (range[1] - range[0] + 1));
 }
 // state = {gold, bag:Map}; returns {ok, reason}
 export function buyPotion(state) {
-  if (state.gold < POTION.price) return { ok: false, reason: "金幣不足" };
+  if (!canAfford(state.gold, POTION.price)) return { ok: false, reason: "金幣不足" };
   state.gold -= POTION.price;
   state.bag.set(POTION.name, (state.bag.get(POTION.name) || 0) + 1);
   return { ok: true };
@@ -108,7 +111,7 @@ export function equipStats(equip) {
 export function buyEquipment(state, name) {
   const e = equipByName(name);
   if (!e) return { ok: false, reason: "沒有這件裝備" };
-  if (state.gold < e.price) return { ok: false, reason: "金幣不足" };
+  if (!canAfford(state.gold, e.price)) return { ok: false, reason: "金幣不足" };
   state.gold -= e.price;
   state.bag.set(name, (state.bag.get(name) || 0) + 1);
   return { ok: true };
@@ -116,7 +119,7 @@ export function buyEquipment(state, name) {
 export function craftEquipment(state, name) {
   const r = CRAFT_RECIPES.find((c) => c.name === name);
   if (!r) return { ok: false, reason: "巴魯還不會打造這件" };
-  if (state.gold < r.gold) return { ok: false, reason: "金幣不足" };
+  if (!canAfford(state.gold, r.gold)) return { ok: false, reason: "金幣不足" };
   for (const [m, n] of Object.entries(r.materials))
     if ((state.bag.get(m) || 0) < n) return { ok: false, reason: `材料不足（需要${m}×${n}）` };
   state.gold -= r.gold;

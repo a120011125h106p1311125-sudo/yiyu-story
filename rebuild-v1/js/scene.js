@@ -11,6 +11,10 @@
 // stalls, crates, fences, flower beds, benches, water, bridge rails) and
 // ellipse blocks (tree trunks - canopy stays walkable, lamps, fountain).
 export const AGGRO_R = 340;
+// v1.5.0: monster damage lowered for new players (poring 4 / chick 3 /
+// rabbit 6, flat; armor DEF still reduces, min 1 through).
+// Talk interaction range: dialog opens only within this distance.
+export const TALK_RANGE = 120;
 export const DROP_LABEL_R = 280; // rare-drop label shows only within this
 
 const R = (kind, x0, y0, x1, y1) => ({ kind, x0, y0, x1, y1 });
@@ -130,13 +134,13 @@ export const MAPS = {
 };
 
 export const MONSTER_TYPES = {
-  poring: { name: "波利", img: "poring.webp", hp: 60, dmg: [6, 10], speed: 95,
+  poring: { name: "波利", img: "poring.webp", hp: 60, dmg: [4, 4], speed: 95,
             hopAmp: 16, exp: 12, gold: [3, 6], drop: { icon: 0, name: "黏黏果凍" },
             headOffs: [67, 47] },
-  chick: { name: "小啾雞", img: "chick.webp", hp: 45, dmg: [4, 7], speed: 120,
+  chick: { name: "小啾雞", img: "chick.webp", hp: 45, dmg: [3, 3], speed: 120,
            hopAmp: 12, exp: 10, gold: [2, 5], drop: { icon: 1, name: "小羽毛" },
            headOffs: [61, 64, 48.5, 63.5] },
-  rabbit: { name: "瘋跳兔", img: "rabbit.webp", hp: 85, dmg: [8, 12], speed: 140,
+  rabbit: { name: "瘋跳兔", img: "rabbit.webp", hp: 85, dmg: [6, 6], speed: 140,
             hopAmp: 22, exp: 18, gold: [5, 9], drop: { icon: 2, name: "兔毛球" },
             headOffs: [68, 72, 42.5, 66] },
 };

@@ -1,18 +1,18 @@
-import { VERSION } from "./version.js?v=v1.4.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.4.0";
+import { VERSION } from "./version.js?v=v1.5.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.5.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.4.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.5.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
-         AGGRO_R, inSafeZone, portalAt, dropLabelVisible, sanitizePos,
-         findPath } from "./scene.js?v=v1.4.0";
-import { input, initInput } from "./ui.js?v=v1.4.0";
+         AGGRO_R, TALK_RANGE, inSafeZone, portalAt, dropLabelVisible,
+         sanitizePos, findPath } from "./scene.js?v=v1.5.0";
+import { input, initInput } from "./ui.js?v=v1.5.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, canUseSkill, skillTargets, POTION, REGEN, rollGold,
-         buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
+         canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
          QUEST, acceptQuest, questKill, claimQuest,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.4.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.5.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -299,6 +299,7 @@ function renderSellList() {
           ? `賣出${it.name}，金幣 +${r.price}（你有 ${prog.gold}）` : r.reason;
         if (r.ok) { syncHud(); saveGame(); }
         renderSellList();
+        if (dlgNpc) renderDlgExtra(dlgNpc); // gold changed: refresh buy buttons
       });
       const cancel = document.createElement("button");
       cancel.textContent = "取消";
@@ -339,14 +340,14 @@ function renderDlgExtra(npc) {
             ? `買到${e.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）`
             : `${r.reason}（${e.name} ${e.price} 金幣，你有 ${prog.gold}）`;
           if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
-        }, prog.gold < e.price);
+        }, !canAfford(prog.gold, e.price));
   } else if (npc.type === "blacksmith") {
     box.innerHTML = '<div class="eq-sub">打造入門裝備（材料＋金幣）</div>';
     for (const r of CRAFT_RECIPES) {
       const e = EQUIPMENT.find((x) => x.name === r.name);
       const mats = Object.entries(r.materials)
         .map(([m, n]) => `${m}×${n}（有 ${bag.get(m) || 0}）`).join("、");
-      const can = prog.gold >= r.gold &&
+      const can = canAfford(prog.gold, r.gold) &&
         Object.entries(r.materials).every(([m, n]) => (bag.get(m) || 0) >= n);
       row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}｜${mats}</small></span><span class="sell-price">${r.gold} 金幣</span>`,
         "打造", () => {
@@ -354,7 +355,7 @@ function renderDlgExtra(npc) {
           prog.gold = st.gold;
           $("dlgInfo").textContent = res.ok
             ? `打造完成：${r.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）` : res.reason;
-          if (res.ok) { syncHud(); saveGame(); renderDlgExtra(npc); }
+          if (res.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
         }, !can);
     }
   } else if (npc.type === "guard") {
@@ -448,7 +449,8 @@ $("btnBuy").addEventListener("click", () => {
   $("dlgInfo").textContent = r.ok
     ? `買到紅藥水！你的金幣 ${prog.gold}　紅藥水 ×${bag.get(POTION.name) || 0}`
     : `${r.reason}（紅藥水 ${POTION.price} 金幣，你有 ${prog.gold}）`;
-  if (r.ok) { syncHud(); saveGame(); renderSellList(); }
+  if (r.ok) { syncHud(); saveGame(); renderSellList();
+    if (dlgNpc) renderDlgExtra(dlgNpc); }
 });
 $("btnAtk").addEventListener("click", doAttack);
 $("btnCast").addEventListener("click", doCast);
@@ -470,18 +472,35 @@ if (DEBUG) {
       else if (a === "hurt") { player.invulnT = 0; hurtPlayer(8); }
       else if (a === "death") { player.invulnT = 0; hurtPlayer(9999); }
       else if (a === "exp") { applyLevelUps(gainExp(prog, 50)); syncHud(); saveGame(); }
+      else if (a === "swordsman") toggleSwordsman();
       else if (a === "clearsave") {
         try { localStorage.removeItem(SAVE_KEY); } catch {}
         toast("存檔已清除（重新整理生效）");
       }
     }));
 }
+// Swordsman sample preview (v1.5.0, debug only): lazy-loads the sheet on
+// first tap, never part of the first screen, not saved. Tap again to
+// switch back to the novice.
+let swordsmanOn = false;
+function toggleSwordsman() {
+  const name = swordsmanOn ? "novice.webp" : "swordsman.webp";
+  ensureSheet(name, (img) => {
+    setSheet(player, img);
+    swordsmanOn = !swordsmanOn;
+    player.name = swordsmanOn ? "劍士（樣張）" : "初心者";
+    $("pName").textContent = player.name;
+    toast(swordsmanOn ? "劍士樣張預覽（走路/攻擊/技能/受傷/死亡可看）"
+                      : "切回初心者");
+  });
+}
 // Tap a visible rare-drop label to pick it up (label only shows when near)
 function onTapWorld(wx, wy) {
+  pendingTalk = null; // any new tap replaces a pending talk walk
   for (const e of entities.values()) {
     if (e.kind !== "npc" || !e.visible) continue;
     if (Math.hypot(e.x - wx, e.y - 80 - wy) < 100) {
-      if (Math.hypot(e.x - player.x, e.y - player.y) <= 300) openDialog(e);
+      if (Math.hypot(e.x - player.x, e.y - player.y) <= TALK_RANGE) openDialog(e);
       else { pendingTalk = e.key; input.target = { x: e.x, y: e.y + 60 }; }
       return;
     }
@@ -511,8 +530,15 @@ function update(dt) {
   if (saveT > 5) { saveT = 0; saveGame(); }
   if (pendingTalk) {
     const npc = [...entities.values()].find((e) => e.key === pendingTalk);
-    if (!npc) pendingTalk = null;
-    else if (Math.hypot(npc.x - player.x, npc.y - player.y) <= 240) openDialog(npc);
+    if (!npc || input.x || input.y) pendingTalk = null; // manual move cancels
+    else if (Math.hypot(npc.x - player.x, npc.y - player.y) <= TALK_RANGE)
+      openDialog(npc);
+    else if (!input.target && !walkPath.length) {
+      // auto-walk finished (or gave up) but still out of talk range:
+      // never open the dialog from afar
+      pendingTalk = null;
+      toast(`離${npc.name}太遠，走近一點再點他吧`);
+    }
   }
   let mx = 0, my = 0;
   if (!dlgNpc && canMove(player.act, player.actT, player.dead, switching)) {

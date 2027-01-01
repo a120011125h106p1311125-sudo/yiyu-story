@@ -4,7 +4,7 @@
    CacheStorage；之後每次開啟 js/css/貼圖直接本機讀，不再走 CDN。 */
 'use strict';
 
-var VER = '1034'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
+var VER = '1035'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
 var CACHE = 'ro3-cache-v' + VER;
 var HTML_CACHE = 'ro3-html-v' + VER;
 
@@ -37,6 +37,19 @@ self.addEventListener('activate', function (e) {
   })());
 });
 
+/* v70.335 所有網路請求加逾時:CDN對不存在檔/冷邊緣無回應時,
+   舊版fetch無逾時永久掛住連線,冷開遮罩等圖+重載整頁無回應。
+   逾時視同失敗走快取/保底,不無限等。 */
+function fetchT335(req, opts, ms) {
+  var ctrl = new AbortController();
+  var tid = setTimeout(function () { ctrl.abort(); }, ms);
+  var o = {}; opts = opts || {};
+  for (var k in opts) o[k] = opts[k];
+  o.signal = ctrl.signal;
+  return fetch(req, o).then(function (r) { clearTimeout(tid); return r; },
+    function (e) { clearTimeout(tid); throw e; });
+}
+
 /* 背景預熱：一次兩個、間隔 250ms，不跟首屏搶頻寬 */
 function warm(list) {
   var c;
@@ -49,7 +62,9 @@ function warm(list) {
       Promise.all(batch.map(function (u) {
         return c.match(u).then(function (hit) {
           if (hit) return;
-          return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
+          return fetchT335(u, { cache: 'reload' }, 8000).then(function (r) {
+            if (r && r.ok) return c.put(u, r);
+          }).catch(function () {}); /* v70.335 預熱逾時跳過,不掛住整批 */
         });
       })).then(function () { setTimeout(step, 250); });
     }
@@ -103,7 +118,7 @@ self.addEventListener('fetch', function (e) {
     e.respondWith((async function () {
       var c = await caches.open(CACHE);
       try {
-        var resN = await fetch(req, { cache: 'no-cache' });
+        var resN = await fetchT335(req, { cache: 'no-cache' }, 6000); /* v70.335 6s無回應吃快取,不掛重載 */
         if (resN && resN.ok) { c.put(req, resN.clone()); return resN; }
         var hitN = await c.match(req, { ignoreSearch: true });
         return hitN || resN;
@@ -127,13 +142,14 @@ self.addEventListener('fetch', function (e) {
         return hit;
       }
       try {
-        var res2 = await fetch(req);
+        var res2 = await fetchT335(req, {}, 8000); /* v70.335 非關鍵圖8s逾時保底,不佔連線擋冷開 */
         if (res2 && res2.ok) c.put(req, res2.clone());
         return res2;
       } catch (err) {
         var hit3 = await c.match(req, { ignoreSearch: true });
         if (hit3) return hit3;
-        throw err;
+        /* v70.335 逾時/失敗回404讓載入端走保底後補,不throw掛住頁面 */
+        return new Response('', { status: 404, statusText: 'asset timeout 335' });
       }
     })());
     return;

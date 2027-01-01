@@ -40,6 +40,7 @@ function markReady(entry){
 function sheetEntry(name){
   if (imgCache[name]) return imgCache[name];
   var img = new Image(); img.decoding = 'async';
+  if ('fetchPriority' in img) img.fetchPriority = 'low'; /* v70.335 NPC圖未重生,非關鍵低優先不搶冷開 */
   var entry = { img: img, ready: false, tex: null };
   var tries = 0;
   img.onload = function(){ markReady(entry); };
@@ -57,7 +58,7 @@ var FB_PRELOAD136 = ['kafra','smith','woman','merchant','man','woman2',
 function fbEntry(name){
   if (fbCache[name]) return fbCache[name];
   var img = new Image(); img.decoding = 'async';
-  if ('fetchPriority' in img) img.fetchPriority = 'high';
+  if ('fetchPriority' in img) img.fetchPriority = 'low'; /* v70.335 舊版16張不存在smallfb高優先預載搶冷開連線;改低優先,重生後再調回 */
   var t = new THREE.Texture(img);
   t.anisotropy = 4; t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;

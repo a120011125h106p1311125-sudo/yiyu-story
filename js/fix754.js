@@ -978,19 +978,10 @@
       checks.push(['寵物本體', petReal]);
       if (!(petSp && petSp.visible && petSp.material && texOk758(petSp.material.map))) mobFallback = false;
     }
-    if (R.ZONE.id === 'prt_fild08' && window.__TOWNREBUILD__ && window.__TOWNREBUILD__.guardState) {
-      var gs = window.__TOWNREBUILD__.guardState(R);
-      checks.push(['城門守衛', gs.count >= 2 && gs.visible >= 2 && gs.realTex >= 2]);
-      if (!(gs.count >= 2 && gs.texOk >= 2)) mobFallback = false;
-    }
-    if (R.ZONE.id === 'prontera') {
-      var npcN = 0;
-      if (R.ZONE.group) R.ZONE.group.traverse(function (o) {
-        if (o.isSprite && o.visible && (o.renderOrder === 19 || o.renderOrder === 36 || o.renderOrder === 39 || o.userData.__z85) &&
-            o.material && texOk758(o.material.map)) npcN++;
-      });
-      checks.push(['中央 NPC', npcN >= 3]);
-    }
+    /* v70.335 城門守衛/中央NPC是非關鍵圖(NPC圖全清未重生,guard2
+       不在包內):舊版列遮罩必要檢查+保底門檻,真圖永遠不到=
+       冷開遮罩等滿硬上限、guard2逾時看似擋住載入。改不列檢查、
+       不擋保底放行;守衛canvas保底本體照常顯示,真圖到自動換。 */
     d.total = checks.length;
     d.done = checks.filter(function (c) { return c[1]; }).length;
     var firstBad = checks.filter(function (c) { return !c[1]; })[0];
@@ -1037,6 +1028,18 @@
       if (!loadMaskEpisode760 || loadMaskEpisode760.zone !== (gateTarget759 || d.zone)) {
         loadMaskEpisode760 = { zone: gateTarget759 || d.zone, since: Date.now(), released: false };
         loadMaskSince758 = loadMaskEpisode760.since;
+      }
+      /* v70.335 warping分支舊版無保底/逾時放行,只有22s連續顯示
+         硬保底:冷開warping未清就停「正在載入場景…」等滿22s。
+         改:已到目標圖且地圖+玩家真圖就緒2.5s放行;本集數等滿
+         20s一律放行進地圖(保底色地面/本體後補),不無限等。 */
+      var waitedW335 = Date.now() - loadMaskEpisode760.since;
+      if ((waitedW335 > 2500 && d.fallbackOk && (!gateTarget759 || d.zone === gateTarget759)) ||
+          waitedW335 > 20000) {
+        loadMaskEpisode760.released = true;
+        if (el.style.display !== 'none') el.style.display = 'none';
+        clearWarpOverlay760();
+        return;
       }
       if (el.style.display !== 'flex') el.style.display = 'flex';
       var wtxt = document.getElementById('loadMaskTxt758');

@@ -291,25 +291,25 @@ function guardFallbackTex(){
 var guardImgB=null,guardTexB=null;
 function guardTextureB(){ // v70.98 南門第二守衛專屬換色圖,不再雙胞胎
  if(guardTexB)return guardTexB;
- guardImgB=new Image();guardImgB.decoding='async';
+ guardImgB=new Image();guardImgB.decoding='async';try{guardImgB.fetchPriority='low';}catch(e){} /* v70.335 非關鍵守衛圖低優先,不搶冷開 */
  var t=new THREE.Texture(guardImgB);
  t.anisotropy=16;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
  if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
  guardImgB.onload=function(){if(guardImgB.naturalWidth>1){t.needsUpdate=true;
   var R=window.__RO3__;if(R&&R.ZONE&&R.ZONE.id==='prt_fild08')try{guardBodies(R);}catch(e){}}};
- guardImgB.onerror=function(){setTimeout(function(){guardImgB.src='assets/char/npc/guard2-b.webp'+V+'&rt='+(Date.now()%100000);},3000);};
+ var triesB335=0;guardImgB.onerror=function(){if(++triesB335<3)setTimeout(function(){guardImgB.src='assets/char/npc/guard2-b.webp'+V+'&rt335='+triesB335;},4000*triesB335);}; /* v70.335 舊版無上限每3s重打不存在檔=連線風暴擋冷開/重載無回應;改上限2次退避,失敗留canvas保底後補 */
  guardTexB=t;guardImgB.src='assets/char/npc/guard2-b.webp'+V;
  return t;
 }
 function guardTexture(){
  if(guardTex)return guardTex;
- guardImg=new Image();guardImg.decoding='async';
+ guardImg=new Image();guardImg.decoding='async';try{guardImg.fetchPriority='low';}catch(e){} /* v70.335 非關鍵守衛圖低優先 */
  var t=new THREE.Texture(guardImg);
  t.anisotropy=16;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter; // v70.95 守衛圖不糊
  if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
  guardImg.onload=function(){if(guardImg.naturalWidth>1){t.needsUpdate=true;
   var R=window.__RO3__;if(R&&R.ZONE&&R.ZONE.id==='prt_fild08')try{guardBodies(R);}catch(e){}}};
- guardImg.onerror=function(){setTimeout(function(){guardImg.src='assets/char/npc/guard2.webp'+V+'&rt='+(Date.now()%100000);},3000);};
+ var tries335=0;guardImg.onerror=function(){if(++tries335<3)setTimeout(function(){guardImg.src='assets/char/npc/guard2.webp'+V+'&rt335='+tries335;},4000*tries335);}; /* v70.335 同上:重試上限2次退避,不無限打不存在檔 */
  guardTex=t;guardImg.src='assets/char/npc/guard2.webp'+V;
  return t;
 }

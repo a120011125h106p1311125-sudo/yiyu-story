@@ -78,7 +78,8 @@
   var texCache = {};
   function tex(path) {
     if (texCache[path]) return texCache[path];
-    var img = new Image();
+    var img = new Image(); img.decoding = 'async';
+    try { img.fetchPriority = 'low'; } catch (e) {} /* v70.335 非關鍵NPC圖低優先不擋載入 */
     var t = new THREE.Texture(img);
     t.anisotropy = 4;
     if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;

@@ -31,7 +31,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 75; // v1.20.0: Lv cap 70 -> 75 (old saves clamp up)
+export const MAX_LEVEL = 80; // v1.21.0: Lv cap 75 -> 80 (old saves clamp up)
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -171,7 +171,14 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "星木長弓": 2780, "星光權杖": 2680,
                              "星霧雙匕": 2940, "星晶拳套": 2880,
                              "星龍鱗甲": 2420, "星霧法袍": 2280,
-                             "星鋼板甲": 2940 };
+                             "星鋼板甲": 2940,
+                             "霧海狐尾毛": 110, "雲霧蛾翼": 132,
+                             "古樹靈核": 145, "霧海龍鱗": 780,
+                             "霧海長劍": 3680, "雲霧法杖": 3880,
+                             "霧海長弓": 3560, "霧光權杖": 3440,
+                             "霧海雙匕": 3760, "霧海拳套": 3680,
+                             "霧龍鱗甲": 3080, "霧海法袍": 2920,
+                             "霧鋼板甲": 3760 };
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -273,6 +280,16 @@ export const EQUIPMENT = [
   { name: "星龍鱗甲", slot: "armor", icon: 59, atk: 0, def: 48, price: 6050 },
   { name: "星霧法袍", slot: "armor", icon: 60, atk: 0, def: 46, price: 5700 },
   { name: "星鋼板甲", slot: "armor", icon: 61, atk: 0, def: 50, price: 7350 },
+  // mistplain tier (v1.21.0, Lv70-80): sold by 鐵匠老海岩
+  { name: "霧海長劍", slot: "weapon", icon: 62, atk: 98, def: 0, price: 9200 },
+  { name: "雲霧法杖", slot: "weapon", icon: 63, atk: 100, def: 0, price: 9700 },
+  { name: "霧海長弓", slot: "weapon", icon: 64, atk: 97, def: 0, price: 8900 },
+  { name: "霧光權杖", slot: "weapon", icon: 65, atk: 96, def: 0, price: 8600 },
+  { name: "霧海雙匕", slot: "weapon", icon: 66, atk: 99, def: 0, price: 9400 },
+  { name: "霧海拳套", slot: "weapon", icon: 67, atk: 98, def: 0, price: 9200 },
+  { name: "霧龍鱗甲", slot: "armor", icon: 68, atk: 0, def: 54, price: 7700 },
+  { name: "霧海法袍", slot: "armor", icon: 69, atk: 0, def: 52, price: 7300 },
+  { name: "霧鋼板甲", slot: "armor", icon: 70, atk: 0, def: 56, price: 9400 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
@@ -298,6 +315,9 @@ export const CRAFT_RECIPES = [
   // starplain mid tier crafted by 老星岩 from 星霧原 drops (v1.20.0)
   { name: "星晶長劍", gold: 2050, materials: { "星砂狐尾毛": 4, "原石星晶片": 3 } },
   { name: "星龍鱗甲", gold: 1850, materials: { "原石星晶片": 3, "隕石蛾翼": 2 } },
+  // mistplain mid tier crafted by 老海岩 from 霧海原 drops (v1.21.0)
+  { name: "霧海長劍", gold: 2600, materials: { "霧海狐尾毛": 4, "古樹靈核": 3 } },
+  { name: "霧龍鱗甲", gold: 2350, materials: { "古樹靈核": 3, "雲霧蛾翼": 2 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -437,6 +457,14 @@ export const QUEST30 = { name: "星霧巨龍討伐", need: 1, minLevel: 65, mapI
                         rewardGold: 6800, rewardItem: "紅藥水", rewardCount: 60 };
 export const QUEST31 = { name: "隕石蛾翼收集", need: 8, minLevel: 65, item: "隕石蛾翼",
                         rewardGold: 4700, rewardItem: "紅藥水", rewardCount: 45 };
+// v1.21.0 mistplain quests (one-time, save-persisted, old saves none)
+export const QUEST32 = { name: "霧海清剿委託", need: 28, minLevel: 70, mapId: "mistplain",
+                        rewardGold: 6200, rewardItem: "紅藥水", rewardCount: 65 };
+export const QUEST33 = { name: "霧海巨龍討伐", need: 1, minLevel: 70, mapId: "mistplain",
+                        monsterType: "mistseadragon",
+                        rewardGold: 8400, rewardItem: "紅藥水", rewardCount: 70 };
+export const QUEST34 = { name: "雲霧蛾翼收集", need: 8, minLevel: 70, item: "雲霧蛾翼",
+                        rewardGold: 5900, rewardItem: "紅藥水", rewardCount: 55 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -576,6 +604,15 @@ export const QUEST_GUIDES = [
   { id: "quest31", def: QUEST31, npcKey: "starpost:innkeeper", npcName: "驛站老闆小星",
     mapId: "starpost", mapName: "星霧驛",
     route: "星霧原隕石蛾掉隕石蛾翼，再回星霧驛驛站找小星" },
+  { id: "quest32", def: QUEST32, npcKey: "mistpost:resident", npcName: "居民小霧嵐",
+    mapId: "mistpost", mapName: "霧海驛",
+    route: "星霧驛往北→霧海原往北→霧海驛廣場找小霧嵐接清剿，再回霧海原" },
+  { id: "quest33", def: QUEST33, npcKey: "mistpost:resident", npcName: "居民小霧嵐",
+    mapId: "mistpost", mapName: "霧海驛",
+    route: "霧海驛往南→霧海原古樹祭壇前打霧海巨龍，再回霧海驛找小霧嵐" },
+  { id: "quest34", def: QUEST34, npcKey: "mistpost:innkeeper", npcName: "驛站老闆小海",
+    mapId: "mistpost", mapName: "霧海驛",
+    route: "霧海原雲霧蛾掉雲霧蛾翼，再回霧海驛驛站找小海" },
 ];
 export function questGuideState(states, bag, level = MAX_LEVEL) {
   return QUEST_GUIDES.filter((g) => {
@@ -785,7 +822,10 @@ export function serializeSave(s) {
     quest28: s.quest28 || { status: "none", kills: 0 },
     quest29: s.quest29 || { status: "none", kills: 0 },
     quest30: s.quest30 || { status: "none", kills: 0 },
-    quest31: s.quest31 || { status: "none", kills: 0 } });
+    quest31: s.quest31 || { status: "none", kills: 0 },
+    quest32: s.quest32 || { status: "none", kills: 0 },
+    quest33: s.quest33 || { status: "none", kills: 0 },
+    quest34: s.quest34 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -846,12 +886,15 @@ export function parseSave(raw) {
   const quest29 = parseQuest(o.quest29, QUEST29);
   const quest30 = parseQuest(o.quest30, QUEST30);
   const quest31 = parseQuest(o.quest31, QUEST31);
+  const quest32 = parseQuest(o.quest32, QUEST32);
+  const quest33 = parseQuest(o.quest33, QUEST33);
+  const quest34 = parseQuest(o.quest34, QUEST34);
   return {
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
     quest9, quest10, quest11, quest12, quest13, quest14, quest15, quest16,
     quest17, quest18, quest19, quest20, quest21, quest22,
     quest23, quest24, quest25, quest26, quest27, quest28,
-    quest29, quest30, quest31,
+    quest29, quest30, quest31, quest32, quest33, quest34,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
@@ -859,7 +902,7 @@ export function parseSave(raw) {
     bag,
     mapId: ["field", "forest", "lanxi", "eastbank", "highland",
             "mistfall", "northfoot", "snowridge", "snowpost", "lavavalley", "lavapost",
-            "starplain", "starpost"].includes(o.mapId)
+            "starplain", "starpost", "mistplain", "mistpost"].includes(o.mapId)
       ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
     y: clamp(o.y, 250, 1660, 1120),

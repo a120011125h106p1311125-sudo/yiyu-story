@@ -629,6 +629,8 @@ export const MAPS = {
     safe: { x: 980, y: 920, r: 240 },
     portals: [
       { x: 880, y: 1075, r: 66, to: "eastbank", arrive: { x: 900, y: 500 } },
+      // v1.17.0 north path to 霧瀑鎮 (meadow north, clear of fence/tree)
+      { x: 900, y: 330, r: 66, to: "mistfall", arrive: { x: 720, y: 900 } },
     ],
     npcs: [
       { key: "highland:hunter", type: "highlandHunter", name: "獵戶小霧", x: 960, y: 860 },
@@ -655,6 +657,212 @@ export const MAPS = {
       { key: "highland:moth1", type: "moth", x: 1050, y: 420 },
       { key: "highland:moth2", type: "moth", x: 1800, y: 545 },
       { key: "highland:ape1", type: "ape", x: 1880, y: 615 },
+    ],
+  },
+  mistfall: {
+    id: "mistfall", name: "霧瀑鎮", img: "mistfall.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 130, y1: 1095 },
+    fountain: null,
+    // v1.17.0 waterfall town north of 霧溪高地: cobble streets/plaza/
+    // market/inn front/south+north paths/bridge deck/east grass only.
+    // Waterfall, stream, waterwheel, roofs excluded by construction.
+    walk: [
+      [[310, 700], [330, 560], [400, 430], [500, 370], [760, 420],
+       [950, 435], [1080, 430], [1280, 470],
+       [1420, 560], [1480, 700], [1400, 830], [1260, 900], [1040, 940],
+       [900, 990], [820, 1095], [620, 1095], [560, 960], [420, 900],
+       [360, 820]],
+      // north path corridor between the houses to the portal
+      [[600, 320], [620, 300], [650, 140], [745, 140], [735, 320],
+       [660, 380], [560, 430], [480, 520], [430, 640], [380, 720],
+       [300, 720], [330, 560], [400, 460], [470, 380]],
+      // stone bridge deck between the rails (rails blocked below)
+      [[1330, 800], [1500, 740], [1720, 760], [1860, 850], [1840, 930],
+       [1680, 900], [1500, 860], [1360, 880]],
+      // east grass across the bridge
+      [[1840, 820], [2048, 780], [2048, 1020], [1900, 1000], [1840, 930]],
+    ],
+    blocks: [
+      R("building", 60, 60, 285, 265),       // house NW blue roof
+      R("building", 0, 210, 135, 365),       // house W red roof
+      R("building", 85, 340, 275, 515),      // house W blue roof
+      R("building", 5, 430, 160, 595),       // house SW red roof
+      R("building", 210, 190, 445, 380),     // house NW banner
+      R("building", 470, 470, 830, 695),     // inn walls (path passes behind roof)
+      R("building", 780, 110, 1035, 345),    // house center-N
+      R("building", 990, 240, 1250, 460),    // house center-E
+      R("building", 35, 700, 365, 1005),     // house SW
+      R("waterwheel", 1500, 175, 1805, 445), // waterwheel + dock
+      P("water", [[1280, 240], [1500, 300], [1600, 430], [1720, 560],
+                  [1790, 700], [1700, 765], [1580, 640], [1450, 500],
+                  [1330, 380]]),             // stream NE of plaza
+      P("water", [[1380, 935], [1700, 905], [1860, 985], [1760, 1152],
+                  [1240, 1152], [1270, 1005]]), // stream S under bridge
+      P("bridgeRail", [[1360, 760], [1520, 712], [1740, 738],
+                       [1865, 828], [1845, 862], [1720, 780],
+                       [1500, 758], [1370, 800]]), // bridge rail N
+      P("bridgeRail", [[1360, 862], [1520, 842], [1700, 882],
+                       [1845, 932], [1825, 968], [1680, 918],
+                       [1500, 882], [1370, 898]]), // bridge rail S
+      R("stall", 915, 460, 1055, 615),       // market stall red
+      R("stall", 1110, 430, 1265, 595),      // market stall blue
+      R("stall", 1295, 505, 1440, 650),      // market stall blue E
+      R("stall", 900, 650, 1035, 800),       // market stall yellow
+      R("stall", 1115, 695, 1270, 845),      // market stall green
+      P("fence", [[1240, 465], [1340, 500], [1335, 528], [1245, 495]]),
+      P("fence", [[1125, 862], [1280, 898], [1275, 925], [1130, 888]]),
+      P("fence", [[400, 862], [565, 905], [560, 932], [405, 890]]),
+      P("fence", [[935, 935], [1035, 995], [1020, 1022], [922, 962]]),
+      P("fence", [[1830, 800], [2048, 760], [2048, 790], [1840, 832]]),
+      E("table", 600, 735, 58, 28),          // inn terrace table
+      E("planter", 730, 890, 56, 27), E("planter", 1090, 880, 48, 24),
+      E("crate", 1285, 425, 34, 18), E("rock", 1885, 815, 52, 28),
+      E("signpost", 615, 300, 16, 9),
+    ],
+    ellipses: [
+      E("tree", 340, 560, 36, 19), E("tree", 1245, 395, 34, 18),
+      E("tree", 1965, 335, 40, 21), E("tree", 1985, 645, 42, 22),
+      E("tree", 435, 965, 38, 20), E("tree", 1135, 1025, 36, 19),
+      E("tree", 1605, 1060, 34, 18), E("tree", 150, 1020, 48, 25),
+      E("lamp", 285, 545, 9, 6), E("lamp", 845, 415, 9, 6),
+      E("lamp", 1465, 545, 9, 6), E("lamp", 1035, 835, 9, 6),
+      E("lamp", 1365, 760, 9, 6), E("lamp", 1795, 845, 9, 6),
+      E("lamp", 595, 965, 9, 6), E("lamp", 865, 1015, 9, 6),
+    ],
+    foreground: [
+      fgRect("houseNW", 60, 60, 285, 265),
+      fgRect("houseBanner", 210, 190, 465, 395),
+      fgRect("inn", 370, 300, 860, 700),
+      fgRect("houseCN", 780, 110, 1035, 345),
+      fgRect("houseCE", 980, 220, 1255, 465),
+      fgRect("houseSW", 35, 700, 365, 1005),
+      FG("waterfall", 300, [[1240, 0], [1620, 0], [1600, 240],
+        [1450, 300], [1300, 220]]),
+      fgRect("waterwheel", 1500, 175, 1805, 445),
+      fgRect("stall", 905, 450, 1065, 625),
+      fgRect("stall", 1110, 430, 1265, 595),
+      fgRect("stall", 1290, 500, 1445, 665),
+      fgRect("stall", 870, 620, 1035, 795),
+      fgRect("stall", 1110, 690, 1275, 865),
+      fgTree(340, 560), fgTree(1245, 395, 85, 200),
+      fgTree(1965, 335, 100, 240), fgTree(1985, 645, 105, 250),
+      fgTree(435, 965, 90, 215), fgTree(1135, 1025, 85, 200),
+      // segmented bridge rails (v1.15.0 fgRail)
+      ...fgRail("bridgeRailN",
+        [[1370, 785], [1460, 758], [1550, 748], [1640, 758],
+         [1740, 788], [1830, 835]],
+        [[1375, 812], [1465, 785], [1555, 775], [1645, 785],
+         [1745, 815], [1835, 862]], 34),
+      ...fgRail("bridgeRailS",
+        [[1370, 872], [1520, 858], [1680, 892], [1820, 940]],
+        [[1375, 900], [1525, 886], [1685, 920], [1825, 968]], 34),
+    ],
+    spawn: { x: 1150, y: 640 },
+    safe: { x: 1150, y: 640, r: 260 },
+    portals: [
+      { x: 720, y: 1075, r: 66, to: "highland", arrive: { x: 900, y: 500 } },
+      { x: 665, y: 255, r: 66, to: "northfoot", arrive: { x: 850, y: 920 } },
+    ],
+    npcs: [
+      { key: "mistfall:innkeeper", type: "mistfallInnkeeper", name: "旅店老闆小瀑", x: 795, y: 800 },
+      { key: "mistfall:smith", type: "mistfallSmith", name: "鐵匠老岩", x: 1360, y: 640 },
+      { key: "mistfall:resident", type: "mistfallResident", name: "居民小霧溪", x: 1015, y: 905 },
+    ],
+    monsters: [], // town: no monsters
+  },
+  northfoot: {
+    id: "northfoot", name: "霧瀑北麓", img: "northfoot.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 250, y1: 1095 },
+    fountain: null,
+    // v1.17.0 north foothill field: pine meadow + dirt path + plank
+    // bridge deck + east meadow only. Cliffs, ruins, dragon nest,
+    // waterfall pool and stream excluded by construction.
+    walk: [
+      [[90, 420], [300, 340], [520, 380], [700, 460], [950, 430],
+       [1250, 380], [1450, 450], [1500, 560], [1400, 700], [1450, 850],
+       [1300, 1000], [1050, 1095], [700, 1095], [420, 1030],
+       [180, 920], [90, 700]],
+      [[1280, 550], [1420, 505], [1540, 550], [1520, 655],
+       [1360, 680], [1280, 625]],            // plank bridge deck
+      [[1460, 520], [1750, 450], [2048, 470], [2048, 900],
+       [1850, 980], [1650, 880], [1500, 720], [1460, 600]], // east meadow
+    ],
+    blocks: [
+      P("ruins", [[620, 180], [980, 160], [1005, 435], [700, 455],
+                  [620, 350]]),              // ancient ruins
+      E("nest", 1180, 262, 195, 98),         // dragon nest + eggs
+      P("water", [[1540, 180], [2048, 120], [2048, 450], [1750, 475],
+                  [1580, 380]]),             // waterfall pool
+      P("water", [[1500, 420], [1640, 480], [1720, 585], [1620, 600],
+                  [1540, 535]]),             // stream N of bridge
+      P("water", [[1500, 665], [1670, 775], [1860, 890], [2048, 950],
+                  [2048, 1045], [1820, 955], [1610, 810],
+                  [1485, 730]]),             // stream S of bridge
+      P("bridgeRail", [[1300, 535], [1420, 498], [1530, 538],
+                       [1522, 555], [1415, 522], [1310, 558]]),
+      P("bridgeRail", [[1305, 640], [1365, 672], [1515, 652],
+                       [1520, 678], [1360, 702], [1300, 665]]),
+      P("fence", [[280, 330], [475, 392], [470, 418], [285, 358]]),
+      P("fence", [[330, 452], [565, 412], [570, 438], [340, 482]]),
+      P("fence", [[1020, 562], [1245, 622], [1240, 648], [1025, 592]]),
+      E("signpost", 475, 515, 22, 12), E("signpost", 785, 895, 20, 11),
+      E("rock", 1455, 405, 48, 25), E("rock", 1685, 850, 58, 30),
+      E("rock", 1805, 890, 62, 32), E("rock", 575, 945, 58, 30),
+      E("rock", 405, 985, 62, 32), E("rock", 1005, 785, 50, 26),
+      E("bush", 1245, 575, 46, 25), E("bush", 1345, 725, 46, 25),
+    ],
+    ellipses: [
+      E("tree", 140, 330, 44, 23), E("tree", 300, 250, 40, 21),
+      E("tree", 1395, 215, 38, 20), E("tree", 1505, 175, 36, 19),
+      E("tree", 1995, 430, 46, 24), E("tree", 1990, 700, 44, 23),
+      E("tree", 110, 880, 48, 25), E("tree", 195, 1010, 44, 23),
+      E("tree", 1935, 1010, 50, 26), E("tree", 420, 1080, 40, 21),
+    ],
+    foreground: [
+      FG("cliffs", 190, [[0, 0], [2048, 0], [2048, 120], [1600, 150],
+        [1100, 120], [600, 160], [0, 150]]),
+      FG("waterfall", 260, [[1720, 0], [2048, 0], [2048, 260],
+        [1880, 300], [1760, 180]]),
+      FG("ruins", 455, [[620, 180], [980, 160], [1005, 435],
+        [700, 455], [620, 350]]),
+      FG("nest", 360, [[990, 180], [1370, 170], [1380, 320],
+        [1180, 360], [1000, 310]]),
+      fgTree(140, 330, 115, 270), fgTree(1995, 430, 110, 260),
+      fgTree(1990, 700, 105, 250), fgTree(110, 880, 120, 280),
+      fgTree(1935, 1010, 120, 280),
+      ...fgRail("bridgeRailN",
+        [[1305, 562], [1420, 525], [1515, 558]],
+        [[1310, 588], [1425, 552], [1520, 585]], 30),
+      ...fgRail("bridgeRailS",
+        [[1310, 632], [1400, 662], [1500, 645]],
+        [[1315, 660], [1405, 690], [1505, 672]], 30),
+    ],
+    spawn: { x: 850, y: 920 },
+    safe: { x: 850, y: 920, r: 240 },
+    portals: [
+      { x: 850, y: 1075, r: 66, to: "mistfall", arrive: { x: 920, y: 400 } },
+    ],
+    npcs: [],
+    // monster land zones: main meadow + east meadow; stream, pool,
+    // ruins, nest, bridge deck and the town excluded, so chase never
+    // enters water or invades 霧瀑鎮.
+    monsterZone: [
+      [[150, 480], [420, 400], [700, 480], [1000, 460], [1300, 430],
+       [1420, 540], [1350, 700], [1400, 850], [1250, 980], [900, 1040],
+       [550, 980], [250, 880], [150, 700]],
+      [[1560, 540], [1780, 500], [2020, 520], [2020, 840],
+       [1880, 900], [1740, 800], [1620, 660]],
+    ],
+    monsters: [
+      { key: "northfoot:frostwolf1", type: "frostwolf", x: 520, y: 650 },
+      { key: "northfoot:frostwolf2", type: "frostwolf", x: 760, y: 770 },
+      { key: "northfoot:frostwolf3", type: "frostwolf", x: 980, y: 630 },
+      { key: "northfoot:mistmoth1", type: "mistmoth", x: 1680, y: 625 },
+      { key: "northfoot:mistmoth2", type: "mistmoth", x: 1760, y: 695 },
+      { key: "northfoot:mistmoth3", type: "mistmoth", x: 620, y: 880 },
+      { key: "northfoot:stonegolem1", type: "stonegolem", x: 820, y: 535 },
+      { key: "northfoot:stonegolem2", type: "stonegolem", x: 1085, y: 530 },
+      { key: "northfoot:mistdragon1", type: "mistdragon", x: 1180, y: 475 },
     ],
   },
 };
@@ -708,6 +916,20 @@ export const MONSTER_TYPES = {
           speed: 65, hopAmp: 8, exp: 1100, gold: [380, 560],
           drop: { icon: 11, name: "霧瀑猿毛" }, displayH: 140,
           rareChance: 1, headOffs: [116, 117.4, 118.1, 119.6] },
+  // v1.17.0 northfoot monsters (Lv50-60 field; boss guaranteed card)
+  frostwolf: { name: "霜松狼", img: "frostwolf.webp", hp: 560, dmg: [20, 20],
+          speed: 125, hopAmp: 16, exp: 210, gold: [55, 85],
+          drop: { icon: 12, name: "霜狼牙" }, headOffs: [66, 64, 49.5, 65] },
+  mistmoth: { name: "瀑霧蛾", img: "mistmoth.webp", hp: 640, dmg: [22, 22],
+          speed: 95, hopAmp: 18, exp: 240, gold: [62, 96],
+          drop: { icon: 13, name: "霧蛾翼" }, headOffs: [68, 67.5, 72, 70.5] },
+  stonegolem: { name: "北麓石靈", img: "stonegolem.webp", hp: 820, dmg: [24, 24],
+          speed: 70, hopAmp: 8, exp: 290, gold: [74, 112],
+          drop: { icon: 14, name: "石靈符片" }, headOffs: [71, 68.5, 65.5, 68.5] },
+  mistdragon: { name: "霧瀑古龍", img: "mistdragon.webp", hp: 4200, dmg: [34, 34],
+          speed: 60, hopAmp: 8, exp: 1800, gold: [650, 950],
+          drop: { icon: 15, name: "霧龍鱗" }, displayH: 150,
+          rareChance: 1, headOffs: [126.4, 127.9, 126.4, 126.4] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {
@@ -719,6 +941,9 @@ export const NPC_TYPES = {
   lanxiResident: { img: "lanxi-resident.webp" },
   highlandHunter: { img: "highland-hunter.webp" },
   highlandGuide: { img: "highland-guide.webp" },
+  mistfallInnkeeper: { img: "mistfall-innkeeper.webp" },
+  mistfallSmith: { img: "mistfall-smith.webp" },
+  mistfallResident: { img: "mistfall-resident.webp" },
 };
 
 export const SPAWN = MAPS.town.spawn;

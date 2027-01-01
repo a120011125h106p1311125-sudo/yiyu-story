@@ -1,13 +1,13 @@
-import { VERSION } from "./version.js?v=v1.16.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.16.0";
+import { VERSION } from "./version.js?v=v1.17.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.17.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.16.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.17.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath, drawOrder, plateOccluded, inMonsterZone } from "./scene.js?v=v1.16.0";
-import { input, initInput } from "./ui.js?v=v1.16.0";
+         sanitizePos, findPath, drawOrder, plateOccluded, inMonsterZone } from "./scene.js?v=v1.17.0";
+import { input, initInput } from "./ui.js?v=v1.17.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
@@ -15,7 +15,7 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          equipItem, unequipItem, damageTaken,
          QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, QUEST8, QUEST9,
          QUEST10, QUEST11, QUEST12, QUEST13, QUEST14, QUEST15, QUEST16,
-         QUEST17, QUEST18, QUEST19, acceptQuest, questKill, questKillType,
+         QUEST17, QUEST18, QUEST19, QUEST20, QUEST21, QUEST22, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest, questGuideState,
          JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR,
          THIRD_JOB_LEVEL, THIRD_JOB_FOR, THIRD_JOB_PREVIEWS,
@@ -23,7 +23,7 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          mergeJobForSave, verifySavedJob,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.16.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.17.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -52,7 +52,7 @@ let switching = false, portalCd = 0, portalArmed = true; // anti-bounce v1.8.0
 const sheetCache = new Map(); // img name -> ImageBitmap (loaded once)
 const floaters = [];
 const bag = new Map();        // item name -> count
-const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [], highland: [] }; // rare drops stay on their map
+const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [], highland: [], mistfall: [], northfoot: [] }; // rare drops stay on their map
 let dropSeq = 1, dropsImg = null;
 const prog = { level: 1, exp: 0, gold: 0, job: "novice" };
 const equip = { weapon: null, armor: null };
@@ -75,10 +75,13 @@ const quest16 = { status: "none", kills: 0 }; // 霧燈芯收集 (v1.15.0)
 const quest17 = { status: "none", kills: 0 }; // 高地清剿 (v1.16.0)
 const quest18 = { status: "none", kills: 0 }; // 霧瀑巨猿討伐 (v1.16.0)
 const quest19 = { status: "none", kills: 0 }; // 松螢粉收集 (v1.16.0)
+const quest20 = { status: "none", kills: 0 }; // 北麓清剿 (v1.17.0)
+const quest21 = { status: "none", kills: 0 }; // 霧瀑古龍討伐 (v1.17.0)
+const quest22 = { status: "none", kills: 0 }; // 霧蛾翼收集 (v1.17.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
                              quest6, quest7, quest8, quest9, quest10, quest11, quest12, quest13, quest14,
-                             quest15, quest16, quest17, quest18, quest19 });
+                             quest15, quest16, quest17, quest18, quest19, quest20, quest21, quest22 });
 const questGuides = () => questGuideState(questStates(), bag);
 function guideNpcPos(g) {
   const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
@@ -123,7 +126,7 @@ const lockTarget = () => lockKey
   ? [...entities.values()].find((e) => e.key === lockKey) || null : null;
 // auto-walk: A* waypoints around collision (v1.4.0), recomputed when the
 // click target changes; stuck detection repaths once, then gives up.
-let walkPath = [], walkTargetKey = null, stuckT = 0, stuckX = 0, stuckY = 0, repathed = false;
+let walkPath = [], walkTargetKey = null, stuckT = 0, stuckX = 0, stuckY = 0, repaths = 0;
 const effects = []; // skill FX visuals (v1.15.0 per-kind, drawn behind
 // entities/plates so they never cover the body or float over roofs)
 const FX_COLORS = { slash: "#bfe8ff", fire: "#ff8a3d", arrow: "#ffe27a",
@@ -154,6 +157,9 @@ if (saved) {
   Object.assign(quest17, saved.quest17);
   Object.assign(quest18, saved.quest18);
   Object.assign(quest19, saved.quest19);
+  Object.assign(quest20, saved.quest20);
+  Object.assign(quest21, saved.quest21);
+  Object.assign(quest22, saved.quest22);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -174,7 +180,7 @@ function saveGame() {
       level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip,
       quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8, quest9,
       quest10, quest11, quest12, quest13, quest14, quest15, quest16,
-      quest17, quest18, quest19, job,
+      quest17, quest18, quest19, quest20, quest21, quest22, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     return verifySavedJob(localStorage.getItem(SAVE_KEY), job);
   } catch { return false; /* storage unavailable: game continues unsaved */ }
@@ -272,6 +278,16 @@ function syncHud() {
       : `📜 ${QUEST18.name} ${quest18.kills} / ${QUEST18.need}`);
   if (quest19.status === "active")
     chips.push(`📜 ${QUEST19.name} ${Math.min(bag.get(QUEST19.item) || 0, QUEST19.need)} / ${QUEST19.need}（找獵戶小霧）`);
+  if (quest20.status === "active")
+    chips.push(quest20.kills >= QUEST20.need
+      ? `📜 ${QUEST20.name}完成！找小霧溪回報`
+      : `📜 ${QUEST20.name} ${quest20.kills} / ${QUEST20.need}`);
+  if (quest21.status === "active")
+    chips.push(quest21.kills >= QUEST21.need
+      ? `📜 ${QUEST21.name}完成！找小霧溪回報`
+      : `📜 ${QUEST21.name} ${quest21.kills} / ${QUEST21.need}`);
+  if (quest22.status === "active")
+    chips.push(`📜 ${QUEST22.name} ${Math.min(bag.get(QUEST22.item) || 0, QUEST22.need)} / ${QUEST22.need}（找旅店小瀑）`);
   chip.hidden = !chips.length;
   if (chips.length) setText("questChip", chips.join("　｜　"));
   const skill = skillForJob(prog.job);
@@ -452,6 +468,12 @@ function killMonster(m) {
   const qp18 = questKillType(quest18, curMap.id, m.type, QUEST18);
   if (qp18) toast(qp18.complete ? `${QUEST18.name}完成！回營地找嚮導阿嵐回報`
                                : `${QUEST18.name} ${qp18.kills} / ${QUEST18.need}`);
+  const qp20 = questKill(quest20, curMap.id, QUEST20);
+  if (qp20) toast(qp20.complete ? `${QUEST20.name}完成！回霧瀑鎮找小霧溪回報`
+                               : `${QUEST20.name} ${qp20.kills} / ${QUEST20.need}`);
+  const qp21 = questKillType(quest21, curMap.id, m.type, QUEST21);
+  if (qp21) toast(qp21.complete ? `${QUEST21.name}完成！回霧瀑鎮找小霧溪回報`
+                               : `${QUEST21.name} ${qp21.kills} / ${QUEST21.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -567,9 +589,12 @@ const NPC_LINES = {
   lanxiMerchant: "我是商人老周，嵐溪鎮的雜貨都找我。紅藥水和東岸新裝備都有賣，打怪掉的東西我也收，星輝卡片高價收購喔。最近我在收蟹殼片，南林溪石蟹身上就有。",
   lanxiResident: "我是漁家小汀，溪裡的魚最肥了！往東的嵐溪東岸蘆葦很多，蘆葦小妖身上的蘆葦穗幫我收集一下好嗎？南林溪邊的溪石蟹也越來越兇，幫我清一清吧。",
   highlandHunter: "我是獵戶小霧，霧溪高地營地就我跟嚮導阿嵐。紅藥水和高地新裝備都有賣，打怪掉的東西我也收，星輝卡片高價收購。松螢蛾身上的松螢粉幫我收集一下，過木橋東岸的霧瀑巨猿可別一個人硬上。",
-  highlandGuide: "我是嚮導阿嵐，霧溪高地的路我最熟。往南回嵐溪東岸；松林草地有霧松狸、溪澗蟹和松螢蛾，過木橋的東岸還有一隻霧瀑巨猿。我這裡有高地清剿和巨猿討伐委託，營地裡很安全，怪不會進來。",
+  highlandGuide: "我是嚮導阿嵐，霧溪高地的路我最熟。往南回嵐溪東岸；松林草地有霧松狸、溪澗蟹和松螢蛾，過木橋的東岸還有一隻霧瀑巨猿。我這裡有高地清剿和巨猿討伐委託，營地裡很安全，怪不會進來。往北過松林還能去霧瀑鎮，瀑布水車很漂亮。",
+  mistfallInnkeeper: "歡迎來到霧瀑鎮旅店！我是小瀑。休息可以補滿 HP/SP 並存檔，紅藥水也有賣，打怪掉的東西我也收，星輝卡片高價收購。北麓瀑霧蛾的霧蛾翼幫我收集一下好嗎？往北就是霧瀑北麓，古龍巢那邊小心一點。",
+  mistfallSmith: "我是鐵匠老岩，霧瀑鎮的鍛造找我。霧瀑新裝備都有賣，帶北麓的材料和金幣來，我還能打造霜瀑長劍和龍鱗甲。往南回霧溪高地，往北去北麓打霜松狼、瀑霧蛾和北麓石靈，古龍可別一個人硬上。",
+  mistfallResident: "我是小霧溪，住在霧瀑鎮。鎮上很安全，瀑布和水車就在東邊，過石橋能去東邊草地。往北的霧瀑北麓最近怪變多了，霜松狼、瀑霧蛾、北麓石靈都有，古龍巢還有一隻霧瀑古龍，我這裡有清剿和討伐委託，拜託了。",
 };
-const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant", "highlandHunter"]);
+const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant", "highlandHunter", "mistfallInnkeeper"]);
 let pendingSell = null; // item name awaiting sell confirmation
 let pendingJobConfirm = null; // job id awaiting confirmation (v1.7.0)
 function renderSellList() {
@@ -845,7 +870,7 @@ function renderDlgExtra(npc) {
     const eqHead = document.createElement("div");
     eqHead.innerHTML = '<div class="eq-sub">高地新裝備販售（買了在「裝備」面板穿上）</div>';
     box.append(eqHead);
-    for (const e of EQUIPMENT.slice(17))
+    for (const e of EQUIPMENT.slice(17, 26))
       row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
         "購買", () => {
           const st = gearState(); const r = buyEquipment(st, e.name);
@@ -860,6 +885,54 @@ function renderDlgExtra(npc) {
       "委託接受！松林草地的怪清一清，營地裡不會有怪進來。", "高地清剿已完成，高地安靜多了，謝謝你！");
     killQuestRows(box, row, npc, quest18, QUEST18,
       "委託接受！霧瀑巨猿在木橋東岸，血很厚，帶足紅藥水。", "巨猿討伐已完成，東岸安全了，謝謝你！");
+  } else if (npc.type === "mistfallInnkeeper") {
+    row(`<span class="grow">🛏 休息：補滿 HP/SP 並存檔（免費）</span>`, "休息存檔", () => {
+      player.hp = player.hpMax; player.sp = player.spMax;
+      const okSave = saveGame();
+      $("dlgInfo").textContent = okSave
+        ? `休息好了，HP/SP 全回復並已存檔（HP ${player.hp} / ${player.hpMax}）`
+        : "休息好了，HP/SP 全回復（存檔寫入失敗，先不要關閉遊戲）";
+      syncHud(); renderDlgExtra(npc);
+    });
+    collectQuestRows(box, row, npc, quest22, QUEST22,
+      "委託接受！霧瀑北麓的瀑霧蛾會掉霧蛾翼，東邊草地也有。", "霧蛾翼收集已完成，謝謝你！");
+  } else if (npc.type === "mistfallSmith") {
+    const eqHead = document.createElement("div");
+    eqHead.innerHTML = '<div class="eq-sub">霧瀑新裝備販售（買了在「裝備」面板穿上）</div>';
+    box.append(eqHead);
+    for (const e of EQUIPMENT.slice(26))
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
+        "購買", () => {
+          const st = gearState(); const r = buyEquipment(st, e.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `買到${e.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）`
+            : `${r.reason}（${e.name} ${e.price} 金幣，你有 ${prog.gold}）`;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !canAfford(prog.gold, e.price));
+    const craftHead = document.createElement("div");
+    craftHead.innerHTML = '<div class="eq-sub">打造霧瀑裝備（北麓材料＋金幣）</div>';
+    box.append(craftHead);
+    for (const r of CRAFT_RECIPES.slice(-2)) {
+      const e = EQUIPMENT.find((x) => x.name === r.name);
+      const mats = Object.entries(r.materials)
+        .map(([m, n]) => `${m}×${n}（有 ${bag.get(m) || 0}）`).join("、");
+      const can = canAfford(prog.gold, r.gold) &&
+        Object.entries(r.materials).every(([m, n]) => (bag.get(m) || 0) >= n);
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}｜${mats}</small></span><span class="sell-price">${r.gold} 金幣</span>`,
+        "打造", () => {
+          const st = gearState(); const res = craftEquipment(st, r.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = res.ok
+            ? `打造完成：${r.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）` : res.reason;
+          if (res.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !can);
+    }
+  } else if (npc.type === "mistfallResident") {
+    killQuestRows(box, row, npc, quest20, QUEST20,
+      "委託接受！往北去霧瀑北麓，松原草地的怪清一清。", "北麓清剿已完成，北麓安靜多了，謝謝你！");
+    killQuestRows(box, row, npc, quest21, QUEST21,
+      "委託接受！霧瀑古龍在北麓古龍巢前，血很厚，帶足紅藥水。", "古龍討伐已完成，北麓安全了，謝謝你！");
   } else if (npc.type === "guard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST.name}：去洛德拉南郊打倒 ${QUEST.need} 隻怪，獎勵 ${QUEST.rewardGold} 金幣＋${QUEST.rewardItem}×${QUEST.rewardCount}</div>`;
     if (quest.status === "none")
@@ -1231,7 +1304,7 @@ function update(dt) {
     } else if (input.target) {
       const key = `${curMap.id}:${Math.round(input.target.x)},${Math.round(input.target.y)}`;
       if (key !== walkTargetKey) {
-        walkTargetKey = key; repathed = false; stuckT = 0;
+        walkTargetKey = key; repaths = 0; stuckT = 0;
         stuckX = player.x; stuckY = player.y;
         walkPath = findPath(curMap, player.x, player.y, input.target.x, input.target.y,
                             { extra: npcObstacles(curMap) });
@@ -1252,8 +1325,20 @@ function update(dt) {
           const moved = Math.hypot(player.x - stuckX, player.y - stuckY);
           stuckT = 0; stuckX = player.x; stuckY = player.y;
           if (moved < 12) {
-            if (!repathed) {
-              repathed = true;
+            if (repaths < 3) {
+              // corner pinch (NPC/stall/fence): sidestep perpendicular
+              // to the target, then repath - one repath from the same
+              // spot returns the same stuck route (v1.17.0 mistfall)
+              repaths++;
+              const tx = input.target.x - player.x;
+              const ty = input.target.y - player.y;
+              const td = Math.hypot(tx, ty) || 1;
+              for (const sgn of [1, -1]) {
+                const nx = -ty / td * 22 * sgn, ny = tx / td * 22 * sgn;
+                if (tryMove(player, curMap, nx, ny,
+                      { radius: PLAYER_R, extra: npcObstacles(curMap) }) > 8)
+                  break;
+              }
               walkPath = findPath(curMap, player.x, player.y,
                                   input.target.x, input.target.y,
                                   { extra: npcObstacles(curMap) });

@@ -1,8 +1,8 @@
-import { VERSION } from "./version.js";
-import { loadImage, loadPriority } from "./asset.js";
-import { createEntity, setSheet, playerRows, playAct, tickAnim, entities, headOffset } from "./entity.js";
-import { WORLD, collide, makeCamera, SPAWN, PORING_HOME, AGGRO_R, inSafeZone } from "./scene.js";
-import { input, initInput } from "./ui.js";
+import { VERSION } from "./version.js?v=v1.0.2";
+import { loadImage, loadPriority } from "./asset.js?v=v1.0.2";
+import { createEntity, setSheet, playerRows, playAct, tickAnim, entities, headOffset, poringHop, poringFrame } from "./entity.js?v=v1.0.2";
+import { WORLD, collide, makeCamera, SPAWN, PORING_HOME, AGGRO_R, inSafeZone } from "./scene.js?v=v1.0.2";
+import { input, initInput } from "./ui.js?v=v1.0.2";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -156,7 +156,7 @@ function update(dt) {
     const dx = player.x - poring.x, dy = player.y - poring.y;
     const d = Math.hypot(dx, dy);
     const safe = inSafeZone(player.x, player.y);
-    const hop = Math.max(0, Math.sin(poring.hopT * 4.4));
+    const hop = poringHop(poring.hopT);
     if (!player.dead && !safe && poring.aggroT <= 0 && d < AGGRO_R && d > 78) {
       poring.x += (dx / d) * 95 * hop * dt;
       poring.y += (dy / d) * 95 * hop * dt;
@@ -176,6 +176,7 @@ function update(dt) {
   }
   for (const e of entities.values()) {
     tickAnim(e, dt);
+    if (e.kind === "monster") e.frame = poringFrame(e.hopT);
     e.flashT = Math.max(0, e.flashT - dt);
   }
   for (let i = floaters.length - 1; i >= 0; i--) {
@@ -201,15 +202,18 @@ function drawEntity(e) {
   const spec = e.rows[e.dir]?.[e.act] || e.rows.down.idle;
   const row = spec[0];
   let hopY = 0;
-  if (e.kind === "monster") hopY = -Math.abs(Math.sin(e.hopT * 4.4)) * 16 * s;
+  if (e.kind === "monster") hopY = -poringHop(e.hopT) * 16 * s;
+  let shakeX = 0;
+  if (e.kind === "player" && e.act === "hurt" && !e.dead)
+    shakeX = Math.sin(e.actT * 55) * 4 * s * Math.max(0, 1 - e.actT / 0.72);
   ctx.save();
   if (e.flashT > 0) ctx.filter = "brightness(2.2) saturate(.4)";
   if (e.kind === "player" && e.act === "hurt" && !e.dead)
-    ctx.filter = "brightness(1.45) saturate(1.5)";
+    ctx.filter = "brightness(1.6) saturate(2) hue-rotate(-18deg)";
   else if (e.kind === "player" && e.invulnT > 0 && !e.dead)
     ctx.globalAlpha = 0.82 + 0.18 * Math.sin(performance.now() / 45);
   ctx.drawImage(e.sheet, e.frame * e.cellW, row * e.cellH, e.cellW, e.cellH,
-                sx - w / 2, sy - e.foot * scale + hopY, w, h);
+                sx - w / 2 + shakeX, sy - e.foot * scale + hopY, w, h);
   ctx.restore();
   // nameplate, centered above head
   const headY = sy - headOffset(e) * s + hopY;
@@ -263,7 +267,9 @@ function loop(now) {
   const fill = $("loadFill"), text = $("loadText");
   try {
     let shown = 0;
-    const imgs = await loadPriority(["assets/town.webp", "assets/novice.webp"], (p) => {
+    const townUrl = `assets/town.webp?v=${VERSION}`;
+    const noviceUrl = `assets/novice.webp?v=${VERSION}`;
+    const imgs = await loadPriority([townUrl, noviceUrl], (p) => {
       shown = Math.max(shown, Math.min(1, p));
       fill.style.width = `${Math.round(shown * 100)}%`;
       text.textContent = `載入中 ${Math.round(shown * 100)}%`;
@@ -271,17 +277,17 @@ function loop(now) {
     fill.style.width = "100%";
     text.textContent = "載入中 100%";
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 120)));
-    townImg = imgs["assets/town.webp"];
-    setSheet(player, imgs["assets/novice.webp"]);
+    townImg = imgs[townUrl];
+    setSheet(player, imgs[noviceUrl]);
     $("loading").hidden = true;
     $("hud").hidden = false;
     syncHud();
     initInput(cv, camera);
     camera.follow(player);
     requestAnimationFrame(loop);
-    loadImage("assets/guard.webp").then((img) => setSheet(guard, img)).catch(() => {});
+    loadImage(`assets/guard.webp?v=${VERSION}`).then((img) => setSheet(guard, img)).catch(() => {});
     poring.aggroT = 4;
-    loadImage("assets/poring.webp").then((img) => setSheet(poring, img)).catch(() => {});
+    loadImage(`assets/poring.webp?v=${VERSION}`).then((img) => setSheet(poring, img)).catch(() => {});
   } catch (err) {
     text.textContent = "載入失敗，請重新整理";
     console.error(err);

@@ -27,7 +27,7 @@ export function setSheet(e, img) { e.sheet = img; e.visible = true; }
 export function playerRows() {
   const dirs = ["down", "left", "right", "up"];
   const acts = [["idle", 4, 6], ["walk", 8, 10], ["attack", 4, 12],
-                ["cast", 6, 10], ["hurt", 2, 3.5], ["death", 6, 7]];
+                ["cast", 6, 10], ["hurt", 2, 2.8], ["death", 6, 7]];
   const rows = {};
   dirs.forEach((d, di) => {
     rows[d] = {};
@@ -58,9 +58,18 @@ export function tickAnim(e, dt) {
 // Nameplate anchor (world units above feet, before camera scale).
 // Death frames lie down, so the plate follows the body down instead of
 // hovering at standing height; poring squash frame is shorter too.
-export const DEATH_HEAD_OFF = [168, 168, 145, 119, 77, 77];
+export const DEATH_HEAD_OFF = [168, 168, 140, 110, 62, 61];
 export function headOffset(e) {
-  if (e.kind === "monster") return e.frame === 1 ? 72 : 88;
+  // Poring body top is 75 (tall) / 55 (squash) world units; anchor 8 below
+  // the top so the HP bar bottom sits a fixed 4 units above the body in
+  // both frames (bar bottom = headY - 12), never drifting with the hop.
+  if (e.kind === "monster") return e.frame === 1 ? 47 : 67;
   if (e.act === "death") return DEATH_HEAD_OFF[Math.min(e.frame, 5)];
   return e.displayH;
 }
+
+// Poring hop and squash frame share one phase: tall frame while airborne,
+// squash frame at landing, so body, shadow gap and nameplate stay in sync
+// (previously frame fps and hop frequency differed and drifted apart).
+export function poringHop(hopT) { return Math.max(0, Math.sin(hopT * 4.4)); }
+export function poringFrame(hopT) { return Math.sin(hopT * 4.4) > 0.25 ? 0 : 1; }

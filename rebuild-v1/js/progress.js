@@ -31,7 +31,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 85; // v1.22.0: Lv cap 80 -> 85 (old saves clamp up)
+export const MAX_LEVEL = 90; // v1.23.0: Lv cap 85 -> 90 (old saves clamp up)
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -180,12 +180,19 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "霧龍鱗甲": 3080, "霧海法袍": 2920,
                              "霧鋼板甲": 3760,
                              "雲海狐尾毛": 135, "霧雲蛾翼": 160,
+                             "嵐海狐尾毛": 150, "霧嵐蛾翼": 175,
+                             "觀嵐靈核": 190, "嵐海龍鱗": 1020,
                              "觀雲靈核": 175, "雲海龍鱗": 940,
                              "雲海長劍": 4600, "雲晶法杖": 4840,
                              "雲海長弓": 4440, "雲光權杖": 4280,
                              "雲海雙匕": 4680, "雲海拳套": 4600,
                              "雲龍鱗甲": 3840, "雲海法袍": 3640,
-                             "雲鋼板甲": 4680 };
+                              "雲鋼板甲": 4680,
+                             "嵐海長劍": 5680, "嵐晶法杖": 5960,
+                             "嵐海長弓": 5480, "嵐光權杖": 5280,
+                             "嵐海雙匕": 5760, "嵐海拳套": 5680,
+                             "嵐龍鱗甲": 4760, "嵐海法袍": 4520,
+                             "嵐鋼板甲": 5760 };
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -200,12 +207,16 @@ export function sellItem(state, name) {
   state.gold += price;
   return { ok: true, price };
 }
-export function usePotion(state, player) {
+// v1.23.0: potion heal scales with level (60 + 2/level above 1;
+// Lv80 = 218, Lv90 = 238) so it keeps up with late-game HP/damage.
+export const potionHeal = (level = 1) =>
+  POTION.heal + Math.max(0, Math.min(MAX_LEVEL, level) - 1) * 2;
+export function usePotion(state, player, level = 1) {
   const n = state.bag.get(POTION.name) || 0;
   if (n <= 0) return { ok: false, reason: "沒有紅藥水" };
   if (player.dead) return { ok: false, reason: "倒下時不能喝藥水" };
   if (player.hp >= player.hpMax) return { ok: false, reason: "HP 已滿" };
-  const healed = Math.min(POTION.heal, player.hpMax - player.hp);
+  const healed = Math.min(potionHeal(level), player.hpMax - player.hp);
   player.hp += healed;
   if (n === 1) state.bag.delete(POTION.name); else state.bag.set(POTION.name, n - 1);
   return { ok: true, healed };
@@ -307,6 +318,16 @@ export const EQUIPMENT = [
   { name: "雲龍鱗甲", slot: "armor", icon: 77, atk: 0, def: 60, price: 9600 },
   { name: "雲海法袍", slot: "armor", icon: 78, atk: 0, def: 58, price: 9100 },
   { name: "雲鋼板甲", slot: "armor", icon: 79, atk: 0, def: 62, price: 11700 },
+  // windplain tier (v1.23.0, Lv80-90): sold by 鐵匠老嵐岩
+  { name: "嵐海長劍", slot: "weapon", icon: 80, atk: 120, def: 0, price: 14200 },
+  { name: "嵐晶法杖", slot: "weapon", icon: 81, atk: 122, def: 0, price: 14900 },
+  { name: "嵐海長弓", slot: "weapon", icon: 82, atk: 119, def: 0, price: 13700 },
+  { name: "嵐光權杖", slot: "weapon", icon: 83, atk: 118, def: 0, price: 13200 },
+  { name: "嵐海雙匕", slot: "weapon", icon: 84, atk: 121, def: 0, price: 14400 },
+  { name: "嵐海拳套", slot: "weapon", icon: 85, atk: 120, def: 0, price: 14200 },
+  { name: "嵐龍鱗甲", slot: "armor", icon: 86, atk: 0, def: 66, price: 11900 },
+  { name: "嵐海法袍", slot: "armor", icon: 87, atk: 0, def: 64, price: 11300 },
+  { name: "嵐鋼板甲", slot: "armor", icon: 88, atk: 0, def: 68, price: 14400 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
@@ -338,6 +359,9 @@ export const CRAFT_RECIPES = [
   // cloudplain mid tier crafted by 老雲岩 from 雲海原 drops (v1.22.0)
   { name: "雲海長劍", gold: 3200, materials: { "雲海狐尾毛": 4, "觀雲靈核": 3 } },
   { name: "雲龍鱗甲", gold: 2900, materials: { "觀雲靈核": 3, "霧雲蛾翼": 2 } },
+  // windplain mid tier crafted by 老嵐岩 from 嵐海原 drops (v1.23.0)
+  { name: "嵐海長劍", gold: 3900, materials: { "嵐海狐尾毛": 4, "觀嵐靈核": 3 } },
+  { name: "嵐龍鱗甲", gold: 3550, materials: { "觀嵐靈核": 3, "霧嵐蛾翼": 2 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -493,6 +517,14 @@ export const QUEST36 = { name: "雲海巨龍討伐", need: 1, minLevel: 75, mapI
                         rewardGold: 9800, rewardItem: "紅藥水", rewardCount: 80 };
 export const QUEST37 = { name: "霧雲蛾翼收集", need: 8, minLevel: 75, item: "霧雲蛾翼",
                         rewardGold: 6800, rewardItem: "紅藥水", rewardCount: 65 };
+// v1.23.0 windplain quests (one-time, save-persisted, old saves none)
+export const QUEST38 = { name: "嵐海清剿委託", need: 32, minLevel: 80, mapId: "windplain",
+                        rewardGold: 8200, rewardItem: "紅藥水", rewardCount: 85 };
+export const QUEST39 = { name: "嵐海巨龍討伐", need: 1, minLevel: 80, mapId: "windplain",
+                        monsterType: "winddragon",
+                        rewardGold: 11200, rewardItem: "紅藥水", rewardCount: 90 };
+export const QUEST40 = { name: "霧嵐蛾翼收集", need: 8, minLevel: 80, item: "霧嵐蛾翼",
+                        rewardGold: 7600, rewardItem: "紅藥水", rewardCount: 70 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -650,6 +682,15 @@ export const QUEST_GUIDES = [
   { id: "quest37", def: QUEST37, npcKey: "cloudpost:innkeeper", npcName: "驛站老闆小雲",
     mapId: "cloudpost", mapName: "雲海驛",
     route: "雲海原霧雲蛾掉霧雲蛾翼，再回雲海驛驛站找小雲" },
+  { id: "quest38", def: QUEST38, npcKey: "windpost:resident", npcName: "居民小晴",
+    mapId: "windpost", mapName: "嵐海驛",
+    route: "雲海驛往北→嵐海原往北→嵐海驛廣場找小晴接清剿，再回嵐海原" },
+  { id: "quest39", def: QUEST39, npcKey: "windpost:resident", npcName: "居民小晴",
+    mapId: "windpost", mapName: "嵐海驛",
+    route: "嵐海驛往南→嵐海原觀嵐台前打嵐海巨龍，再回嵐海驛找小晴" },
+  { id: "quest40", def: QUEST40, npcKey: "windpost:innkeeper", npcName: "驛站老闆小嵐",
+    mapId: "windpost", mapName: "嵐海驛",
+    route: "嵐海原霧嵐蛾掉霧嵐蛾翼，再回嵐海驛驛站找小嵐" },
 ];
 export function questGuideState(states, bag, level = MAX_LEVEL) {
   return QUEST_GUIDES.filter((g) => {
@@ -865,7 +906,10 @@ export function serializeSave(s) {
     quest34: s.quest34 || { status: "none", kills: 0 },
     quest35: s.quest35 || { status: "none", kills: 0 },
     quest36: s.quest36 || { status: "none", kills: 0 },
-    quest37: s.quest37 || { status: "none", kills: 0 } });
+    quest37: s.quest37 || { status: "none", kills: 0 },
+    quest38: s.quest38 || { status: "none", kills: 0 },
+    quest39: s.quest39 || { status: "none", kills: 0 },
+    quest40: s.quest40 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -932,13 +976,16 @@ export function parseSave(raw) {
   const quest35 = parseQuest(o.quest35, QUEST35);
   const quest36 = parseQuest(o.quest36, QUEST36);
   const quest37 = parseQuest(o.quest37, QUEST37);
+  const quest38 = parseQuest(o.quest38, QUEST38);
+  const quest39 = parseQuest(o.quest39, QUEST39);
+  const quest40 = parseQuest(o.quest40, QUEST40);
   return {
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
     quest9, quest10, quest11, quest12, quest13, quest14, quest15, quest16,
     quest17, quest18, quest19, quest20, quest21, quest22,
     quest23, quest24, quest25, quest26, quest27, quest28,
     quest29, quest30, quest31, quest32, quest33, quest34,
-    quest35, quest36, quest37,
+    quest35, quest36, quest37, quest38, quest39, quest40,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
@@ -947,7 +994,7 @@ export function parseSave(raw) {
     mapId: ["field", "forest", "lanxi", "eastbank", "highland",
             "mistfall", "northfoot", "snowridge", "snowpost", "lavavalley", "lavapost",
             "starplain", "starpost", "mistplain", "mistpost",
-            "cloudplain", "cloudpost"].includes(o.mapId)
+            "cloudplain", "cloudpost", "windplain", "windpost"].includes(o.mapId)
       ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
     y: clamp(o.y, 250, 1660, 1120),

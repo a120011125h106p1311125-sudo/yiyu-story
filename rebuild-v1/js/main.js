@@ -1,13 +1,13 @@
-import { VERSION } from "./version.js?v=v1.22.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.22.0";
+import { VERSION } from "./version.js?v=v1.23.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.23.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.22.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.23.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath, drawOrder, plateOccluded, inMonsterZone } from "./scene.js?v=v1.22.0";
-import { input, initInput } from "./ui.js?v=v1.22.0";
+         sanitizePos, findPath, drawOrder, plateOccluded, inMonsterZone } from "./scene.js?v=v1.23.0";
+import { input, initInput } from "./ui.js?v=v1.23.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
@@ -18,7 +18,7 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          QUEST17, QUEST18, QUEST19, QUEST20, QUEST21, QUEST22,
          QUEST23, QUEST24, QUEST25, QUEST26, QUEST27, QUEST28,
          QUEST29, QUEST30, QUEST31, QUEST32, QUEST33, QUEST34,
-         QUEST35, QUEST36, QUEST37,
+         QUEST35, QUEST36, QUEST37, QUEST38, QUEST39, QUEST40,
          respawnTimeFor, dialogBlocked,
          DIALOG_COOLDOWN_MS, DIALOG_LEAVE_R, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest, questGuideState,
@@ -29,7 +29,7 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          verifySavedProgress,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.22.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.23.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -58,7 +58,7 @@ let switching = false, portalCd = 0, portalArmed = true; // anti-bounce v1.8.0
 const sheetCache = new Map(); // img name -> ImageBitmap (loaded once)
 const floaters = [];
 const bag = new Map();        // item name -> count
-const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [], highland: [], mistfall: [], northfoot: [], snowridge: [], snowpost: [], lavavalley: [], lavapost: [], starplain: [], starpost: [], mistplain: [], mistpost: [], cloudplain: [], cloudpost: [] }; // rare drops stay on their map
+const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [], highland: [], mistfall: [], northfoot: [], snowridge: [], snowpost: [], lavavalley: [], lavapost: [], starplain: [], starpost: [], mistplain: [], mistpost: [], cloudplain: [], cloudpost: [], windplain: [], windpost: [] }; // rare drops stay on their map
 let dropSeq = 1, dropsImg = null;
 const prog = { level: 1, exp: 0, gold: 0, job: "novice" };
 const equip = { weapon: null, armor: null };
@@ -96,16 +96,19 @@ const quest31 = { status: "none", kills: 0 }; // 隕石蛾翼收集 (v1.20.0)
 const quest32 = { status: "none", kills: 0 }; // 霧海清剿 (v1.21.0)
 const quest33 = { status: "none", kills: 0 }; // 霧海巨龍討伐 (v1.21.0)
 const quest34 = { status: "none", kills: 0 }; // 雲霧蛾翼收集 (v1.21.0)
-const quest35 = { status: "none", kills: 0 }; // 雲海清剿 (v1.22.0)
-const quest36 = { status: "none", kills: 0 }; // 雲海巨龍討伐 (v1.22.0)
-const quest37 = { status: "none", kills: 0 }; // 霧雲蛾翼收集 (v1.22.0)
+const quest35 = { status: "none", kills: 0 }; // 雲海清剿 (v1.23.0)
+const quest36 = { status: "none", kills: 0 }; // 雲海巨龍討伐 (v1.23.0)
+const quest37 = { status: "none", kills: 0 }; // 霧雲蛾翼收集 (v1.23.0)
+const quest38 = { status: "none", kills: 0 }; // 嵐海清剿 (v1.23.0)
+const quest39 = { status: "none", kills: 0 }; // 嵐海巨龍討伐 (v1.23.0)
+const quest40 = { status: "none", kills: 0 }; // 霧嵐蛾翼收集 (v1.23.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
                              quest6, quest7, quest8, quest9, quest10, quest11, quest12, quest13, quest14,
                              quest15, quest16, quest17, quest18, quest19, quest20, quest21, quest22,
                              quest23, quest24, quest25, quest26, quest27, quest28,
                              quest29, quest30, quest31, quest32, quest33, quest34,
-                             quest35, quest36, quest37 });
+                             quest35, quest36, quest37, quest38, quest39, quest40 });
 const questGuides = () => questGuideState(questStates(), bag, prog.level);
 function guideNpcPos(g) {
   const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
@@ -200,6 +203,9 @@ if (saved) {
   Object.assign(quest35, saved.quest35);
   Object.assign(quest36, saved.quest36);
   Object.assign(quest37, saved.quest37);
+  Object.assign(quest38, saved.quest38);
+  Object.assign(quest39, saved.quest39);
+  Object.assign(quest40, saved.quest40);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -232,7 +238,7 @@ function saveGame() {
       quest17, quest18, quest19, quest20, quest21, quest22,
       quest23, quest24, quest25, quest26, quest27, quest28,
       quest29, quest30, quest31, quest32, quest33, quest34,
-      quest35, quest36, quest37, job,
+      quest35, quest36, quest37, quest38, quest39, quest40, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     const written = localStorage.getItem(SAVE_KEY);
     return verifySavedJob(written, job) &&
@@ -392,6 +398,16 @@ function syncHud() {
       : `📜 ${QUEST36.name} ${quest36.kills} / ${QUEST36.need}`);
   if (quest37.status === "active")
     chips.push(`📜 ${QUEST37.name} ${Math.min(bag.get(QUEST37.item) || 0, QUEST37.need)} / ${QUEST37.need}（找驛站小雲）`);
+  if (quest38.status === "active")
+    chips.push(quest38.kills >= QUEST38.need
+      ? `📜 ${QUEST38.name}完成！找小晴回報`
+      : `📜 ${QUEST38.name} ${quest38.kills} / ${QUEST38.need}`);
+  if (quest39.status === "active")
+    chips.push(quest39.kills >= QUEST39.need
+      ? `📜 ${QUEST39.name}完成！找小晴回報`
+      : `📜 ${QUEST39.name} ${quest39.kills} / ${QUEST39.need}`);
+  if (quest40.status === "active")
+    chips.push(`📜 ${QUEST40.name} ${Math.min(bag.get(QUEST40.item) || 0, QUEST40.need)} / ${QUEST40.need}（找驛站小嵐）`);
   chip.hidden = !chips.length;
   if (chips.length) setText("questChip", chips.join("　｜　"));
   const skill = skillForJob(prog.job);
@@ -613,6 +629,12 @@ function killMonster(m) {
   const qp36 = questKillType(quest36, curMap.id, m.type, QUEST36);
   if (qp36) toast(qp36.complete ? `${QUEST36.name}完成！回雲海驛找小朵回報`
                                : `${QUEST36.name} ${qp36.kills} / ${QUEST36.need}`);
+  const qp38 = questKill(quest38, curMap.id, QUEST38);
+  if (qp38) toast(qp38.complete ? `${QUEST38.name}完成！回嵐海驛找小晴回報`
+                               : `${QUEST38.name} ${qp38.kills} / ${QUEST38.need}`);
+  const qp39 = questKillType(quest39, curMap.id, m.type, QUEST39);
+  if (qp39) toast(qp39.complete ? `${QUEST39.name}完成！回嵐海驛找小晴回報`
+                               : `${QUEST39.name} ${qp39.kills} / ${QUEST39.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -713,14 +735,14 @@ function hurtPlayer(rawDmg) {
   } else playAct(player, "hurt");
 }
 $("btnPotion").addEventListener("click", () => {
-  const r = usePotion({ gold: prog.gold, bag }, player);
+  const r = usePotion({ gold: prog.gold, bag }, player, prog.level);
   if (!r.ok) { toast(r.reason); return; }
   floaters.push({ x: player.x, y: player.y - 195, text: `+${r.healed}`, t: 0, color: "#7dff8a" });
   syncHud(); saveGame();
 });
 const NPC_LINES = {
   guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南是洛德拉南林，南林再往南還有嵐溪鎮。記得帶紅藥水、被圍就跑出來。我這裡有巡邏與南林委託；另外 Lv.5 以上可以找我轉職，劍士、法師、弓箭手、服事、盜賊、拳師六選一；一轉 Lv.15 以上還能二轉騎士、巫師、獵人、大主教、刺客、武僧；二轉 Lv.25 以上還能三轉領主騎士、超魔導士、狙擊手、樞機主教、十字刺客、武術宗師（都照自己的職業線）。溪邊的溪石蟹最近很兇，我這裡也有討伐委託。",
-  resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復 60 HP），打怪掉的東西也能賣給我換金幣喔。",
+  resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復依等級，Lv80 約 218 HP），打怪掉的東西也能賣給我換金幣喔。",
   merchant: "我是商人阿金！紅藥水和裝備都有賣，南林、東岸和高地的新裝備也進貨了。背包裡的掉落物我也收，星輝卡片高價收購；另外我在收集菇傘片，幫我留意一下。",
   blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料能打造森紋長劍和苔紋法袍，東岸的潮汐鉗能打造潮汐長劍和潮鱗甲，高地的霧松尾毛還能打造霧松長劍和松鱗甲。",
   residentMale: "中央廣場變大了，教堂、旅店、市場、鍛造坊都在周邊，慢慢逛吧。",
@@ -747,8 +769,11 @@ const NPC_LINES = {
   cloudpostInnkeeper: "歡迎來到雲海驛！我是驛站老闆小雲。休息可以補滿 HP/SP 並存檔，紅藥水也有賣，打怪掉的東西我也收，星輝卡片高價收購。雲海原霧雲蛾的霧雲蛾翼幫我收集一下好嗎？往南就是雲海原，霧溪和觀雲台那邊小心一點。",
   cloudpostSmith: "我是鐵匠老雲岩，雲海驛的鍛造找我。雲海新裝備都有賣，帶雲海原的材料和金幣來，我還能打造雲海長劍和雲龍鱗甲。往南去雲海原打雲海狐、霧雲蛾和觀雲靈，雲海巨龍可別一個人硬上。",
   cloudpostResident: "我是小朵，住在雲海驛。驛站很安全，市集和古樹都在廣場邊。往南的雲海原最近怪變多了，雲海狐、霧雲蛾、觀雲靈都有，觀雲台前還有一隻雲海巨龍，我這裡有清剿和討伐委託，拜託了。",
+  windpostInnkeeper: "歡迎來到嵐海驛！我是驛站老闆小嵐。休息可以補滿 HP/SP 並存檔，紅藥水也有賣，打怪掉的東西我也收，星輝卡片高價收購。嵐海原霧嵐蛾的霧嵐蛾翼幫我收集一下好嗎？往南就是嵐海原，霧溪和觀嵐台那邊小心一點。",
+  windpostSmith: "我是鐵匠老嵐岩，嵐海驛的鍛造找我。嵐海新裝備都有賣，帶嵐海原的材料和金幣來，我還能打造嵐海長劍和嵐龍鱗甲。往南去嵐海原打嵐海狐、霧嵐蛾和觀嵐靈，嵐海巨龍可別一個人硬上。",
+  windpostResident: "我是小晴，住在嵐海驛。驛站很安全，市集和古樹都在廣場邊。往南的嵐海原最近怪變多了，嵐海狐、霧嵐蛾、觀嵐靈都有，觀嵐台前還有一隻嵐海巨龍，我這裡有清剿和討伐委託，拜託了。",
 };
-const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant", "highlandHunter", "mistfallInnkeeper", "snowpostInnkeeper", "lavapostInnkeeper", "starpostInnkeeper", "mistpostInnkeeper", "cloudpostInnkeeper"]);
+const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant", "highlandHunter", "mistfallInnkeeper", "snowpostInnkeeper", "lavapostInnkeeper", "starpostInnkeeper", "mistpostInnkeeper", "cloudpostInnkeeper", "windpostInnkeeper"]);
 let pendingSell = null; // item name awaiting sell confirmation
 let pendingJobConfirm = null; // job id awaiting confirmation (v1.7.0)
 function renderSellList() {
@@ -1335,6 +1360,54 @@ function renderDlgExtra(npc) {
       "委託接受！往南去雲海原，原徑邊的怪清一清。", "雲海清剿已完成，雲海原安靜多了，謝謝你！");
     killQuestRows(box, row, npc, quest36, QUEST36,
       "委託接受！雲海巨龍在雲海原觀雲台前，血很厚，帶足紅藥水。", "巨龍討伐已完成，雲海原安全了，謝謝你！");
+  } else if (npc.type === "windpostInnkeeper") {
+    row(`<span class="grow">🛏 休息：補滿 HP/SP 並存檔（免費）</span>`, "休息存檔", () => {
+      player.hp = player.hpMax; player.sp = player.spMax;
+      const okSave = saveGame();
+      $("dlgInfo").textContent = okSave
+        ? `休息好了，HP/SP 全回復並已存檔（HP ${player.hp} / ${player.hpMax}）`
+        : "休息好了，HP/SP 全回復（存檔寫入失敗，先不要關閉遊戲）";
+      syncHud(); renderDlgExtra(npc);
+    });
+    collectQuestRows(box, row, npc, quest40, QUEST40,
+      "委託接受！嵐海原的霧嵐蛾會掉霧嵐蛾翼，原徑邊都有。", "霧嵐蛾翼收集已完成，謝謝你！");
+  } else if (npc.type === "windpostSmith") {
+    const eqHead = document.createElement("div");
+    eqHead.innerHTML = '<div class="eq-sub">嵐海新裝備販售（買了在「裝備」面板穿上）</div>';
+    box.append(eqHead);
+    for (const e of EQUIPMENT.slice(80, 89)) // mistplain only
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
+        "購買", () => {
+          const st = gearState(); const r = buyEquipment(st, e.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `買到${e.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）`
+            : `${r.reason}（${e.name} ${e.price} 金幣，你有 ${prog.gold}）`;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !canAfford(prog.gold, e.price));
+    const craftHead = document.createElement("div");
+    craftHead.innerHTML = '<div class="eq-sub">打造嵐海裝備（嵐海原材料＋金幣）</div>';
+    box.append(craftHead);
+    for (const r of CRAFT_RECIPES.slice(20, 22)) { // mistplain crafts only
+      const e = EQUIPMENT.find((x) => x.name === r.name);
+      const mats = Object.entries(r.materials)
+        .map(([m, n]) => `${m}×${n}（有 ${bag.get(m) || 0}）`).join("、");
+      const can = canAfford(prog.gold, r.gold) &&
+        Object.entries(r.materials).every(([m, n]) => (bag.get(m) || 0) >= n);
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}｜${mats}</small></span><span class="sell-price">${r.gold} 金幣</span>`,
+        "打造", () => {
+          const st = gearState(); const res = craftEquipment(st, r.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = res.ok
+            ? `打造完成：${r.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）` : res.reason;
+          if (res.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !can);
+    }
+  } else if (npc.type === "windpostResident") {
+    killQuestRows(box, row, npc, quest38, QUEST38,
+      "委託接受！往南去嵐海原，原徑邊的怪清一清。", "嵐海清剿已完成，嵐海原安靜多了，謝謝你！");
+    killQuestRows(box, row, npc, quest39, QUEST39,
+      "委託接受！嵐海巨龍在嵐海原觀嵐台前，血很厚，帶足紅藥水。", "巨龍討伐已完成，嵐海原安全了，謝謝你！");
   } else if (npc.type === "guard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST.name}：去洛德拉南郊打倒 ${QUEST.need} 隻怪，獎勵 ${QUEST.rewardGold} 金幣＋${QUEST.rewardItem}×${QUEST.rewardCount}</div>`;
     if (quest.status === "none")
@@ -1771,8 +1844,10 @@ function update(dt) {
     // no walking through NPCs, slides along walls (v1.13.0)
     tryMove(player, curMap, mx * 265 * dt, my * 265 * dt,
             { radius: PLAYER_R, extra: npcObstacles(curMap) });
-    player.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "right" : "left")
-                                               : (my > 0 ? "down" : "up");
+    // v1.23.0: hurt pose keeps facing (no side-turn while escaping)
+    if (player.act !== "hurt")
+      player.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "right" : "left")
+                                                 : (my > 0 ? "down" : "up");
     // hurt animation stays visible while escaping; walk takes over after it
     if (player.act !== "walk" && player.act !== "hurt") playAct(player, "walk");
   } else if (player.act === "walk") playAct(player, "idle");
@@ -1892,7 +1967,7 @@ function drawEntity(e) {
   if (e.kind === "monster") hopY = -poringHop(e.hopT) * MONSTER_TYPES[e.type].hopAmp * s;
   let shakeX = 0;
   if (e.kind === "player" && e.act === "hurt" && !e.dead)
-    shakeX = Math.sin(e.actT * 55) * 4 * s * Math.max(0, 1 - e.actT / 0.72);
+    shakeX = Math.sin(e.actT * 55) * 1.5 * s * Math.max(0, 1 - e.actT / 0.72);
   ctx.save();
   if (e.flashT > 0) ctx.filter = "brightness(2.2) saturate(.4)";
   // no hurt red flash (v1.6.0 owner feedback): hurt pose + shake only

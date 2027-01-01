@@ -1,13 +1,14 @@
-import { VERSION } from "./version.js?v=v1.2.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.2.0";
+import { VERSION } from "./version.js?v=v1.3.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.3.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.2.0";
-import { WORLD, MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
-         AGGRO_R, inSafeZone, portalAt, dropLabelVisible } from "./scene.js?v=v1.2.0";
-import { input, initInput } from "./ui.js?v=v1.2.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.3.0";
+import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
+         AGGRO_R, inSafeZone, portalAt, dropLabelVisible, sanitizePos } from "./scene.js?v=v1.3.0";
+import { input, initInput } from "./ui.js?v=v1.3.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, canUseSkill, skillTargets, POTION, REGEN, rollGold,
-         buyPotion, usePotion, SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.2.0";
+         buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.3.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -49,7 +50,10 @@ if (saved) {
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
   player.hp = saved.hp; player.sp = saved.sp;
-  if (saved.mapId === "town") { player.x = saved.x; player.y = saved.y; }
+  if (saved.mapId === "town") {
+    const p = sanitizePos(MAPS.town, saved.x, saved.y);
+    player.x = p.x; player.y = p.y;
+  }
 }
 function saveGame() {
   try {
@@ -140,11 +144,12 @@ async function switchMap(toId, arrive) {
     floaters.length = 0;
     curMap = target;
     mapImg = sheetCache.get(target.img);
-    player.x = arrive.x; player.y = arrive.y;
+    const ap = sanitizePos(curMap, arrive.x, arrive.y);
+    player.x = ap.x; player.y = ap.y;
     input.target = null;
     portalCd = 1.2;
     spawnMap(curMap);
-    camera.follow(player);
+    camera.follow(player, curMap);
     syncHud();
     saveGame();
     toast(curMap.name);
@@ -239,16 +244,63 @@ $("btnPotion").addEventListener("click", () => {
   syncHud(); saveGame();
 });
 const NPC_LINES = {
-  guard: "洛德拉城很安全。城南的傳送光圈可以去洛德拉南郊，那邊的怪會圍攻，記得帶紅藥水、被圍就跑出來。",
-  resident: "歡迎光臨小葵的攤位！打怪掉的金幣可以跟我買紅藥水，喝了回復 60 HP。點右下藥水鈕就能喝喔。",
+  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；那邊的怪會圍攻，記得帶紅藥水、被圍就跑出來。",
+  resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復 60 HP），打怪掉的東西也能賣給我換金幣喔。",
+  merchant: "我是商人阿金！紅藥水有賣，背包裡的掉落物我也收，星輝卡片可是高價收購喔。",
+  blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。裝備打造還在準備中，先去南郊練練身手吧。",
+  residentMale: "中央廣場變大了，教堂、旅店、市場、鍛造坊都在周邊，慢慢逛吧。",
 };
+const SHOP_TYPES = new Set(["resident", "merchant"]);
+let pendingSell = null; // item name awaiting sell confirmation
+function renderSellList() {
+  const box = $("dlgSell");
+  box.innerHTML = "";
+  const items = sellableItems(bag);
+  if (!items.length) {
+    box.innerHTML = '<div class="sell-empty">背包沒有可賣的物品</div>';
+    return;
+  }
+  for (const it of items) {
+    const row = document.createElement("div");
+    row.className = "sell-row";
+    const rare = it.name === RARE_DROP.name;
+    row.innerHTML = `<span>${it.name} ×${it.count}</span><span class="sell-price">${it.price} 金幣</span>`;
+    const btn = document.createElement("button");
+    if (pendingSell === it.name) {
+      btn.textContent = rare ? "⚠ 確認賣出稀有卡片？" : "確認賣出？";
+      btn.className = "sell-confirm";
+      btn.addEventListener("click", () => {
+        const state = { gold: prog.gold, bag };
+        const r = sellItem(state, it.name);
+        prog.gold = state.gold; pendingSell = null;
+        $("dlgInfo").textContent = r.ok
+          ? `賣出${it.name}，金幣 +${r.price}（你有 ${prog.gold}）` : r.reason;
+        if (r.ok) { syncHud(); saveGame(); }
+        renderSellList();
+      });
+      const cancel = document.createElement("button");
+      cancel.textContent = "取消";
+      cancel.addEventListener("click", () => { pendingSell = null; renderSellList(); });
+      row.append(btn, cancel);
+    } else {
+      btn.textContent = "賣出";
+      btn.addEventListener("click", () => { pendingSell = it.name; renderSellList(); });
+      row.append(btn);
+    }
+    box.append(row);
+  }
+}
 function openDialog(npc) {
   dlgNpc = npc; input.target = null; pendingTalk = null;
   faceToward(player, npc.x, npc.y);
   $("dlgName").textContent = npc.name;
   $("dlgText").textContent = NPC_LINES[npc.type] || "你好！";
-  $("dlgShop").hidden = npc.type !== "resident";
-  $("dlgInfo").textContent = npc.type === "resident"
+  const isShop = SHOP_TYPES.has(npc.type);
+  $("dlgShop").hidden = !isShop;
+  $("dlgSellWrap").hidden = !isShop;
+  pendingSell = null;
+  if (isShop) renderSellList();
+  $("dlgInfo").textContent = isShop
     ? `你的金幣 ${prog.gold}　紅藥水 ×${bag.get(POTION.name) || 0}` : "";
   $("dialog").hidden = false;
 }
@@ -261,7 +313,7 @@ $("btnBuy").addEventListener("click", () => {
   $("dlgInfo").textContent = r.ok
     ? `買到紅藥水！你的金幣 ${prog.gold}　紅藥水 ×${bag.get(POTION.name) || 0}`
     : `${r.reason}（紅藥水 ${POTION.price} 金幣，你有 ${prog.gold}）`;
-  if (r.ok) { syncHud(); saveGame(); }
+  if (r.ok) { syncHud(); saveGame(); renderSellList(); }
 });
 $("btnAtk").addEventListener("click", doAttack);
 $("btnCast").addEventListener("click", doCast);
@@ -340,8 +392,8 @@ function update(dt) {
     }
   }
   if (mx || my) {
-    player.x += mx * 265 * dt;
-    player.y += my * 265 * dt;
+    player.x += mx * 265 * dt; collide(player, curMap);
+    player.y += my * 265 * dt; collide(player, curMap);
     player.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "right" : "left")
                                                : (my > 0 ? "down" : "up");
     // hurt animation stays visible while escaping; walk takes over after it
@@ -407,7 +459,7 @@ function update(dt) {
     floaters[i].t += dt; floaters[i].y -= 55 * dt;
     if (floaters[i].t > 0.9) floaters.splice(i, 1);
   }
-  camera.follow(player);
+  camera.follow(player, curMap);
   if (DEBUG) $("dbgInfo").textContent =
     `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length}`;
 }
@@ -485,7 +537,7 @@ function draw() {
   ctx.fillRect(0, 0, cv.width, cv.height);
   if (mapImg) {
     const [tx, ty] = camera.toScreen(0, 0);
-    ctx.drawImage(mapImg, tx, ty, WORLD.w * camera.scale, WORLD.h * camera.scale);
+    ctx.drawImage(mapImg, tx, ty, curMap.w * camera.scale, curMap.h * camera.scale);
   }
   // portal glow + destination label
   const p = curMap.portal;
@@ -555,7 +607,7 @@ function loop(now) {
     collide(player, curMap);
     syncHud();
     initInput(cv, camera, onTapWorld);
-    camera.follow(player);
+    camera.follow(player, curMap);
     requestAnimationFrame(loop);
     if (saved && saved.mapId === "field")
       switchMap("field", { x: saved.x, y: saved.y }); // progress overlay, no black screen

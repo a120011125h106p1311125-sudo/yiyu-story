@@ -51,6 +51,23 @@ export function buyPotion(state) {
   state.bag.set(POTION.name, (state.bag.get(POTION.name) || 0) + 1);
   return { ok: true };
 }
+// Sell prices (gold). Rare card is worth a lot - UI confirms before selling.
+export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
+                             "星輝卡片": 120, "紅藥水": 7 };
+export function sellableItems(bag) {
+  return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
+    .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
+}
+// state = {gold, bag:Map}; sells ONE item. Confirmation lives in the UI.
+export function sellItem(state, name) {
+  const price = SELL_PRICES[name];
+  if (price == null) return { ok: false, reason: "這個不能賣" };
+  const n = state.bag.get(name) || 0;
+  if (n <= 0) return { ok: false, reason: "背包裡沒有這個物品" };
+  if (n === 1) state.bag.delete(name); else state.bag.set(name, n - 1);
+  state.gold += price;
+  return { ok: true, price };
+}
 export function usePotion(state, player) {
   const n = state.bag.get(POTION.name) || 0;
   if (n <= 0) return { ok: false, reason: "沒有紅藥水" };
@@ -90,8 +107,8 @@ export function parseSave(raw) {
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),
     bag,
     mapId: o.mapId === "field" ? "field" : "town",
-    x: clamp(o.x, 110, 1938, 1024),
-    y: clamp(o.y, 270, 1095, 905),
+    x: clamp(o.x, 110, 2922, 1536),
+    y: clamp(o.y, 270, 1660, 1120),
     hp: clamp(o.hp, 1, st.hpMax, st.hpMax),
     sp: clamp(o.sp, 0, st.spMax, st.spMax),
   };

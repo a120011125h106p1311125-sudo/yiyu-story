@@ -45,3 +45,13 @@ html,body{height:100%;overflow:hidden;background:#1a2b4a;font-family:"PingFang T
 #dlgShop button,#btnDlgClose{font-weight:900;border-radius:18px;border:2px solid #b08a4f;background:#ffd34d;color:#5b3a1a;padding:7px 20px;cursor:pointer;font-size:15px}
 #btnDlgClose{position:absolute;top:10px;right:12px;padding:4px 14px;font-size:13px;background:#fff}
 #dlgInfo{margin-top:8px;font-size:13px;font-weight:800;color:#8a6a35;min-height:17px}
+
+#dlgSellWrap{margin-top:10px;border-top:2px dashed #d8bd8a;padding-top:8px}
+.sell-title{font-weight:900;color:#2b5ea7;margin-bottom:6px}
+.sell-row{display:flex;align-items:center;gap:10px;font-weight:800;padding:4px 0}
+.sell-row span:first-child{flex:1}
+.sell-price{color:#b8860b}
+.sell-row button{font-weight:900;border-radius:16px;border:2px solid #b08a4f;background:#fff;color:#5b3a1a;padding:5px 16px;cursor:pointer;font-size:14px}
+.sell-row button.sell-confirm{background:#ffdf6b;border-color:#d97706;color:#7c2d12}
+.sell-empty{font-weight:800;color:#8a6a35;padding:4px 0}
+#dialog{max-height:72vh;overflow-y:auto}

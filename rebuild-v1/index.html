@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>奕語物語</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="preload" as="fetch" href="assets/novice.webp" crossorigin>
+<link rel="preload" as="fetch" href="assets/town.webp" crossorigin>
+</head>
+<body>
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="loading">
+    <div class="load-title">奕語物語</div>
+    <div class="load-bar"><div id="loadFill"></div></div>
+    <div id="loadText">載入中 0%</div>
+  </div>
+  <div id="hud" hidden>
+    <div id="playerCard">
+      <div class="pname">初心者 <span class="plv">Lv.1</span></div>
+      <div class="bar hp"><i id="hpFill"></i><span id="hpText"></span></div>
+      <div class="bar sp"><i id="spFill"></i><span id="spText"></span></div>
+    </div>
+    <div id="version"></div>
+    <div id="joy"><div id="joyKnob"></div></div>
+    <div id="btns">
+      <button id="btnCast" aria-label="施法">施法</button>
+      <button id="btnAtk" aria-label="攻擊">攻擊</button>
+    </div>
+    <div id="debug" hidden>
+      <button data-act="attack">攻擊</button><button data-act="cast">施法</button>
+      <button data-act="hurt">受傷</button><button data-act="death">死亡</button>
+      <span id="dbgInfo"></span>
+    </div>
+    <div id="toast" hidden></div>
+    <div id="revive" hidden><p>你倒下了…</p><button id="btnRevive">回到廣場</button></div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

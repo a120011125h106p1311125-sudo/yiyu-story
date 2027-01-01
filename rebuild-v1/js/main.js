@@ -1,20 +1,22 @@
-import { VERSION } from "./version.js?v=v1.6.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.6.0";
+import { VERSION } from "./version.js?v=v1.7.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.7.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.6.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.7.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalAt, dropLabelVisible,
-         sanitizePos, findPath } from "./scene.js?v=v1.6.0";
-import { input, initInput } from "./ui.js?v=v1.6.0";
+         sanitizePos, findPath } from "./scene.js?v=v1.7.0";
+import { input, initInput } from "./ui.js?v=v1.7.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
-         SKILL, canUseSkill, skillTargets, POTION, REGEN, rollGold,
+         SKILL, skillForJob, canUseSkill, skillTargets, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
-         QUEST, acceptQuest, questKill, claimQuest,
+         QUEST, QUEST2, QUEST3, acceptQuest, questKill, claimQuest,
+         claimCollectQuest,
          JOBS, JOB_CHANGE_LEVEL, jobChange, sanitizeJob,
+         mergeJobForSave, verifySavedJob,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.6.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.7.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -48,6 +50,8 @@ let dropSeq = 1, dropsImg = null;
 const prog = { level: 1, exp: 0, gold: 0, job: "novice" };
 const equip = { weapon: null, armor: null };
 const quest = { status: "none", kills: 0 };
+const quest2 = { status: "none", kills: 0 }; // 南林清剿 (v1.7.0)
+const quest3 = { status: "none", kills: 0 }; // 菇傘片收集 (v1.7.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 let skillCd = 0, sinceHurt = 99, saveT = 0, pendingTalk = null, dlgNpc = null;
 let lockKey = null, pendingAttack = false; // auto lock-on (v1.6.0)
@@ -64,6 +68,7 @@ if (saved) {
   prog.job = sanitizeJob(saved.job);
   player.name = JOBS[prog.job].name;
   Object.assign(equip, saved.equip); Object.assign(quest, saved.quest);
+  Object.assign(quest2, saved.quest2); Object.assign(quest3, saved.quest3);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -73,13 +78,19 @@ if (saved) {
     player.x = p.x; player.y = p.y;
   }
 }
+// Save with job-downgrade protection (v1.7.0): job change is one-way, so
+// a stale tab/state auto-saving must never overwrite a changed job back
+// to novice (v1.6.0 return point). Returns true when the stored save
+// verifiably holds the current job (read-back check).
 function saveGame() {
   try {
+    const job = mergeJobForSave(localStorage.getItem(SAVE_KEY), prog.job);
     localStorage.setItem(SAVE_KEY, serializeSave({
-      level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip, quest,
-      job: prog.job,
+      level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip,
+      quest, quest2, quest3, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
-  } catch { /* storage unavailable: game continues unsaved */ }
+    return verifySavedJob(localStorage.getItem(SAVE_KEY), job);
+  } catch { return false; /* storage unavailable: game continues unsaved */ }
 }
 addEventListener("visibilitychange", () => { if (document.hidden) saveGame(); });
 
@@ -101,23 +112,52 @@ function syncHud() {
   $("bag").textContent = `🪙 ${prog.gold}　🎒 ${items || "背包是空的"}`;
   $("potionCount").textContent = `×${bag.get(POTION.name) || 0}`;
   const chip = $("questChip");
-  if (quest.status === "active") {
-    chip.hidden = false;
-    chip.textContent = quest.kills >= QUEST.need
-      ? `📜 ${QUEST.name}：完成！回洛德拉城找守衛回報`
-      : `📜 ${QUEST.name}：打倒南郊的怪 ${quest.kills} / ${QUEST.need}`;
-  } else chip.hidden = true;
+  const chips = [];
+  if (quest.status === "active")
+    chips.push(quest.kills >= QUEST.need
+      ? `📜 ${QUEST.name}完成！找守衛回報`
+      : `📜 ${QUEST.name} ${quest.kills} / ${QUEST.need}`);
+  if (quest2.status === "active")
+    chips.push(quest2.kills >= QUEST2.need
+      ? `📜 ${QUEST2.name}完成！找守衛回報`
+      : `📜 ${QUEST2.name} ${quest2.kills} / ${QUEST2.need}`);
+  if (quest3.status === "active")
+    chips.push(`📜 ${QUEST3.name} ${Math.min(bag.get(QUEST3.item) || 0, QUEST3.need)} / ${QUEST3.need}（找阿金）`);
+  chip.hidden = !chips.length;
+  if (chips.length) chip.textContent = chips.join("　｜　");
+  const skill = skillForJob(prog.job);
   const cd = Math.ceil(skillCd);
   const btn = $("btnCast");
-  const label = cd > 0 ? `${SKILL.name} ${cd}` : SKILL.name;
+  const label = cd > 0 ? `${skill.name} ${cd}` : skill.name;
   if (btn.textContent !== label) btn.textContent = label;
-  btn.classList.toggle("cd", cd > 0 || player.sp < SKILL.sp);
+  btn.classList.toggle("cd", cd > 0 || player.sp < skill.sp);
 }
 function ensureSheet(imgName, apply) {
   if (sheetCache.has(imgName)) { apply(sheetCache.get(imgName)); return; }
   loadImage(`assets/${imgName}?v=${VERSION}`).then((img) => {
     sheetCache.set(imgName, img); apply(img);
-  }).catch(() => {});
+  }).catch(() => { // one retry, never silently keep the wrong sheet
+    loadImage(`assets/${imgName}?v=${VERSION}&r=1`).then((img) => {
+      sheetCache.set(imgName, img); apply(img);
+    }).catch(() => {});
+  });
+}
+function loadSheetAsync(imgName) {
+  if (sheetCache.has(imgName)) return Promise.resolve(sheetCache.get(imgName));
+  return loadImage(`assets/${imgName}?v=${VERSION}`)
+    .catch(() => loadImage(`assets/${imgName}?v=${VERSION}&r=1`))
+    .then((img) => { sheetCache.set(imgName, img); return img; });
+}
+// Single entry for swapping the player sheet (boot / job change / debug
+// preview). The token invalidates any slower pending preview load so it
+// can never overwrite a job-change sheet afterwards (v1.7.0 hardening).
+let sheetToken = 0;
+function applyPlayerSheet(imgName, img, label) {
+  sheetToken++;
+  setSheet(player, img);
+  player.sheetName = imgName;
+  player.name = label;
+  $("pName").textContent = label;
 }
 // Spawn only the current map's NPCs/monsters (unique keys, registry dedupe);
 // entities stay hidden until their real sheet arrives.
@@ -221,9 +261,12 @@ function killMonster(m) {
   if (Math.random() < RARE_DROP.chance) // rare: stays on ground, label near only
     dropsByMap[curMap.id].push({ id: dropSeq++, mapId: curMap.id, x: m.x + 26, y: m.y + 14,
                                  icon: RARE_DROP.icon, name: RARE_DROP.name });
-  const qp = questKill(quest, curMap.id);
+  const qp = questKill(quest, curMap.id, QUEST);
   if (qp) toast(qp.complete ? `${QUEST.name}完成！回城找守衛回報`
                              : `${QUEST.name} ${qp.kills} / ${QUEST.need}`);
+  const qp2 = questKill(quest2, curMap.id, QUEST2);
+  if (qp2) toast(qp2.complete ? `${QUEST2.name}完成！回城找守衛回報`
+                               : `${QUEST2.name} ${qp2.kills} / ${QUEST2.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -262,20 +305,21 @@ function doAttack() {
       Math.floor(Math.random() * 11));
   }, 170);
 }
-function doCast() { // 旋風斬: AoE around player, cast anim 6 frames
+function doCast() { // 旋風斬 / 法師火球術: AoE around player, cast 6 frames
   if (player.dead || player.act === "cast" || switching || dlgNpc) return;
-  if (skillCd > 0) { toast(`${SKILL.name} 冷卻中 ${Math.ceil(skillCd)} 秒`); return; }
-  if (!canUseSkill(player.sp, skillCd)) { toast("SP 不足"); return; }
-  player.sp -= SKILL.sp; skillCd = SKILL.cd; syncHud();
+  const skill = skillForJob(prog.job);
+  if (skillCd > 0) { toast(`${skill.name} 冷卻中 ${Math.ceil(skillCd)} 秒`); return; }
+  if (!canUseSkill(player.sp, skillCd, skill)) { toast("SP 不足"); return; }
+  player.sp -= skill.sp; skillCd = skill.cd; syncHud();
   const m = nearestMonster(420);
   if (m) faceToward(player, m.x, m.y);
   playAct(player, "cast");
   setTimeout(() => {
     effects.push({ x: player.x, y: player.y, t: 0 });
-    for (const t of skillTargets(player.x, player.y, monsters()))
-      hitMonster(t, SKILL.dmg[0] + statsForLevel(prog.level).atkBonus +
-                    JOBS[prog.job].atkBonus + equipStats(equip).atk +
-                    Math.floor(Math.random() * (SKILL.dmg[1] - SKILL.dmg[0] + 1)));
+    for (const t of skillTargets(player.x, player.y, monsters(), skill))
+      hitMonster(t, skill.dmg[0] + statsForLevel(prog.level).atkBonus +
+                    JOBS[prog.job].skillBonus + equipStats(equip).atk +
+                    Math.floor(Math.random() * (skill.dmg[1] - skill.dmg[0] + 1)));
   }, 420);
 }
 function hurtPlayer(rawDmg) {
@@ -296,15 +340,15 @@ $("btnPotion").addEventListener("click", () => {
   syncHud(); saveGame();
 });
 const NPC_LINES = {
-  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南還有洛德拉南林，怪強一點、掉落也好一點。記得帶紅藥水、被圍就跑出來。我這裡有巡邏委託；另外 Lv.5 以上可以找我轉職劍士。",
+  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南還有洛德拉南林，怪強一點、掉落也好一點。記得帶紅藥水、被圍就跑出來。我這裡有巡邏與南林委託；另外 Lv.5 以上可以找我轉職劍士或法師。",
   resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復 60 HP），打怪掉的東西也能賣給我換金幣喔。",
-  merchant: "我是商人阿金！紅藥水和裝備都有賣，背包裡的掉落物我也收，星輝卡片可是高價收購喔。",
-  blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備。",
+  merchant: "我是商人阿金！紅藥水和裝備都有賣，南林的新裝備也進貨了。背包裡的掉落物我也收，星輝卡片高價收購；另外我在收集菇傘片，幫我留意一下。",
+  blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料還能打造森紋長劍和苔紋法袍。",
   residentMale: "中央廣場變大了，教堂、旅店、市場、鍛造坊都在周邊，慢慢逛吧。",
 };
 const SHOP_TYPES = new Set(["resident", "merchant"]);
 let pendingSell = null; // item name awaiting sell confirmation
-let pendingJobConfirm = false; // job change awaiting confirmation
+let pendingJobConfirm = null; // job id awaiting confirmation (v1.7.0)
 function renderSellList() {
   const box = $("dlgSell");
   box.innerHTML = "";
@@ -361,7 +405,28 @@ function renderDlgExtra(npc) {
     d.append(b); box.append(d);
   };
   if (npc.type === "merchant") {
-    box.innerHTML = '<div class="eq-sub">裝備販售（買了在「裝備」面板穿上）</div>';
+    const q3 = document.createElement("div");
+    q3.innerHTML = `<div class="eq-sub">📜 ${QUEST3.name}：南林菇傘精掉的${QUEST3.item}收集 ${QUEST3.need} 個，獎勵 ${QUEST3.rewardGold} 金幣＋${QUEST3.rewardItem}×${QUEST3.rewardCount}</div>`;
+    box.append(q3);
+    if (quest3.status === "none")
+      row(`<span class="grow">接下後收集${QUEST3.item}，湊滿回來找我。</span>`, "接受委託", () => {
+        acceptQuest(quest3); syncHud(); saveGame(); renderDlgExtra(npc);
+        $("dlgInfo").textContent = "委託接受！洛德拉南林的菇傘精會掉菇傘片。";
+      });
+    else if (quest3.status === "active")
+      row(`<span class="grow">已收集 ${bag.get(QUEST3.item) || 0} / ${QUEST3.need} 個${QUEST3.item}</span>`,
+        "繳交領獎", () => {
+          const st = gearState(); const r = claimCollectQuest(st, quest3);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, (bag.get(QUEST3.item) || 0) < QUEST3.need);
+    else
+      row(`<span class="grow">收集委託已完成，謝謝你！</span>`, "已完成", () => {}, true);
+    const eqHead = document.createElement("div");
+    eqHead.innerHTML = '<div class="eq-sub">裝備販售（買了在「裝備」面板穿上）</div>';
+    box.append(eqHead);
     for (const e of EQUIPMENT)
       row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
         "購買", () => {
@@ -373,7 +438,7 @@ function renderDlgExtra(npc) {
           if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
         }, !canAfford(prog.gold, e.price));
   } else if (npc.type === "blacksmith") {
-    box.innerHTML = '<div class="eq-sub">打造入門裝備（材料＋金幣）</div>';
+    box.innerHTML = '<div class="eq-sub">打造裝備（材料＋金幣，南林材料可打新裝備）</div>';
     for (const r of CRAFT_RECIPES) {
       const e = EQUIPMENT.find((x) => x.name === r.name);
       const mats = Object.entries(r.materials)
@@ -408,32 +473,71 @@ function renderDlgExtra(npc) {
       });
     else
       row(`<span class="grow">委託已完成，謝謝你守護洛德拉城！</span>`, "已完成", () => {}, true);
-    // job change (v1.6.0): novice Lv5+ -> swordsman, confirm first,
-    // one-way (no repeat). Sheet lazy-loads on change; cold open loads
-    // only the saved job sheet.
-    const jobBox = document.createElement("div");
-    jobBox.innerHTML = `<div class="eq-sub">⚔ 轉職：初心者 Lv.${JOB_CHANGE_LEVEL} 以上可轉職劍士（普攻 +${JOBS.swordsman.atkBonus}，不可重複轉職）</div>`;
-    box.append(jobBox);
-    if (prog.job === "swordsman")
-      row(`<span class="grow">你已經是劍士了，繼續守護洛德拉吧！</span>`, "已轉職", () => {}, true);
-    else if (prog.level < JOB_CHANGE_LEVEL)
-      row(`<span class="grow">還差一點：Lv.${JOB_CHANGE_LEVEL} 才能轉職（你 Lv.${prog.level}，去南郊練功吧）</span>`, "未達等級", () => {}, true);
-    else if (!pendingJobConfirm)
-      row(`<span class="grow">你 Lv.${prog.level}，可以轉職劍士了！</span>`, "轉職劍士", () => {
-        pendingJobConfirm = true; renderDlgExtra(npc);
+    const q2 = document.createElement("div");
+    q2.innerHTML = `<div class="eq-sub">📜 ${QUEST2.name}：去洛德拉南林打倒 ${QUEST2.need} 隻怪，獎勵 ${QUEST2.rewardGold} 金幣＋${QUEST2.rewardItem}×${QUEST2.rewardCount}</div>`;
+    box.append(q2);
+    if (quest2.status === "none")
+      row(`<span class="grow">接下委託後，在南林打倒的怪才會計數。</span>`, "接受委託", () => {
+        acceptQuest(quest2); syncHud(); saveGame(); renderDlgExtra(npc);
+        $("dlgInfo").textContent = "委託接受！南郊再往南就是洛德拉南林，小心一點。";
+      });
+    else if (quest2.status === "active" && quest2.kills < QUEST2.need)
+      row(`<span class="grow">進行中：已打倒 ${quest2.kills} / ${QUEST2.need} 隻</span>`, "進行中", () => {}, true);
+    else if (quest2.status === "active")
+      row(`<span class="grow">已打倒 ${quest2.kills} / ${QUEST2.need} 隻，辛苦了！</span>`, "領取獎勵", () => {
+        const st = gearState(); const r = claimQuest(st, quest2, QUEST2);
+        prog.gold = st.gold;
+        $("dlgInfo").textContent = r.ok
+          ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+        if (r.ok) { syncHud(); saveGame(); renderDlgExtra(npc); }
       });
     else
-      row(`<span class="grow">確定轉職劍士？轉職後不能改回初心者。</span>`, "確定轉職", () => {
-        const r = jobChange(prog);
-        pendingJobConfirm = false;
-        if (!r.ok) { $("dlgInfo").textContent = r.reason; renderDlgExtra(npc); return; }
-        player.name = JOBS[prog.job].name;
-        $("pName").textContent = player.name;
-        ensureSheet(JOBS[prog.job].img, (img) => setSheet(player, img));
-        $("dlgInfo").textContent = "轉職成功！你成為劍士了（普攻 +6）";
-        toast("⚔ 轉職劍士！");
-        syncHud(); saveGame(); renderDlgExtra(npc);
+      row(`<span class="grow">南林委託已完成，謝謝你！</span>`, "已完成", () => {}, true);
+    // Job change (v1.7.0 hardened): novice Lv5+ -> swordsman OR mage,
+    // confirm first, one-way. The target sheet is PRELOADED first and
+    // only then committed: job state, sheet swap and save happen in the
+    // same step, and the save is read back to verify the job stuck.
+    // (v1.6.0 return: sheet never swapped / reload back to novice.)
+    const jobBox = document.createElement("div");
+    jobBox.innerHTML = `<div class="eq-sub">⚔ 轉職：初心者 Lv.${JOB_CHANGE_LEVEL} 以上可轉職劍士（普攻 +${JOBS.swordsman.atkBonus}）或法師（火球術），二選一、不可重複轉職</div>`;
+    box.append(jobBox);
+    if (prog.job !== "novice")
+      row(`<span class="grow">你已經是${JOBS[prog.job].name}了，繼續守護洛德拉吧！</span>`, "已轉職", () => {}, true);
+    else if (prog.level < JOB_CHANGE_LEVEL)
+      row(`<span class="grow">還差一點：Lv.${JOB_CHANGE_LEVEL} 才能轉職（你 Lv.${prog.level}，去南郊練功吧）</span>`, "未達等級", () => {}, true);
+    else if (!pendingJobConfirm) {
+      row(`<span class="grow">劍士：普攻 +${JOBS.swordsman.atkBonus}、旋風斬 +${JOBS.swordsman.skillBonus}</span>`, "轉職劍士", () => {
+        pendingJobConfirm = "swordsman"; renderDlgExtra(npc);
       });
+      row(`<span class="grow">法師：普攻 +${JOBS.mage.atkBonus}、技能改火球術（傷害更高）</span>`, "轉職法師", () => {
+        pendingJobConfirm = "mage"; renderDlgExtra(npc);
+      });
+    } else {
+      const target = pendingJobConfirm;
+      row(`<span class="grow">確定轉職${JOBS[target].name}？轉職後不能改回初心者、也不能改選另一職業。</span>`, "確定轉職", async () => {
+        pendingJobConfirm = null;
+        $("dlgInfo").textContent = `轉職中…載入${JOBS[target].name}圖`;
+        let img;
+        try { img = await loadSheetAsync(JOBS[target].img); }
+        catch {
+          $("dlgInfo").textContent = "轉職圖載入失敗，還沒轉職，請再試一次";
+          renderDlgExtra(npc); return;
+        }
+        const r = jobChange(prog, target);
+        if (!r.ok) { $("dlgInfo").textContent = r.reason; renderDlgExtra(npc); return; }
+        previewOn = false; // debug preview never overrides a job sheet
+        applyPlayerSheet(JOBS[prog.job].img, img, JOBS[prog.job].name);
+        const savedOk = saveGame();
+        $("dlgInfo").textContent = savedOk
+          ? `轉職成功！你成為${JOBS[prog.job].name}了`
+          : `轉職成功！你成為${JOBS[prog.job].name}了（存檔寫入失敗，先不要關閉遊戲）`;
+        toast(`⚔ 轉職${JOBS[prog.job].name}！`);
+        syncHud(); renderDlgExtra(npc);
+      });
+      row(`<span class="grow">再想想也可以。</span>`, "取消", () => {
+        pendingJobConfirm = null; renderDlgExtra(npc);
+      });
+    }
   }
 }
 // Equipment panel: worn slots + bag equipment, ATK/DEF totals.
@@ -441,8 +545,9 @@ function renderEquipPanel() {
   const st = equipStats(equip);
   const lv = statsForLevel(prog.level);
   const jobAtk = JOBS[prog.job].atkBonus;
+  const skill = skillForJob(prog.job);
   $("eqStats").textContent =
-    `${JOBS[prog.job].name}　ATK ${16 + lv.atkBonus + jobAtk + st.atk}～${26 + lv.atkBonus + jobAtk + st.atk}（職業 +${jobAtk}、裝備 +${st.atk}）　DEF ${st.def}`;
+    `${JOBS[prog.job].name}　ATK ${16 + lv.atkBonus + jobAtk + st.atk}～${26 + lv.atkBonus + jobAtk + st.atk}（職業 +${jobAtk}、裝備 +${st.atk}）　DEF ${st.def}　${skill.name} ${skill.dmg[0] + lv.atkBonus + JOBS[prog.job].skillBonus + st.atk}～${skill.dmg[1] + lv.atkBonus + JOBS[prog.job].skillBonus + st.atk}`;
   const slots = $("eqSlots"); slots.innerHTML = "";
   for (const slot of ["weapon", "armor"]) {
     const name = equip[slot];
@@ -491,7 +596,7 @@ function openDialog(npc) {
   const isShop = SHOP_TYPES.has(npc.type);
   $("dlgShop").hidden = !isShop;
   $("dlgSellWrap").hidden = !isShop;
-  pendingSell = null; pendingJobConfirm = false;
+  pendingSell = null; pendingJobConfirm = null;
   if (isShop) renderSellList();
   renderDlgExtra(npc);
   $("dlgInfo").textContent = isShop
@@ -530,27 +635,29 @@ if (DEBUG) {
       else if (a === "hurt") { player.invulnT = 0; hurtPlayer(8); }
       else if (a === "death") { player.invulnT = 0; hurtPlayer(9999); }
       else if (a === "exp") { applyLevelUps(gainExp(prog, 50)); syncHud(); saveGame(); }
-      else if (a === "mage") toggleMage();
+      else if (a === "archer") toggleArcher();
       else if (a === "clearsave") {
         try { localStorage.removeItem(SAVE_KEY); } catch {}
         toast("存檔已清除（重新整理生效）");
       }
     }));
 }
-// Mage sample preview (v1.6.0, debug only): lazy-loads the sheet on
+// Archer sample preview (v1.7.0, debug only): lazy-loads the sheet on
 // first tap, never part of the first screen, not saved. Tap again to
-// switch back to the current job sheet.
-let mageOn = false;
-function toggleMage() {
-  const name = mageOn ? JOBS[prog.job].img : "mage.webp";
-  ensureSheet(name, (img) => {
-    setSheet(player, img);
-    mageOn = !mageOn;
-    player.name = mageOn ? "法師（樣張）" : JOBS[prog.job].name;
-    $("pName").textContent = player.name;
-    toast(mageOn ? "法師樣張預覽（走路/攻擊/技能/受傷/死亡可看）"
-                 : `切回${JOBS[prog.job].name}`);
-  });
+// switch back to the current job sheet. Token-guarded: a pending
+// preview load can never overwrite a job-change sheet.
+let previewOn = false;
+function toggleArcher() {
+  const token = sheetToken;
+  const name = previewOn ? JOBS[prog.job].img : "archer.webp";
+  loadSheetAsync(name).then((img) => {
+    if (token !== sheetToken) return; // job changed meanwhile: job wins
+    previewOn = !previewOn;
+    applyPlayerSheet(name, img,
+      previewOn ? "弓箭手（樣張）" : JOBS[prog.job].name);
+    toast(previewOn ? "弓箭手樣張預覽（走路/攻擊/技能/受傷/死亡可看）"
+                    : `切回${JOBS[prog.job].name}`);
+  }).catch(() => toast("弓箭手樣張載入失敗"));
 }
 // Tap a visible rare-drop label to pick it up (label only shows when near)
 function onTapWorld(wx, wy) {
@@ -732,7 +839,7 @@ function update(dt) {
   }
   camera.follow(player, curMap);
   if (DEBUG) $("dbgInfo").textContent =
-    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length} atk+${equipStats(equip).atk} def${equipStats(equip).def} quest=${quest.status}${quest.kills}`;
+    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length} atk+${equipStats(equip).atk} def${equipStats(equip).def} quest=${quest.status}${quest.kills}/${quest2.status}${quest2.kills}/${quest3.status} job=${prog.job} sheet=${player.sheetName || "?"}`;
 }
 
 function softShadow(sx, sy, rx, ry) {
@@ -841,7 +948,7 @@ function draw() {
 
   for (const fx of effects) {
     const [fx2, fy2] = camera.toScreen(fx.x, fx.y);
-    const r = SKILL.radius * s * Math.min(1, fx.t / 0.3);
+    const r = skillForJob(prog.job).radius * s * Math.min(1, fx.t / 0.3);
     ctx.strokeStyle = `rgba(140,220,255,${0.85 * (1 - fx.t / 0.45)})`;
     ctx.lineWidth = 7 * s;
     ctx.beginPath(); ctx.ellipse(fx2, fy2, r, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
@@ -875,7 +982,7 @@ function loop(now) {
   try {
     let shown = 0;
     const townUrl = `assets/town.webp?v=${VERSION}`;
-    // cold open loads ONLY the saved job sheet (novice or swordsman)
+    // cold open loads ONLY the saved job sheet (novice/swordsman/mage)
     const jobImg = JOBS[prog.job].img;
     const jobUrl = `assets/${jobImg}?v=${VERSION}`;
     const imgs = await loadPriority([townUrl, jobUrl], (p) => {
@@ -889,8 +996,7 @@ function loop(now) {
     sheetCache.set("town.webp", imgs[townUrl]);
     sheetCache.set(jobImg, imgs[jobUrl]);
     mapImg = imgs[townUrl];
-    setSheet(player, imgs[jobUrl]);
-    $("pName").textContent = player.name;
+    applyPlayerSheet(jobImg, imgs[jobUrl], JOBS[prog.job].name);
     $("loading").hidden = true;
     $("hud").hidden = false;
     spawnMap(curMap);

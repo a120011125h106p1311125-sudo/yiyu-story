@@ -33,10 +33,16 @@ export function gainExp(prog, amount) {
 }
 
 export const SKILL = { name: "旋風斬", sp: 18, cd: 4, radius: 230, dmg: [30, 44] };
-export function canUseSkill(sp, cdT) { return cdT <= 0 && sp >= SKILL.sp; }
-export function skillTargets(px, py, monsters) {
+// Mage skill (v1.7.0): fireball, stronger magic damage, same radius rule
+// (never hits far monsters), auto lock-on unaffected (basic attack only).
+export const MAGE_SKILL = { name: "火球術", sp: 22, cd: 3, radius: 230, dmg: [42, 58] };
+export function skillForJob(job) { return job === "mage" ? MAGE_SKILL : SKILL; }
+export function canUseSkill(sp, cdT, skill = SKILL) {
+  return cdT <= 0 && sp >= skill.sp;
+}
+export function skillTargets(px, py, monsters, skill = SKILL) {
   return monsters.filter((m) => !m.dead &&
-    Math.hypot(m.x - px, m.y - py) <= SKILL.radius);
+    Math.hypot(m.x - px, m.y - py) <= skill.radius);
 }
 
 export const POTION = { name: "紅藥水", heal: 60, price: 15 };
@@ -59,7 +65,8 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "苔芽葉": 5, "菇傘片": 6, "蟹殼片": 8,
                              "星輝卡片": 120, "紅藥水": 7,
                              "練習木劍": 16, "鐵製短劍": 56, "星紋騎士劍": 152,
-                             "粗布衣": 14, "皮革背心": 48, "鎖子甲": 136 };
+                             "粗布衣": 14, "皮革背心": 48, "鎖子甲": 136,
+                             "森紋長劍": 260, "苔紋法袍": 232 };
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -94,12 +101,17 @@ export const EQUIPMENT = [
   { name: "粗布衣", slot: "armor", icon: 3, atk: 0, def: 2, price: 35 },
   { name: "皮革背心", slot: "armor", icon: 4, atk: 0, def: 5, price: 120 },
   { name: "鎖子甲", slot: "armor", icon: 5, atk: 0, def: 9, price: 340 },
+  // forest tier (v1.7.0): sold by 阿金, crafted by 巴魯 from 南林 drops
+  { name: "森紋長劍", slot: "weapon", icon: 6, atk: 22, def: 0, price: 650 },
+  { name: "苔紋法袍", slot: "armor", icon: 7, atk: 0, def: 13, price: 580 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
 export const CRAFT_RECIPES = [
   { name: "練習木劍", gold: 20, materials: { "黏黏果凍": 3 } },
   { name: "粗布衣", gold: 15, materials: { "小羽毛": 3 } },
+  { name: "森紋長劍", gold: 200, materials: { "蟹殼片": 5, "苔芽葉": 3 } },
+  { name: "苔紋法袍", gold: 180, materials: { "菇傘片": 5, "苔芽葉": 3 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -154,9 +166,14 @@ export function unequipItem(state, slot) {
 // Armor DEF is flat reduction, always at least 1 damage through.
 export function damageTaken(raw, def) { return Math.max(1, raw - def); }
 
-// --- quest: guard's field patrol (v1.4.0) ---
+// --- quests: guard field patrol (v1.4.0) + forest quests (v1.7.0) ---
 export const QUEST = { name: "南郊巡邏委託", need: 10, mapId: "field",
                        rewardGold: 120, rewardItem: "紅藥水", rewardCount: 3 };
+// v1.7.0: guard's forest hunt + merchant's mushroom-cap collection.
+export const QUEST2 = { name: "南林清剿委託", need: 12, mapId: "forest",
+                        rewardGold: 220, rewardItem: "紅藥水", rewardCount: 5 };
+export const QUEST3 = { name: "菇傘片收集", need: 5, item: "菇傘片",
+                        rewardGold: 180, rewardItem: "紅藥水", rewardCount: 2 };
 export function acceptQuest(quest) {
   if (quest.status === "active") return { ok: false, reason: "委託進行中" };
   if (quest.status === "done") return { ok: false, reason: "委託已完成" };
@@ -164,38 +181,75 @@ export function acceptQuest(quest) {
   return { ok: true };
 }
 // Only kills on the quest map while active count; returns progress info.
-export function questKill(quest, mapId) {
-  if (quest.status !== "active" || mapId !== QUEST.mapId) return null;
-  quest.kills = Math.min(QUEST.need, quest.kills + 1);
-  return { kills: quest.kills, need: QUEST.need, complete: quest.kills >= QUEST.need };
+export function questKill(quest, mapId, def = QUEST) {
+  if (quest.status !== "active" || mapId !== def.mapId) return null;
+  quest.kills = Math.min(def.need, quest.kills + 1);
+  return { kills: quest.kills, need: def.need, complete: quest.kills >= def.need };
 }
-export function claimQuest(state, quest) {
+export function claimQuest(state, quest, def = QUEST) {
   if (quest.status === "done") return { ok: false, reason: "獎勵已領過" };
-  if (quest.status !== "active" || quest.kills < QUEST.need)
+  if (quest.status !== "active" || quest.kills < def.need)
     return { ok: false, reason: "委託還沒完成" };
   quest.status = "done";
-  state.gold += QUEST.rewardGold;
-  state.bag.set(QUEST.rewardItem,
-    (state.bag.get(QUEST.rewardItem) || 0) + QUEST.rewardCount);
-  return { ok: true, gold: QUEST.rewardGold,
-           item: QUEST.rewardItem, count: QUEST.rewardCount };
+  state.gold += def.rewardGold;
+  state.bag.set(def.rewardItem,
+    (state.bag.get(def.rewardItem) || 0) + def.rewardCount);
+  return { ok: true, gold: def.rewardGold,
+           item: def.rewardItem, count: def.rewardCount };
+}
+// Collection quest: turn in `need` of def.item from the bag (deducted).
+export function claimCollectQuest(state, quest, def = QUEST3) {
+  if (quest.status === "done") return { ok: false, reason: "獎勵已領過" };
+  if (quest.status !== "active") return { ok: false, reason: "還沒接下收集委託" };
+  const have = state.bag.get(def.item) || 0;
+  if (have < def.need)
+    return { ok: false, reason: `${def.item}還不夠（${have} / ${def.need}）` };
+  const left = have - def.need;
+  if (left <= 0) state.bag.delete(def.item); else state.bag.set(def.item, left);
+  quest.status = "done";
+  state.gold += def.rewardGold;
+  state.bag.set(def.rewardItem,
+    (state.bag.get(def.rewardItem) || 0) + def.rewardCount);
+  return { ok: true, gold: def.rewardGold,
+           item: def.rewardItem, count: def.rewardCount };
 }
 
-// --- job change: novice -> swordsman at Lv5 via the guard (v1.6.0) ---
-// Only the current job sheet is loaded on cold open (never both).
+// --- job change: novice -> swordsman / mage at Lv5 via the guard ---
+// (swordsman v1.6.0, mage v1.7.0.) Only the current job sheet is loaded
+// on cold open (never two job sheets). One-way: no repeat, no switching.
 export const JOBS = {
-  novice: { name: "初心者", img: "novice.webp", atkBonus: 0 },
-  swordsman: { name: "劍士", img: "swordsman.webp", atkBonus: 6 },
+  novice: { name: "初心者", img: "novice.webp", atkBonus: 0, skillBonus: 0 },
+  swordsman: { name: "劍士", img: "swordsman.webp", atkBonus: 6, skillBonus: 6 },
+  mage: { name: "法師", img: "mage.webp", atkBonus: 2, skillBonus: 14 },
 };
 export const JOB_CHANGE_LEVEL = 5;
 export function sanitizeJob(v) { return JOBS[v] ? v : "novice"; }
-// prog = {level, job}
-export function jobChange(prog) {
-  if (prog.job === "swordsman") return { ok: false, reason: "已經是劍士了" };
+// prog = {level, job}; target = "swordsman" | "mage"
+export function jobChange(prog, target = "swordsman") {
+  if (!JOBS[target] || target === "novice")
+    return { ok: false, reason: "沒有這個職業" };
+  if (prog.job !== "novice")
+    return { ok: false, reason: `已經是${JOBS[prog.job].name}了，不能再轉職` };
   if (prog.level < JOB_CHANGE_LEVEL)
     return { ok: false, reason: `要 Lv.${JOB_CHANGE_LEVEL} 才能轉職（你 Lv.${prog.level}）` };
-  prog.job = "swordsman";
+  prog.job = target;
   return { ok: true };
+}
+// v1.7.0 job-save hardening (v1.6.0 return: job change did not stick).
+// Job change is one-way, so a save must NEVER downgrade a changed job
+// back to novice -- a stale tab / stale in-memory state periodically
+// auto-saving would otherwise overwrite the job change. main.js runs
+// every save through here against the currently stored save.
+export function mergeJobForSave(storedRaw, progJob) {
+  const stored = parseSave(storedRaw);
+  if (stored && stored.job !== "novice" && sanitizeJob(progJob) === "novice")
+    return stored.job;
+  return sanitizeJob(progJob);
+}
+// Read-back check after writing a save: the stored job must match.
+export function verifySavedJob(storedRaw, expectedJob) {
+  const stored = parseSave(storedRaw);
+  return !!stored && stored.job === sanitizeJob(expectedJob);
 }
 
 // --- auto lock-on (v1.6.0, mobile-simple): attack locks the nearest
@@ -230,7 +284,9 @@ export function serializeSave(s) {
     hp: Math.round(s.hp), sp: Math.round(s.sp),
     job: sanitizeJob(s.job),
     equip: s.equip || { weapon: null, armor: null },
-    quest: s.quest || { status: "none", kills: 0 } });
+    quest: s.quest || { status: "none", kills: 0 },
+    quest2: s.quest2 || { status: "none", kills: 0 },
+    quest3: s.quest3 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -250,15 +306,21 @@ export function parseSave(raw) {
       const e = equipByName(o.equip[slot]);
       if (e && e.slot === slot) equip[slot] = e.name;
     }
-  const quest = { status: "none", kills: 0 };
-  if (o.quest && typeof o.quest === "object" &&
-      ["none", "active", "done"].includes(o.quest.status)) {
-    quest.status = o.quest.status;
-    quest.kills = quest.status === "none" ? 0
-      : Math.floor(clamp(o.quest.kills, 0, QUEST.need, 0));
-  }
+  const parseQuest = (q, def) => {
+    const out = { status: "none", kills: 0 };
+    if (q && typeof q === "object" &&
+        ["none", "active", "done"].includes(q.status)) {
+      out.status = q.status;
+      out.kills = out.status === "none" ? 0
+        : Math.floor(clamp(q.kills, 0, def.need, 0));
+    }
+    return out;
+  };
+  const quest = parseQuest(o.quest, QUEST);
+  const quest2 = parseQuest(o.quest2, QUEST2);
+  const quest3 = parseQuest(o.quest3, QUEST3);
   return {
-    equip, quest, job: sanitizeJob(o.job),
+    equip, quest, quest2, quest3, job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),

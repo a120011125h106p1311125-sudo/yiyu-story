@@ -1,25 +1,26 @@
-import { VERSION } from "./version.js?v=v1.10.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.10.0";
+import { VERSION } from "./version.js?v=v1.11.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.11.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.10.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.11.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath } from "./scene.js?v=v1.10.0";
-import { input, initInput } from "./ui.js?v=v1.10.0";
+         sanitizePos, findPath, drawOrder } from "./scene.js?v=v1.11.0";
+import { input, initInput } from "./ui.js?v=v1.11.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
          QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, acceptQuest, questKill, questKillType,
-         claimQuest, claimCollectQuest,
-         JOBS, JOB_CHANGE_LEVEL, jobChange, sanitizeJob,
+         claimQuest, claimCollectQuest, questGuideState,
+         JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR,
+         jobChange, sanitizeJob,
          mergeJobForSave, verifySavedJob,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.10.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.11.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -57,11 +58,51 @@ const quest2 = { status: "none", kills: 0 }; // 南林清剿 (v1.7.0)
 const quest3 = { status: "none", kills: 0 }; // 菇傘片收集 (v1.7.0)
 const quest4 = { status: "none", kills: 0 }; // 溪石蟹討伐 (v1.8.0)
 const quest5 = { status: "none", kills: 0 }; // 嵐溪鎮巡守 (v1.9.0)
-const quest6 = { status: "none", kills: 0 }; // 蟹殼片收集 (v1.10.0)
-const quest7 = { status: "none", kills: 0 }; // 溪邊清剿 (v1.10.0)
+const quest6 = { status: "none", kills: 0 }; // 蟹殼片收集 (v1.11.0)
+const quest7 = { status: "none", kills: 0 }; // 溪邊清剿 (v1.11.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
+const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
+                             quest6, quest7 });
+const questGuides = () => questGuideState(questStates(), bag);
+function guideNpcPos(g) {
+  const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
+  return n ? { x: n.x, y: n.y } : null;
+}
+function autoWalkToGuide(g) {
+  const pos = guideNpcPos(g);
+  if (!pos || g.mapId !== curMap.id) return false;
+  pendingTalk = g.npcKey;
+  input.target = { x: pos.x, y: pos.y + 60 };
+  toast(`追蹤：${g.def.name} → ${g.npcName}`);
+  return true;
+}
+function trackGuide(g) {
+  trackedGuideId = g.id;
+  $("questPanel").hidden = true;
+  if (g.mapId === curMap.id) autoWalkToGuide(g);
+  else toast(`追蹤${g.def.name}：${g.route}（到${g.mapName}自動前往）`);
+}
+function renderQuestPanel() {
+  const box = $("questList");
+  box.innerHTML = "";
+  for (const g of questGuides()) {
+    const d = document.createElement("div");
+    d.className = "eq-row" + (g.status === "done" ? " quest-done" : "");
+    const stateText = g.status === "done" ? "已完成"
+      : g.status === "ready" ? `可回報 ${g.have} / ${g.need}`
+      : g.status === "active" ? `進行中 ${g.have} / ${g.need}`
+      : "可接取";
+    d.innerHTML = `<span class="grow">${g.marker ? g.marker + " " : ""}${g.label}<br><small>${stateText}｜${g.route}</small></span>`;
+    const b = document.createElement("button");
+    b.textContent = g.status === "done" ? "已完成" : "追蹤前往";
+    b.disabled = g.status === "done";
+    b.addEventListener("click", () => trackGuide(g));
+    d.append(b); box.append(d);
+  }
+}
 let skillCd = 0, sinceHurt = 99, saveT = 0, pendingTalk = null, dlgNpc = null;
 let lockKey = null, pendingAttack = false; // auto lock-on (v1.6.0)
+let trackedGuideId = null; // quest tracking (v1.11.0)
 const lockTarget = () => lockKey
   ? [...entities.values()].find((e) => e.key === lockKey) || null : null;
 // auto-walk: A* waypoints around collision (v1.4.0), recomputed when the
@@ -243,6 +284,12 @@ async function switchMap(toId, arrive) {
     syncHud();
     saveGame();
     toast(curMap.name);
+    // quest tracking: arriving on the target map auto-walks to the NPC
+    if (trackedGuideId) {
+      const g = questGuides().find((x) => x.id === trackedGuideId);
+      if (g && g.mapId === curMap.id && g.status !== "done")
+        setTimeout(() => autoWalkToGuide(g), 350);
+    }
   } catch (err) {
     $("loading").hidden = true;
     toast("切圖失敗，請再試一次");
@@ -338,34 +385,40 @@ function doAttack() {
       Math.floor(Math.random() * 11));
   }, 170);
 }
-function doCast() { // 旋風斬 / 法師火球術: AoE around player, cast 6 frames
+function doCast() { // job skill: AoE / single-target / heal(+damage)
   if (player.dead || player.act === "cast" || switching || dlgNpc) return;
   const skill = skillForJob(prog.job);
   if (skillCd > 0) { toast(`${skill.name} 冷卻中 ${Math.ceil(skillCd)} 秒`); return; }
   if (!canUseSkill(player.sp, skillCd, skill)) { toast("SP 不足"); return; }
-  if (skill.heal) { // acolyte heal: full HP never wastes SP/cooldown
-    if (player.hp >= player.hpMax) { toast("HP 已滿，不用治癒"); return; }
-    player.sp -= skill.sp; skillCd = skill.cd;
-    playAct(player, "cast");
-    setTimeout(() => {
-      const healed = applyHeal(player, skill);
-      if (healed > 0)
-        floaters.push({ x: player.x, y: player.y - 195, text: `+${healed}`, t: 0, color: "#7dff8a" });
-      syncHud(); saveGame();
-    }, 420);
-    syncHud();
-    return;
+  const targets = skill.single
+    ? [pickLockTarget(player.x, player.y, monsters(), lockTarget())]
+        .filter((m) => m && Math.hypot(m.x - player.x, m.y - player.y) <= skill.radius)
+    : skillTargets(player.x, player.y, monsters(), skill);
+  if (skill.heal && player.hp >= player.hpMax && !targets.length) {
+    toast(skill.dmg[1] > 0 ? "HP 已滿、附近也沒有怪，不用聖光"
+                           : "HP 已滿，不用治癒");
+    return; // never waste SP/cooldown
   }
   player.sp -= skill.sp; skillCd = skill.cd; syncHud();
-  const m = nearestMonster(420);
+  const m = targets[0] || nearestMonster(420);
   if (m) faceToward(player, m.x, m.y);
   playAct(player, "cast");
   setTimeout(() => {
-    effects.push({ x: player.x, y: player.y, t: 0 });
-    for (const t of skillTargets(player.x, player.y, monsters(), skill))
-      hitMonster(t, skill.dmg[0] + statsForLevel(prog.level).atkBonus +
-                    JOBS[prog.job].skillBonus + equipStats(equip).atk +
-                    Math.floor(Math.random() * (skill.dmg[1] - skill.dmg[0] + 1)));
+    if (skill.heal) {
+      const healed = applyHeal(player, skill);
+      if (healed > 0)
+        floaters.push({ x: player.x, y: player.y - 195, text: `+${healed}`, t: 0, color: "#7dff8a" });
+    }
+    if (skill.dmg[1] > 0) {
+      effects.push({ x: player.x, y: player.y, t: 0 });
+      const hit = skill.single ? targets
+        : skillTargets(player.x, player.y, monsters(), skill);
+      for (const t of hit)
+        hitMonster(t, skill.dmg[0] + statsForLevel(prog.level).atkBonus +
+                      JOBS[prog.job].skillBonus + equipStats(equip).atk +
+                      Math.floor(Math.random() * (skill.dmg[1] - skill.dmg[0] + 1)));
+    }
+    syncHud(); saveGame();
   }, 420);
 }
 function hurtPlayer(rawDmg) {
@@ -386,7 +439,7 @@ $("btnPotion").addEventListener("click", () => {
   syncHud(); saveGame();
 });
 const NPC_LINES = {
-  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南是洛德拉南林，南林再往南還有嵐溪鎮。記得帶紅藥水、被圍就跑出來。我這裡有巡邏與南林委託；另外 Lv.5 以上可以找我轉職，劍士、法師、弓箭手、服事、盜賊、拳師六選一。溪邊的溪石蟹最近很兇，我這裡也有討伐委託。",
+  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南是洛德拉南林，南林再往南還有嵐溪鎮。記得帶紅藥水、被圍就跑出來。我這裡有巡邏與南林委託；另外 Lv.5 以上可以找我轉職，劍士、法師、弓箭手、服事、盜賊、拳師六選一；一轉 Lv.15 以上還能二轉騎士、巫師、獵人、大主教、刺客、武僧（照自己的職業線）。溪邊的溪石蟹最近很兇，我這裡也有討伐委託。",
   resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復 60 HP），打怪掉的東西也能賣給我換金幣喔。",
   merchant: "我是商人阿金！紅藥水和裝備都有賣，南林的新裝備也進貨了。背包裡的掉落物我也收，星輝卡片高價收購；另外我在收集菇傘片，幫我留意一下。",
   blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料還能打造森紋長劍和苔紋法袍。",
@@ -618,34 +671,19 @@ function renderDlgExtra(npc) {
       });
     else
       row(`<span class="grow">溪石蟹討伐已完成，溪邊安靜多了！</span>`, "已完成", () => {}, true);
-    // Job change (v1.7.0 hardened, archer added v1.8.0): novice Lv5+ ->
-    // confirm first, one-way. The target sheet is PRELOADED first and
-    // only then committed: job state, sheet swap and save happen in the
-    // same step, and the save is read back to verify the job stuck.
-    // (v1.6.0 return: sheet never swapped / reload back to novice.)
+    // Job change: novice Lv5 -> first job six-way; first job Lv15 ->
+    // its own second job only (v1.11.0). Confirm first, one-way, no
+    // line jumping. Target sheet PRELOADED, only then committed:
+    // job state + sheet swap + save read-back in the same step.
     const jobBox = document.createElement("div");
-    jobBox.innerHTML = `<div class="eq-sub">⚔ 轉職：初心者 Lv.${JOB_CHANGE_LEVEL} 以上可轉職劍士、法師、弓箭手、服事、盜賊、拳師，六選一、不可重複轉職</div>`;
+    jobBox.innerHTML = `<div class="eq-sub">⚔ 轉職：初心者 Lv.${JOB_CHANGE_LEVEL} 轉一轉（六選一）；一轉 Lv.${SECOND_JOB_LEVEL} 照職業線二轉騎士／巫師／獵人／大主教／刺客／武僧，不可跳線、不可重複</div>`;
     box.append(jobBox);
-    if (prog.job !== "novice")
-      row(`<span class="grow">你已經是${JOBS[prog.job].name}了，繼續守護洛德拉吧！</span>`, "已轉職", () => {}, true);
-    else if (prog.level < JOB_CHANGE_LEVEL)
-      row(`<span class="grow">還差一點：Lv.${JOB_CHANGE_LEVEL} 才能轉職（你 Lv.${prog.level}，去南郊練功吧）</span>`, "未達等級", () => {}, true);
-    else if (!pendingJobConfirm) {
-      const options = [
-        ["swordsman", `普攻 +${JOBS.swordsman.atkBonus}、旋風斬 +${JOBS.swordsman.skillBonus}`],
-        ["mage", `普攻 +${JOBS.mage.atkBonus}、技能改火球術（傷害更高）`],
-        ["archer", `普攻 +${JOBS.archer.atkBonus}、射程 380 遠程攻擊、技能散射箭`],
-        ["acolyte", `普攻 +${JOBS.acolyte.atkBonus}、技能改治癒術（回復 HP）`],
-        ["thief", `普攻 +${JOBS.thief.atkBonus}、技能改二連擊（單體爆發）`],
-        ["brawler", `普攻 +${JOBS.brawler.atkBonus}、技能改崩拳（近身重擊）`],
-      ];
-      for (const [jobId, desc] of options)
-        row(`<span class="grow">${JOBS[jobId].name}：${desc}</span>`, `轉職${JOBS[jobId].name}`, () => {
-          pendingJobConfirm = jobId; renderDlgExtra(npc);
-        });
-    } else {
+    const secondTarget = SECOND_JOB_FOR[prog.job] || null;
+    if (JOBS[prog.job].tier === 2)
+      row(`<span class="grow">你已經是二轉${JOBS[prog.job].name}了，繼續守護洛德拉吧！</span>`, "已二轉", () => {}, true);
+    else if (pendingJobConfirm) {
       const target = pendingJobConfirm;
-      row(`<span class="grow">確定轉職${JOBS[target].name}？轉職後不能改回初心者、也不能改選其他職業。</span>`, "確定轉職", async () => {
+      row(`<span class="grow">確定轉職${JOBS[target].name}？轉職後不能改回、也不能改選其他職業線。</span>`, "確定轉職", async () => {
         pendingJobConfirm = null;
         $("dlgInfo").textContent = `轉職中…載入${JOBS[target].name}圖`;
         let img;
@@ -656,11 +694,10 @@ function renderDlgExtra(npc) {
         }
         const r = jobChange(prog, target);
         if (!r.ok) { $("dlgInfo").textContent = r.reason; renderDlgExtra(npc); return; }
-        previewKey = null; // debug preview never overrides a job sheet
         applyPlayerSheet(JOBS[prog.job].img, img, JOBS[prog.job].name);
         const savedOk = saveGame();
         $("dlgInfo").textContent = savedOk
-          ? `轉職成功！你成為${JOBS[prog.job].name}了`
+          ? `轉職成功！你成為${JOBS[prog.job].name}了，技能改${skillForJob(prog.job).name}`
           : `轉職成功！你成為${JOBS[prog.job].name}了（存檔寫入失敗，先不要關閉遊戲）`;
         toast(`⚔ 轉職${JOBS[prog.job].name}！`);
         syncHud(); renderDlgExtra(npc);
@@ -668,6 +705,30 @@ function renderDlgExtra(npc) {
       row(`<span class="grow">再想想也可以。</span>`, "取消", () => {
         pendingJobConfirm = null; renderDlgExtra(npc);
       });
+    } else if (secondTarget) {
+      const sk = skillForJob(secondTarget);
+      if (prog.level < SECOND_JOB_LEVEL)
+        row(`<span class="grow">${JOBS[prog.job].name} Lv.${SECOND_JOB_LEVEL} 可二轉${JOBS[secondTarget].name}（你 Lv.${prog.level}，技能${sk.name}）</span>`, "未達等級", () => {}, true);
+      else
+        row(`<span class="grow">二轉${JOBS[secondTarget].name}：普攻 +${JOBS[secondTarget].atkBonus}、技能改${sk.name}</span>`,
+          `二轉${JOBS[secondTarget].name}`, () => {
+            pendingJobConfirm = secondTarget; renderDlgExtra(npc);
+          });
+    } else if (prog.level < JOB_CHANGE_LEVEL)
+      row(`<span class="grow">還差一點：Lv.${JOB_CHANGE_LEVEL} 才能轉職（你 Lv.${prog.level}，去南郊練功吧）</span>`, "未達等級", () => {}, true);
+    else {
+      const options = [
+        ["swordsman", `普攻 +${JOBS.swordsman.atkBonus}、旋風斬 +${JOBS.swordsman.skillBonus}，二轉騎士`],
+        ["mage", `普攻 +${JOBS.mage.atkBonus}、技能火球術，二轉巫師`],
+        ["archer", `普攻 +${JOBS.archer.atkBonus}、射程 380、技能散射箭，二轉獵人`],
+        ["acolyte", `普攻 +${JOBS.acolyte.atkBonus}、技能治癒術，二轉大主教`],
+        ["thief", `普攻 +${JOBS.thief.atkBonus}、技能二連擊，二轉刺客`],
+        ["brawler", `普攻 +${JOBS.brawler.atkBonus}、技能崩拳，二轉武僧`],
+      ];
+      for (const [jobId, desc] of options)
+        row(`<span class="grow">${JOBS[jobId].name}：${desc}</span>`, `轉職${JOBS[jobId].name}`, () => {
+          pendingJobConfirm = jobId; renderDlgExtra(npc);
+        });
     }
   }
 }
@@ -678,7 +739,7 @@ function renderEquipPanel() {
   const jobAtk = JOBS[prog.job].atkBonus;
   const skill = skillForJob(prog.job);
   $("eqStats").textContent =
-    `${JOBS[prog.job].name}　ATK ${16 + lv.atkBonus + jobAtk + st.atk}～${26 + lv.atkBonus + jobAtk + st.atk}（職業 +${jobAtk}、裝備 +${st.atk}）　DEF ${st.def}　${skill.heal ? `${skill.name} 回復 ${skill.heal} HP` : `${skill.name} ${skill.dmg[0] + lv.atkBonus + JOBS[prog.job].skillBonus + st.atk}～${skill.dmg[1] + lv.atkBonus + JOBS[prog.job].skillBonus + st.atk}`}`;
+    `${JOBS[prog.job].name}　ATK ${16 + lv.atkBonus + jobAtk + st.atk}～${26 + lv.atkBonus + jobAtk + st.atk}（職業 +${jobAtk}、裝備 +${st.atk}）　DEF ${st.def}　${skill.name}${skill.heal ? ` 回復 ${skill.heal} HP` : ""}${skill.dmg[1] > 0 ? ` 傷害 ${skill.dmg[0] + lv.atkBonus + JOBS[prog.job].skillBonus + st.atk}～${skill.dmg[1] + lv.atkBonus + JOBS[prog.job].skillBonus + st.atk}` : ""}`;
   const slots = $("eqSlots"); slots.innerHTML = "";
   for (const slot of ["weapon", "armor"]) {
     const name = equip[slot];
@@ -719,6 +780,13 @@ $("btnEquip").addEventListener("click", () => {
   renderEquipPanel(); $("equipPanel").hidden = false;
 });
 $("btnEquipClose").addEventListener("click", () => { $("equipPanel").hidden = true; });
+$("btnQuest").addEventListener("click", () => {
+  renderQuestPanel(); $("questPanel").hidden = false;
+});
+$("btnQuestClose").addEventListener("click", () => { $("questPanel").hidden = true; });
+$("questChip").addEventListener("click", () => {
+  renderQuestPanel(); $("questPanel").hidden = false;
+});
 function openDialog(npc) {
   dlgNpc = npc; input.target = null; pendingTalk = null;
   faceToward(player, npc.x, npc.y);
@@ -766,36 +834,15 @@ if (DEBUG) {
       else if (a === "hurt") { player.invulnT = 0; hurtPlayer(8); }
       else if (a === "death") { player.invulnT = 0; hurtPlayer(9999); }
       else if (a === "exp") { applyLevelUps(gainExp(prog, 50)); syncHud(); saveGame(); }
-      else if (PREVIEWS[a]) togglePreview(a);
+      else if (a === "level") {
+        applyLevelUps(gainExp(prog, expNeed(prog.level) - prog.exp));
+        syncHud(); saveGame();
+      }
       else if (a === "clearsave") {
         try { localStorage.removeItem(SAVE_KEY); } catch {}
         toast("存檔已清除（重新整理生效）");
       }
     }));
-}
-// Sample previews (second jobs, set complete v1.10.0, debug
-// only): lazy-load the sheet on first tap, never part of the first
-// screen, not saved. Tap again to switch back to the current job sheet.
-// Token-guarded: a pending preview load can never overwrite a job sheet.
-const PREVIEWS = { knight: ["knight.webp", "騎士（樣張）"],
-                   wizard: ["wizard.webp", "巫師（樣張）"],
-                   hunter: ["hunter.webp", "獵人（樣張）"],
-                   archbishop: ["archbishop.webp", "大主教（樣張）"],
-                   assassin: ["assassin.webp", "刺客（樣張）"],
-                   monk: ["monk.webp", "武僧（樣張）"] };
-let previewKey = null;
-function togglePreview(key) {
-  const token = sheetToken;
-  const turningOff = previewKey === key;
-  const [name, label] = turningOff
-    ? [JOBS[prog.job].img, JOBS[prog.job].name] : PREVIEWS[key];
-  loadSheetAsync(name).then((img) => {
-    if (token !== sheetToken) return; // job changed meanwhile: job wins
-    previewKey = turningOff ? null : key;
-    applyPlayerSheet(name, img, label);
-    toast(turningOff ? `切回${JOBS[prog.job].name}`
-                     : `${label}預覽（走路/攻擊/技能/受傷/死亡可看）`);
-  }).catch(() => toast(`${label}載入失敗`));
 }
 // Tap a visible rare-drop label to pick it up (label only shows when near)
 function onTapWorld(wx, wy) {
@@ -911,7 +958,7 @@ function update(dt) {
   }
   if (mx || my) {
     // footprint + NPC bodies + substeps: no tunnelling through rails,
-    // no walking through NPCs, slides along walls (v1.10.0)
+    // no walking through NPCs, slides along walls (v1.11.0)
     tryMove(player, curMap, mx * 265 * dt, my * 265 * dt,
             { radius: PLAYER_R, extra: npcObstacles(curMap) });
     player.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "right" : "left")
@@ -1066,6 +1113,51 @@ function drawDrop(d) {
   }
 }
 
+// Foreground occluder: redraw the exact map pixels clipped to the
+// object silhouette, in feet-y order (drawOrder). Aligned same-source
+// pixels mean no seam/re-ghost; only entities behind it are covered.
+function drawForeground(f) {
+  if (!mapImg) return;
+  const [tx, ty] = camera.toScreen(0, 0);
+  ctx.save();
+  ctx.beginPath();
+  f.poly.forEach(([x, y], i) => {
+    const [sx, sy] = camera.toScreen(x, y);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  });
+  ctx.closePath(); ctx.clip();
+  ctx.drawImage(mapImg, tx, ty, curMap.w * camera.scale,
+                curMap.h * camera.scale);
+  ctx.restore();
+}
+// Quest markers over NPCs (v1.11.0): ! available, ? ready to report,
+// … in progress. Drawn after foreground so they stay findable.
+function drawQuestMarkers() {
+  const guides = questGuides();
+  const s = camera.scale;
+  for (const e of entities.values()) {
+    if (e.kind !== "npc" || !e.visible) continue;
+    const mine = guides.filter((g) => g.npcKey === e.key && g.marker);
+    if (!mine.length) continue;
+    const g = mine.find((x) => x.status === "ready") ||
+              mine.find((x) => x.status === "available") || mine[0];
+    const [sx, sy] = camera.toScreen(e.x, e.y);
+    const bob = Math.sin(performance.now() / 280) * 4 * s;
+    const cy = sy - 205 * s + bob;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(sx, cy, 15 * s, 0, Math.PI * 2);
+    ctx.fillStyle = g.status === "ready" ? "#3fae4a"
+      : g.status === "available" ? "#ffb300" : "rgba(90,90,90,.85)";
+    ctx.fill();
+    ctx.lineWidth = 2.5 * s; ctx.strokeStyle = "#fff"; ctx.stroke();
+    ctx.font = `900 ${Math.round(20 * s)}px sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(g.marker, sx, cy + 1 * s);
+    ctx.restore();
+  }
+}
 function draw() {
   ctx.fillStyle = "#79a85e";
   ctx.fillRect(0, 0, cv.width, cv.height);
@@ -1095,9 +1187,13 @@ function draw() {
     ctx.lineWidth = 7 * s;
     ctx.beginPath(); ctx.ellipse(fx2, fy2, r, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  const sorted = [...entities.values()].sort((a, b) => a.y - b.y);
   for (const d of dropsByMap[curMap.id]) drawDrop(d);
-  for (const e of sorted) drawEntity(e);
+  // depth: entities interleaved with foreground occluders by feet y,
+  // so standing behind a tree/stall/building/gate is covered by it
+  for (const item of drawOrder(curMap, [...entities.values()]))
+    if (item.kind === "fg") drawForeground(item.f);
+    else drawEntity(item.e);
+  drawQuestMarkers();
   ctx.textAlign = "center";
   for (const f of floaters) {
     const [sx, sy] = camera.toScreen(f.x, f.y);

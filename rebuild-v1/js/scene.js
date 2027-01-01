@@ -33,6 +33,17 @@ export const MONSTER_R = 18;
 const R = (kind, x0, y0, x1, y1) => ({ kind, x0, y0, x1, y1 });
 const E = (kind, x, y, rx, ry) => ({ kind, x, y, rx, ry });
 const P = (kind, poly) => ({ kind, poly });
+// v1.11.0 foreground occluders: painted tall objects redrawn (clipped
+// to their silhouette polygon, exact same map pixels) in feet-y order,
+// so an entity behind a tree/stall/building/gate is covered by it and
+// an entity in front covers it. baseY = object base (feet line).
+const FG = (name, baseY, poly) => ({ name, baseY, poly });
+const fgRect = (name, x0, y0, x1, y1) =>
+  FG(name, y1, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+const fgTree = (x, y, r = 95, h = 210) => FG("tree", y,
+  [[x - r, y - h * 0.55], [x - r * 0.55, y - h], [x + r * 0.55, y - h],
+   [x + r, y - h * 0.55], [x + r * 0.35, y - 18], [x + 16, y],
+   [x - 16, y], [x - r * 0.35, y - 18]]);
 
 // Map names are original (similar feel, not RO names) per owner decision.
 // Coordinates are world units = painted image scaled to map w/h
@@ -51,11 +62,17 @@ export const MAPS = {
        [1280, 1120], [1100, 1220], [900, 1180], [700, 1080], [560, 1000]],
       [[980, 620], [1120, 470], [1260, 470], [1240, 640], [1080, 700]],
       [[2050, 640], [2350, 620], [2400, 820], [2200, 860], [2050, 780]],
-      [[480, 960], [760, 900], [980, 1000], [980, 1260], [760, 1300],
-       [500, 1280], [450, 1120]],
+      // forge yard + wide entrance corridor from the plaza street
+      // (v1.11.0: yard pinch points trapped auto-walk / manual exit)
+      [[500, 1040], [760, 900], [1080, 980], [1080, 1280],
+       [820, 1340], [540, 1320], [470, 1200]],
       [[1880, 860], [3000, 860], [3020, 1460], [2350, 1480],
        [2050, 1380], [1880, 1100]],
-      [[1300, 1080], [1820, 1080], [1800, 1660], [1320, 1660]],
+      // south bridge deck only (tapered, v1.11.0: the old rectangle
+      // covered the gate towers/wall top, so players walked on them)
+      [[1400, 1080], [1720, 1080], [1660, 1430], [1450, 1430]],
+      // gate arch corridor through the wall to the portal
+      [[1450, 1400], [1660, 1400], [1660, 1660], [1450, 1660]],
     ],
     blocks: [
       R("building", 1380, 60, 2080, 545),    // church (whole footprint)
@@ -75,15 +92,21 @@ export const MAPS = {
       P("water", [[1840, 1260], [2050, 1360], [2200, 1500], [2320, 1500],
                   [2320, 1728], [1840, 1728]]), // river bend E of bridge
       R("water", 2320, 1500, 3072, 1728),    // river SE
-      R("bridgeRail", 1260, 1100, 1370, 1420),
-      R("bridgeRail", 1750, 1100, 1860, 1420),
-      R("wall", 1220, 1380, 1450, 1640),     // gate tower W
-      R("wall", 1660, 1380, 1890, 1640),     // gate tower E
+      P("bridgeRail", [[1360, 1080], [1445, 1080], [1505, 1430],
+                       [1415, 1430]]),      // bridge rail W (diagonal)
+      P("bridgeRail", [[1675, 1080], [1760, 1080], [1695, 1430],
+                       [1605, 1430]]),      // bridge rail E (diagonal)
+      R("wall", 1220, 1220, 1450, 1660),     // gate tower W + roof
+      R("wall", 1660, 1220, 1890, 1660),     // gate tower E + roof
+      P("wall", [[700, 1460], [1450, 1400], [1450, 1660],
+                 [700, 1660]]),              // wall top W of arch
+      P("wall", [[1660, 1400], [2400, 1460], [2400, 1660],
+                 [1660, 1660]]),             // wall top E of arch
+      R("stall", 2880, 1370, 3072, 1450),    // SE market pocket (no trap)
       R("bench", 980, 700, 1080, 740),
       R("bench", 2050, 700, 2150, 740),
       R("bench", 1840, 1040, 1940, 1080),
-      R("crate", 520, 1120, 610, 1180),
-      R("crate", 640, 1210, 730, 1270),
+      R("crate", 470, 1180, 560, 1240),      // coal pile W of yard
     ],
     ellipses: [
       E("tree", 875, 960, 34, 18), E("tree", 1000, 1080, 34, 18),
@@ -92,6 +115,41 @@ export const MAPS = {
       E("lamp", 1890, 720, 16, 10), E("lamp", 1460, 1155, 16, 10),
       E("lamp", 1705, 1155, 16, 10), E("lamp", 855, 1085, 16, 10),
       E("table", 2520, 1150, 58, 30), E("table", 2700, 1280, 58, 30),
+      E("anvil", 660, 1260, 42, 22),
+    ],
+    foreground: [
+      fgRect("church", 1380, 60, 2080, 545),
+      fgRect("clockTower", 540, 40, 820, 480),
+      fgRect("nwHouses", 220, 420, 820, 800),
+      fgRect("inn", 2300, 360, 2940, 780),
+      fgRect("houseE", 2760, 680, 3072, 1080),
+      fgRect("forge", 0, 820, 540, 1280),
+      FG("fountain", 1010, [[1240, 760], [1400, 660], [1720, 660],
+        [1880, 760], [1880, 930], [1720, 1010], [1400, 1010],
+        [1240, 930]]),
+      fgTree(875, 960), fgTree(1000, 1080), fgTree(2280, 970),
+      fgTree(820, 760, 80, 180),
+      fgRect("stall", 2130, 1010, 2380, 1220),
+      fgRect("stall", 2330, 960, 2550, 1150),
+      fgRect("stall", 2440, 920, 2650, 1080),
+      fgRect("stall", 2640, 950, 2870, 1130),
+      fgRect("stall", 2820, 1030, 3072, 1210),
+      fgRect("stall", 2620, 1210, 2880, 1420),
+      fgRect("stall", 2860, 1180, 3072, 1370),
+      FG("gateTowerW", 1660, [[1280, 1240], [1450, 1240], [1450, 1660],
+        [1220, 1660], [1220, 1400]]),
+      FG("gateTowerE", 1660, [[1660, 1240], [1840, 1240], [1890, 1400],
+        [1890, 1660], [1660, 1660]]),
+      FG("gateArchTop", 1660, [[1450, 1400], [1660, 1400],
+        [1660, 1500], [1450, 1500]]),
+      FG("wallW", 1660, [[700, 1460], [1220, 1430], [1220, 1660],
+        [700, 1660]]),
+      FG("wallE", 1660, [[1890, 1430], [2400, 1460], [2400, 1660],
+        [1890, 1660]]),
+      FG("bridgeRailW", 1430, [[1360, 1080], [1445, 1080],
+        [1505, 1430], [1415, 1430]]),
+      FG("bridgeRailE", 1430, [[1675, 1080], [1760, 1080],
+        [1695, 1430], [1605, 1430]]),
     ],
     spawn: { x: 1536, y: 1080 },
     safe: { x: 1536, y: 1080, r: 260 },
@@ -99,7 +157,7 @@ export const MAPS = {
     npcs: [
       { key: "town:guard", type: "guard", name: "洛德拉守衛", x: 1220, y: 1060 },
       { key: "town:resident", type: "resident", name: "居民小葵", x: 2080, y: 1300 },
-      { key: "town:blacksmith", type: "blacksmith", name: "鐵匠巴魯", x: 600, y: 1080 },
+      { key: "town:blacksmith", type: "blacksmith", name: "鐵匠巴魯", x: 720, y: 1140 },
       { key: "town:merchant", type: "merchant", name: "商人阿金", x: 2350, y: 1440 },
       { key: "town:residentMale", type: "residentMale", name: "居民小柏", x: 2020, y: 980 },
     ],
@@ -132,6 +190,19 @@ export const MAPS = {
       E("bush", 1010, 560, 42, 24),
       E("lamp", 1110, 300, 16, 10), E("lamp", 1245, 480, 16, 10),
       E("lamp", 1545, 790, 16, 10),
+    ],
+    foreground: [
+      fgTree(110, 610, 110, 240), fgTree(340, 540), fgTree(700, 430),
+      fgTree(1400, 390), fgTree(1980, 600, 110, 240),
+      fgTree(1620, 520, 80, 180),
+      fgRect("bridgeRailN", 1270, 450, 1670, 485),
+      fgRect("bridgeRailS", 1270, 545, 1670, 580),
+      FG("stoneWall", 625, [[430, 590], [800, 460], [820, 495],
+        [460, 625]]),
+      FG("fence", 755, [[1160, 720], [1430, 630], [1450, 665],
+        [1190, 755]]),
+      FG("fence", 915, [[1440, 880], [1720, 820], [1730, 855],
+        [1460, 915]]),
     ],
     spawn: { x: 1024, y: 450 },
     safe: { x: 1024, y: 450, r: 240 },
@@ -188,6 +259,20 @@ export const MAPS = {
       E("tree", 350, 900, 30, 16),
       E("rock", 560, 720, 40, 20), E("rock", 1370, 265, 30, 15),
       E("lamp", 920, 430, 15, 9), E("lamp", 1070, 850, 15, 9),
+    ],
+    foreground: [
+      fgTree(650, 360), fgTree(1510, 540), fgTree(1960, 430),
+      fgTree(640, 1020), fgTree(170, 760), fgTree(1860, 300, 80, 180),
+      fgTree(350, 900, 80, 180),
+      FG("bridgeRailW", 675, [[860, 470], [915, 465], [940, 665],
+        [885, 675]]),
+      FG("bridgeRailE", 675, [[1090, 465], [1145, 475], [1120, 675],
+        [1065, 665]]),
+      FG("fence", 485, [[820, 430], [960, 455], [955, 485], [825, 460]]),
+      FG("fence", 500, [[1150, 470], [1330, 430], [1340, 460],
+        [1160, 500]]),
+      FG("rockNW", 340, [[0, 0], [640, 0], [620, 300], [350, 340],
+        [120, 300], [0, 340]]),
     ],
     spawn: { x: 1024, y: 455 },
     safe: { x: 1024, y: 455, r: 240 },
@@ -252,6 +337,27 @@ export const MAPS = {
       E("tree", 1470, 950, 30, 16),
       E("lamp", 700, 660, 15, 9),
       E("lamp", 1380, 580, 15, 9),
+    ],
+    foreground: [
+      fgRect("chapel", 140, 120, 470, 360),
+      fgRect("houseN", 800, 300, 1060, 500),
+      fgRect("houseNE", 1280, 330, 1560, 560),
+      fgRect("houseCW", 620, 380, 930, 600),
+      fgRect("innW", 320, 430, 720, 680),
+      fgRect("houseE", 1600, 450, 1960, 660),
+      fgRect("houseSW", 0, 620, 360, 920),
+      fgRect("stall", 720, 590, 880, 690),
+      fgRect("stall", 900, 480, 1020, 575),
+      fgRect("stall", 1240, 660, 1420, 830),
+      fgRect("stall", 1380, 600, 1520, 720),
+      FG("well", 711, [[1073, 619], [1145, 600], [1217, 619],
+        [1217, 690], [1145, 711], [1073, 690]]),
+      fgTree(480, 330, 80, 180), fgTree(1560, 360, 80, 180),
+      fgTree(1750, 460), fgTree(1900, 790),
+      FG("bridgeRailS", 1060, [[610, 1025], [800, 905], [960, 855],
+        [1020, 875], [1010, 910], [950, 900], [790, 950], [635, 1060]]),
+      FG("bridgeRailN", 920, [[520, 890], [700, 815], [880, 745],
+        [990, 785], [982, 812], [880, 778], [712, 848], [545, 920]]),
     ],
     spawn: { x: 1020, y: 660 },
     safe: { x: 1020, y: 660, r: 260 },
@@ -386,6 +492,16 @@ export function isBlocked(map, x, y, opts = {}) {
 export function npcObstacles(map) {
   return map.npcs.map((n) => ({ kind: "npc", key: n.key, x: n.x, y: n.y,
                                 rx: 44, ry: 26 }));
+}
+// Depth order (v1.11.0): entities and foreground occluders sorted by
+// feet/base y; at equal y the occluder draws first (entity in front).
+export function drawOrder(map, ents) {
+  const items = [
+    ...ents.map((e) => ({ kind: "entity", y: e.y, e })),
+    ...(map.foreground || []).map((f) => ({ kind: "fg", y: f.baseY, f })),
+  ];
+  return items.sort((a, b) => a.y - b.y ||
+    (a.kind === b.kind ? 0 : a.kind === "fg" ? -1 : 1));
 }
 export function nearestWalkable(map, x, y, opts = {}) {
   if (!isBlocked(map, x, y, opts)) return { x, y };

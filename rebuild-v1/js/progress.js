@@ -13,7 +13,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 25; // v1.10.0: Lv cap 20 -> 25
+export const MAX_LEVEL = 30; // v1.11.0: Lv cap 25 -> 30
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -45,10 +45,23 @@ export const ARCHER_SKILL = { name: "散射箭", sp: 20, cd: 3.5, radius: 300, d
 export const ACOLYTE_SKILL = { name: "治癒術", sp: 16, cd: 3, radius: 0, dmg: [0, 0], heal: 90 };
 export const THIEF_SKILL = { name: "二連擊", sp: 14, cd: 2.5, radius: 215, dmg: [38, 52] };
 export const BRAWLER_SKILL = { name: "崩拳", sp: 18, cd: 3.5, radius: 200, dmg: [46, 62] };
+// v1.11.0 second-job skills. single = lock/nearest target only (never
+// AoE); archbishop holy light heals AND damages (see doCast rules).
+export const KNIGHT_SKILL = { name: "衝鋒斬", sp: 24, cd: 5, radius: 240, dmg: [58, 76] };
+export const WIZARD_SKILL = { name: "隕石術", sp: 30, cd: 6, radius: 300, dmg: [70, 95] };
+export const HUNTER_SKILL = { name: "鷹眼射擊", sp: 24, cd: 4, radius: 420, dmg: [62, 84], single: true };
+export const ARCHBISHOP_SKILL = { name: "聖光術", sp: 26, cd: 5, radius: 260, dmg: [36, 52], heal: 160 };
+export const ASSASSIN_SKILL = { name: "背刺", sp: 22, cd: 4, radius: 260, dmg: [85, 115], single: true };
+export const MONK_SKILL = { name: "金剛拳", sp: 26, cd: 5, radius: 210, dmg: [72, 96] };
 export function skillForJob(job) {
   return job === "mage" ? MAGE_SKILL : job === "archer" ? ARCHER_SKILL
        : job === "acolyte" ? ACOLYTE_SKILL : job === "thief" ? THIEF_SKILL
-       : job === "brawler" ? BRAWLER_SKILL : SKILL;
+       : job === "brawler" ? BRAWLER_SKILL
+       : job === "knight" ? KNIGHT_SKILL : job === "wizard" ? WIZARD_SKILL
+       : job === "hunter" ? HUNTER_SKILL
+       : job === "archbishop" ? ARCHBISHOP_SKILL
+       : job === "assassin" ? ASSASSIN_SKILL
+       : job === "monk" ? MONK_SKILL : SKILL;
 }
 // Heal rule: at full HP (or dead) nothing is healed and the caller must
 // not spend SP / start the cooldown. Returns HP actually restored.
@@ -254,6 +267,45 @@ export function claimCollectQuest(state, quest, def = QUEST3) {
            item: def.rewardItem, count: def.rewardCount };
 }
 
+// --- quest guide (v1.11.0 return: Lv25 Lanxi quests could not be
+// found). Every quest names where/who to accept+report and the route;
+// main.js draws ! / ? markers over those NPCs and the quest panel
+// tracks (auto-walk same map, route hint + auto-walk on arrival
+// across maps). Coordinates resolve from scene NPC keys in main.js.
+export const QUEST_GUIDES = [
+  { id: "quest", def: QUEST, npcKey: "town:guard", npcName: "洛德拉守衛",
+    mapId: "town", mapName: "洛德拉城", route: "洛德拉城中央廣場找守衛" },
+  { id: "quest2", def: QUEST2, npcKey: "town:guard", npcName: "洛德拉守衛",
+    mapId: "town", mapName: "洛德拉城", route: "洛德拉城中央廣場找守衛" },
+  { id: "quest3", def: QUEST3, npcKey: "town:merchant", npcName: "商人阿金",
+    mapId: "town", mapName: "洛德拉城", route: "洛德拉城市場找商人阿金" },
+  { id: "quest4", def: QUEST4, npcKey: "town:guard", npcName: "洛德拉守衛",
+    mapId: "town", mapName: "洛德拉城", route: "洛德拉城中央廣場找守衛" },
+  { id: "quest5", def: QUEST5, npcKey: "lanxi:guard", npcName: "嵐溪守衛小嵐",
+    mapId: "lanxi", mapName: "嵐溪鎮",
+    route: "洛德拉城往南→洛德拉南郊往南→洛德拉南林往南→嵐溪鎮廣場找小嵐" },
+  { id: "quest6", def: QUEST6, npcKey: "lanxi:merchant", npcName: "商人老周",
+    mapId: "lanxi", mapName: "嵐溪鎮",
+    route: "洛德拉城往南→洛德拉南郊往南→洛德拉南林往南→嵐溪鎮市集找老周" },
+  { id: "quest7", def: QUEST7, npcKey: "lanxi:resident", npcName: "漁家小汀",
+    mapId: "lanxi", mapName: "嵐溪鎮",
+    route: "洛德拉城往南→洛德拉南郊往南→洛德拉南林往南→嵐溪鎮溪邊找小汀" },
+];
+export function questGuideState(states, bag) {
+  return QUEST_GUIDES.map((g) => {
+    const q = states[g.id] || { status: "none", kills: 0 };
+    const have = g.def.item ? (bag.get(g.def.item) || 0) : q.kills;
+    const ready = q.status === "active" && have >= g.def.need;
+    const status = q.status === "done" ? "done" : ready ? "ready"
+      : q.status === "active" ? "active" : "available";
+    const marker = status === "ready" ? "?" : status === "available" ? "!"
+      : status === "active" ? "…" : "";
+    return { ...g, status, marker, have: Math.min(have, g.def.need),
+             need: g.def.need,
+             label: `${g.def.name}｜${g.mapName}・${g.npcName}` };
+  });
+}
+
 // --- job change: novice -> swordsman / mage at Lv5 via the guard ---
 // (swordsman v1.6.0, mage v1.7.0.) Only the current job sheet is loaded
 // on cold open (never two job sheets). One-way: no repeat, no switching.
@@ -267,17 +319,41 @@ export const JOBS = {
   acolyte: { name: "服事", img: "acolyte.webp", atkBonus: 2, skillBonus: 8 },
   thief: { name: "盜賊", img: "thief.webp", atkBonus: 5, skillBonus: 8 },
   brawler: { name: "拳師", img: "brawler.webp", atkBonus: 6, skillBonus: 8 },
+  // v1.11.0 second jobs formal (sample sheets v1.9.0/v1.10.0), Lv15,
+  // each only from its own first-job line (no line jumping).
+  knight: { name: "騎士", img: "knight.webp", atkBonus: 12, skillBonus: 14, tier: 2, from: "swordsman" },
+  wizard: { name: "巫師", img: "wizard.webp", atkBonus: 5, skillBonus: 26, tier: 2, from: "mage" },
+  hunter: { name: "獵人", img: "hunter.webp", atkBonus: 9, skillBonus: 20, tier: 2, from: "archer" },
+  archbishop: { name: "大主教", img: "archbishop.webp", atkBonus: 5, skillBonus: 18, tier: 2, from: "acolyte" },
+  assassin: { name: "刺客", img: "assassin.webp", atkBonus: 11, skillBonus: 18, tier: 2, from: "thief" },
+  monk: { name: "武僧", img: "monk.webp", atkBonus: 12, skillBonus: 18, tier: 2, from: "brawler" },
 };
+export const SECOND_JOB_LEVEL = 15;
+export const SECOND_JOB_FOR = { swordsman: "knight", mage: "wizard",
+  archer: "hunter", acolyte: "archbishop", thief: "assassin",
+  brawler: "monk" };
+export function jobRank(job) {
+  return job === "novice" ? 0 : JOBS[job]?.tier === 2 ? 2 : JOBS[job] ? 1 : 0;
+}
 export const JOB_CHANGE_LEVEL = 5;
 export function sanitizeJob(v) { return JOBS[v] ? v : "novice"; }
-// prog = {level, job}; target = any first job (six, v1.9.0 complete)
+// prog = {level, job}. Novice Lv5 -> any first job (six); first job
+// Lv15 -> only its own second job (six lines, no jumping, one-way).
 export function jobChange(prog, target = "swordsman") {
   if (!JOBS[target] || target === "novice")
     return { ok: false, reason: "沒有這個職業" };
-  if (prog.job !== "novice")
-    return { ok: false, reason: `已經是${JOBS[prog.job].name}了，不能再轉職` };
-  if (prog.level < JOB_CHANGE_LEVEL)
-    return { ok: false, reason: `要 Lv.${JOB_CHANGE_LEVEL} 才能轉職（你 Lv.${prog.level}）` };
+  const cur = sanitizeJob(prog.job);
+  if (JOBS[target].tier === 2) {
+    if (cur !== JOBS[target].from)
+      return { ok: false, reason: `只有${JOBS[JOBS[target].from].name}能轉職${JOBS[target].name}（你現在是${JOBS[cur].name}）` };
+    if (prog.level < SECOND_JOB_LEVEL)
+      return { ok: false, reason: `要 Lv.${SECOND_JOB_LEVEL} 才能二轉${JOBS[target].name}（你 Lv.${prog.level}）` };
+  } else {
+    if (cur !== "novice")
+      return { ok: false, reason: `已經是${JOBS[cur].name}了，不能再轉職` };
+    if (prog.level < JOB_CHANGE_LEVEL)
+      return { ok: false, reason: `要 Lv.${JOB_CHANGE_LEVEL} 才能轉職（你 Lv.${prog.level}）` };
+  }
   prog.job = target;
   return { ok: true };
 }
@@ -288,9 +364,15 @@ export function jobChange(prog, target = "swordsman") {
 // every save through here against the currently stored save.
 export function mergeJobForSave(storedRaw, progJob) {
   const stored = parseSave(storedRaw);
-  if (stored && stored.job !== "novice" && sanitizeJob(progJob) === "novice")
+  const next = sanitizeJob(progJob);
+  if (!stored || stored.job === next) return next;
+  // never downgrade (second -> first/novice, first -> novice) and
+  // never side-grade to another line from a stale tab; only the
+  // stored job's own evolution may replace it.
+  if (SECOND_JOB_FOR[stored.job] === next) return next;
+  if (jobRank(stored.job) >= jobRank(next) && stored.job !== "novice")
     return stored.job;
-  return sanitizeJob(progJob);
+  return next;
 }
 // Read-back check after writing a save: the stored job must match.
 export function verifySavedJob(storedRaw, expectedJob) {
@@ -306,7 +388,7 @@ export const LOCK_RELEASE = 560;  // keep current lock up to here
 export const ATTACK_RANGE = 215;  // basic attack hits within this
 export const ARCHER_ATTACK_RANGE = 380; // archer shoots from afar (v1.8.0)
 export function attackRangeForJob(job) {
-  return job === "archer" ? ARCHER_ATTACK_RANGE : ATTACK_RANGE;
+  return job === "archer" || job === "hunter" ? ARCHER_ATTACK_RANGE : ATTACK_RANGE;
 }
 // monsters: [{key,x,y,dead}]; current = locked monster or null.
 // Keeps the current lock while alive and within release range, else

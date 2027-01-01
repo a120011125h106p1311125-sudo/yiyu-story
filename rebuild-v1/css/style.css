@@ -72,3 +72,9 @@ html,body{height:100%;overflow:hidden;background:#1a2b4a;font-family:"PingFang T
 .eq-empty{font-weight:800;color:#8a6a35;padding:4px 0}
 #dlgExtra{margin-top:10px}
 #dlgExtra:empty{margin-top:0}
+
+#btnQuest{position:absolute;top:calc(214px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));pointer-events:auto;font-weight:900;border-radius:18px;border:2px solid #b08a4f;background:rgba(255,252,240,.92);color:#5b3a1a;padding:7px 16px;cursor:pointer;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#questPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,94vw);max-height:78vh;overflow-y:auto;background:rgba(255,252,240,.97);border:3px solid #b08a4f;border-radius:16px;padding:14px 18px;pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.35);color:#5b3a1a;z-index:7}
+#btnQuestClose{float:right;font-weight:900;border-radius:16px;border:2px solid #b08a4f;background:#fff;color:#5b3a1a;padding:4px 14px;cursor:pointer}
+#questChip{pointer-events:auto;cursor:pointer}
+.quest-done{opacity:.55}

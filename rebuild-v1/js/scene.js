@@ -191,7 +191,7 @@ export const MAPS = {
     npcs: [
       { key: "town:guard", type: "guard", name: "洛德拉守衛", x: 1220, y: 1060 },
       { key: "town:resident", type: "resident", name: "居民小葵", x: 2080, y: 1300 },
-      { key: "town:blacksmith", type: "blacksmith", name: "鐵匠巴魯", x: 720, y: 1140 },
+      { key: "town:blacksmith", type: "blacksmith", name: "鐵匠巴魯", x: 820, y: 1240 },
       { key: "town:merchant", type: "merchant", name: "商人阿金", x: 2350, y: 1440 },
       { key: "town:residentMale", type: "residentMale", name: "居民小柏", x: 2020, y: 980 },
     ],
@@ -257,7 +257,7 @@ export const MAPS = {
       { key: "field:chick2", type: "chick", x: 1150, y: 800 },
       { key: "field:chick3", type: "chick", x: 1550, y: 980 },
       { key: "field:rabbit1", type: "rabbit", x: 520, y: 700 },
-      { key: "field:rabbit2", type: "rabbit", x: 1450, y: 420 },
+      { key: "field:rabbit2", type: "rabbit", x: 1490, y: 420 },
       { key: "field:rabbit3", type: "rabbit", x: 1050, y: 980 },
     ],
   },
@@ -328,11 +328,11 @@ export const MAPS = {
     monsters: [
       { key: "forest:moss1", type: "moss", x: 600, y: 420 },
       { key: "forest:moss2", type: "moss", x: 450, y: 800 },
-      { key: "forest:moss3", type: "moss", x: 350, y: 960 },
+      { key: "forest:moss3", type: "moss", x: 370, y: 980 },
       { key: "forest:shroom1", type: "shroom", x: 1500, y: 390 },
       { key: "forest:shroom2", type: "shroom", x: 680, y: 940 },
       { key: "forest:shroom3", type: "shroom", x: 1780, y: 470 },
-      { key: "forest:crab1", type: "crab", x: 700, y: 685 },
+      { key: "forest:crab1", type: "crab", x: 720, y: 765 },
       { key: "forest:crab2", type: "crab", x: 1240, y: 815 },
       { key: "forest:crab3", type: "crab", x: 1320, y: 1020 },
     ],
@@ -340,7 +340,7 @@ export const MAPS = {
   lanxi: {
     id: "lanxi", name: "嵐溪鎮", img: "lanxi.webp", w: 2048, h: 1152,
     bounds: { x0: 90, x1: 1938, y0: 250, y1: 1095 },
-    fountain: { x: 1120, y: 662, rx: 74, ry: 44 }, // plaza well pavilion
+    fountain: { x: 1120, y: 640, rx: 70, ry: 70 }, // plaza well pavilion
     // plaza/streets/grass + bridge & stairs; roofs/stream excluded
     walk: [
       [[620, 700], [760, 560], [900, 470], [980, 340], [1080, 300],
@@ -353,7 +353,7 @@ export const MAPS = {
       R("building", 140, 120, 470, 360),     // chapel NW
       R("building", 760, 170, 905, 300),     // small house N
       R("building", 800, 300, 1060, 500),    // house center-N
-      R("building", 1280, 330, 1560, 560),   // house NE of street
+      R("building", 1320, 330, 1560, 560),   // house NE of street
       R("building", 1280, 120, 1620, 320),   // houses NE hill
       R("building", 620, 380, 930, 600),     // house center-W
       R("building", 320, 430, 720, 680),     // inn W
@@ -404,8 +404,8 @@ export const MAPS = {
       FG("bridgeRailN", 920, [[520, 890], [700, 815], [880, 745],
         [990, 785], [982, 812], [880, 778], [712, 848], [545, 920]]),
     ],
-    spawn: { x: 1020, y: 660 },
-    safe: { x: 1020, y: 660, r: 260 },
+    spawn: { x: 980, y: 760 },
+    safe: { x: 980, y: 760, r: 260 },
     portals: [
       // v1.10.0: portal moved onto the street (was inside the house
       // block at 1140,380); arrive lands SW of the well, no bounce.
@@ -526,13 +526,13 @@ export const MAPS = {
     monsters: [
       { key: "eastbank:reed1", type: "reed", x: 1020, y: 520 },
       { key: "eastbank:reed2", type: "reed", x: 880, y: 660 },
-      { key: "eastbank:reed3", type: "reed", x: 1060, y: 635 },
+      { key: "eastbank:reed3", type: "reed", x: 1060, y: 615 },
       { key: "eastbank:tidecrab1", type: "tidecrab", x: 1050, y: 600 },
       { key: "eastbank:tidecrab2", type: "tidecrab", x: 745, y: 845 },
       { key: "eastbank:tidecrab3", type: "tidecrab", x: 700, y: 760 },
-      { key: "eastbank:jelly1", type: "jelly", x: 975, y: 705 },
-      { key: "eastbank:jelly2", type: "jelly", x: 840, y: 640 },
-      { key: "eastbank:turtle1", type: "turtle", x: 800, y: 925 },
+      { key: "eastbank:jelly1", type: "jelly", x: 975, y: 685 },
+      { key: "eastbank:jelly2", type: "jelly", x: 840, y: 660 },
+      { key: "eastbank:turtle1", type: "turtle", x: 760, y: 945 },
     ],
   },
   highland: {
@@ -765,7 +765,7 @@ export const MAPS = {
     ],
     npcs: [
       { key: "mistfall:innkeeper", type: "mistfallInnkeeper", name: "旅店老闆小瀑", x: 795, y: 800 },
-      { key: "mistfall:smith", type: "mistfallSmith", name: "鐵匠老岩", x: 1360, y: 640 },
+      { key: "mistfall:smith", type: "mistfallSmith", name: "鐵匠老岩", x: 1450, y: 700 },
       { key: "mistfall:resident", type: "mistfallResident", name: "居民小霧溪", x: 1015, y: 905 },
     ],
     monsters: [], // town: no monsters
@@ -946,14 +946,14 @@ export const MAPS = {
        [350, 580]],
     ],
     monsters: [
-      { key: "snowridge:snowfox1", type: "snowfox", x: 650, y: 700 },
-      { key: "snowridge:snowfox2", type: "snowfox", x: 800, y: 560 },
-      { key: "snowridge:snowfox3", type: "snowfox", x: 480, y: 780 },
+      { key: "snowridge:snowfox1", type: "snowfox", x: 650, y: 720 },
+      { key: "snowridge:snowfox2", type: "snowfox", x: 820, y: 580 },
+      { key: "snowridge:snowfox3", type: "snowfox", x: 580, y: 860 },
       { key: "snowridge:icemoth1", type: "icemoth", x: 1050, y: 520 },
       { key: "snowridge:icemoth2", type: "icemoth", x: 1150, y: 700 },
       { key: "snowridge:icemoth3", type: "icemoth", x: 700, y: 780 },
       { key: "snowridge:ridgestone1", type: "ridgestone", x: 900, y: 650 },
-      { key: "snowridge:ridgestone2", type: "ridgestone", x: 1150, y: 560 },
+      { key: "snowridge:ridgestone2", type: "ridgestone", x: 1150, y: 540 },
       { key: "snowridge:icedragon1", type: "icedragon", x: 1080, y: 480 },
     ],
   },
@@ -974,11 +974,13 @@ export const MAPS = {
       [[1080, 430], [1340, 430], [1340, 720], [1080, 720]], // market-plaza link
       [[580, 680], [920, 680], [920, 880], [580, 880]],   // west-plaza link
       [[680, 420], [980, 420], [980, 730], [680, 730]],   // plaza north link
+      [[850, 520], [900, 300], [970, 110], [1080, 110], [1100, 300],
+       [1080, 430], [980, 520]],             // north road to 熔霧谷
     ],
     blocks: [
       R("building", 70, 80, 700, 540),       // relay inn NW
       R("building", 650, 110, 900, 320),     // green-roof house N
-      R("building", 770, 250, 960, 430),     // red-roof house center
+      R("building", 770, 250, 900, 430),     // red-roof house center
       R("building", 1130, 60, 1330, 220),    // house NE
       R("building", 1280, 180, 1520, 380),   // stone house E
       R("building", 1780, 650, 2048, 900),   // house SE red roof
@@ -989,7 +991,7 @@ export const MAPS = {
       R("stall", 1840, 340, 2010, 480),      // market stall blue
       R("stall", 1720, 430, 1900, 590),      // market stall yellow
       R("stall", 1630, 590, 1800, 740),      // market stall teal S
-      E("well", 1020, 560, 88, 46),          // plaza well
+      E("well", 1040, 520, 80, 95),          // plaza well roof+base
       P("water", [[0, 830], [280, 800], [340, 920], [220, 1152],
                    [0, 1152]]),              // stream SW under bridge
       P("bridgeRail", [[285, 745], [430, 720], [440, 748], [295, 775]]),
@@ -1041,13 +1043,197 @@ export const MAPS = {
     safe: { x: 1020, y: 880, r: 260 },
     portals: [
       { x: 1020, y: 1075, r: 66, to: "snowridge", arrive: { x: 1020, y: 340 } },
+      { x: 1020, y: 150, r: 66, to: "lavavalley", arrive: { x: 1300, y: 880 } },
     ],
     npcs: [
-      { key: "snowpost:innkeeper", type: "snowpostInnkeeper", name: "驛站老闆小雪", x: 700, y: 640 },
-      { key: "snowpost:smith", type: "snowpostSmith", name: "鐵匠老松", x: 1620, y: 830 },
+      { key: "snowpost:innkeeper", type: "snowpostInnkeeper", name: "驛站老闆小雪", x: 880, y: 760 },
+      { key: "snowpost:smith", type: "snowpostSmith", name: "鐵匠老松", x: 1480, y: 830 },
       { key: "snowpost:resident", type: "snowpostResident", name: "居民小嶺", x: 1120, y: 800 },
     ],
     monsters: [], // town: no monsters
+  },
+  lavavalley: {
+    id: "lavavalley", name: "熔霧谷", img: "lavavalley.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 110, y1: 1095 },
+    fountain: null,
+    walk: [
+      [[1120, 1152], [1080, 980], [980, 850], [900, 700], [930, 540],
+       [1050, 390], [1120, 260], [1160, 110], [1340, 110], [1320, 260],
+       [1400, 390], [1430, 560], [1360, 720], [1280, 880], [1400, 1010],
+       [1480, 1152]],
+      [[250, 760], [420, 620], [650, 560], [850, 600], [900, 760],
+       [820, 900], [560, 900], [350, 850]],
+      [[120, 260], [260, 150], [650, 130], [820, 220], [760, 340],
+       [420, 360], [180, 340]],
+      [[620, 300], [900, 430], [850, 560], [560, 430]],
+      [[1300, 300], [1500, 260], [1600, 420], [1500, 620], [1320, 620],
+       [1260, 450]],
+      [[1350, 760], [1600, 760], [1750, 900], [1650, 1030],
+       [1400, 1000]],
+      [[760, 560], [1080, 560], [1080, 900], [760, 900]],
+      [[420, 200], [980, 200], [980, 640], [420, 640]],   // mine-ramp link
+      [[1180, 260], [1620, 260], [1620, 1040], [1180, 1040]], // east link
+    ],
+    blocks: [
+      R("mine", 150, 40, 420, 210),
+      P("sulfur", [[80, 430], [360, 380], [650, 470], [620, 610],
+                   [300, 650], [100, 580]]),
+      P("lava", [[1580, 80], [2048, 80], [2048, 1152], [1750, 1152],
+                 [1680, 900], [1580, 760], [1660, 560], [1540, 420],
+                 [1600, 240]]),
+      P("gorge", [[0, 700], [260, 760], [360, 920], [300, 1152],
+                  [0, 1152]]),
+      P("fence", [[620, 120], [820, 170], [815, 198], [615, 148]]),
+      P("fence", [[300, 620], [480, 660], [475, 688], [295, 648]]),
+      P("fence", [[850, 860], [1050, 920], [1045, 948], [845, 888]]),
+      P("fence", [[1450, 700], [1600, 760], [1595, 788], [1445, 728]]),
+      P("fence", [[1480, 930], [1680, 980], [1675, 1008], [1475, 958]]),
+      E("signpost", 1180, 260, 40, 22), E("signpost", 800, 500, 40, 22),
+      E("signpost", 580, 540, 40, 22), E("signpost", 420, 730, 40, 22),
+      E("cart", 520, 180, 60, 32), E("crate", 590, 150, 45, 28), E("cart", 620, 210, 60, 32),
+      E("cart", 730, 700, 62, 34), E("crate", 930, 300, 46, 26),
+      E("crate", 980, 330, 42, 24), E("tent", 780, 280, 70, 36),
+      E("rock", 880, 760, 52, 28), E("rock", 1050, 900, 56, 30),
+      E("rock", 1320, 470, 48, 26), E("rock", 1650, 880, 54, 30),
+      E("lamp", 1120, 180, 14, 9), E("lamp", 1360, 340, 14, 9),
+      E("lamp", 1120, 500, 14, 9), E("lamp", 1240, 650, 14, 9),
+      E("lamp", 1120, 920, 14, 9), E("lamp", 1480, 900, 14, 9),
+    ],
+    ellipses: [
+      E("tree", 820, 180, 42, 22), E("tree", 900, 300, 40, 21),
+      E("tree", 1390, 230, 42, 22), E("tree", 620, 620, 38, 20),
+      E("tree", 760, 650, 36, 19), E("tree", 1450, 760, 40, 21),
+      E("tree", 80, 300, 42, 22), E("tree", 480, 820, 38, 20),
+    ],
+    foreground: [
+      FG("mineCliff", 210, [[0, 0], [560, 0], [500, 140], [420, 210],
+        [150, 210], [40, 120], [0, 80]]),
+      FG("lavaFalls", 760, [[1580, 0], [2048, 0], [2048, 760],
+        [1680, 700], [1580, 420]]),
+      fgTree(820, 180, 95, 230), fgTree(900, 300, 95, 230),
+      fgTree(1390, 230, 95, 230), fgTree(620, 620, 90, 215),
+      fgTree(1450, 760, 95, 230),
+      ...fgRail("fenceW",
+        [[305, 635], [390, 655], [475, 672]],
+        [[308, 660], [393, 680], [478, 697]], 30),
+      ...fgRail("fenceS",
+        [[855, 875], [950, 905], [1045, 932]],
+        [[858, 900], [953, 930], [1048, 957]], 30),
+    ],
+    spawn: { x: 1300, y: 900 },
+    safe: { x: 1300, y: 900, r: 240 },
+    portals: [
+      { x: 1300, y: 1075, r: 66, to: "snowpost", arrive: { x: 1020, y: 340 } },
+      { x: 1240, y: 150, r: 66, to: "lavapost", arrive: { x: 1020, y: 880 } },
+    ],
+    npcs: [],
+    monsterZone: [
+      [[500, 650], [800, 580], [1000, 620], [1250, 760], [1150, 930],
+       [800, 920], [520, 820]],
+      [[250, 300], [600, 240], [760, 340], [620, 430], [300, 420]],
+      [[1320, 360], [1500, 320], [1560, 500], [1450, 620], [1300, 560]],
+      [[980, 360], [1280, 330], [1380, 520], [1280, 760], [1020, 760],
+       [930, 540]],                          // central path (dragon/moth)
+    ],
+    monsters: [
+      { key: "lavavalley:lavalizard1", type: "lavalizard", x: 700, y: 780 },
+      { key: "lavavalley:lavalizard2", type: "lavalizard", x: 950, y: 700 },
+      { key: "lavavalley:lavalizard3", type: "lavalizard", x: 580, y: 820 },
+      { key: "lavavalley:sulfurmoth1", type: "sulfurmoth", x: 610, y: 670 },
+      { key: "lavavalley:sulfurmoth2", type: "sulfurmoth", x: 1100, y: 560 },
+      { key: "lavavalley:sulfurmoth3", type: "sulfurmoth", x: 1450, y: 480 },
+      { key: "lavavalley:valleystone1", type: "valleystone", x: 850, y: 820 },
+      { key: "lavavalley:valleystone2", type: "valleystone", x: 650, y: 300 },
+      { key: "lavavalley:firedragon1", type: "firedragon", x: 1180, y: 430 },
+    ],
+  },
+  lavapost: {
+    id: "lavapost", name: "熔谷驛", img: "lavapost.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 110, y1: 1095 },
+    fountain: null,
+    walk: [
+      [[650, 1152], [700, 920], [560, 760], [650, 560], [820, 430],
+       [1050, 380], [1300, 430], [1500, 560], [1700, 760], [1850, 900],
+       [1750, 1050], [1450, 1000], [1250, 900], [1200, 1152]],
+      [[250, 760], [520, 650], [650, 760], [520, 900], [300, 900]],
+      [[820, 430], [900, 250], [1050, 140], [1200, 250], [1250, 430]],
+      [[560, 620], [900, 620], [900, 900], [560, 900]],
+      [[1080, 430], [1420, 430], [1420, 820], [1080, 820]],
+    ],
+    blocks: [
+      R("building", 250, 40, 760, 430),
+      R("building", 700, 80, 900, 300),
+      R("building", 820, 0, 1120, 180),
+      R("building", 1080, 40, 1320, 230),
+      R("building", 1280, 90, 1540, 330),
+      R("building", 1540, 220, 1850, 500),
+      R("building", 1720, 380, 2048, 650),
+      R("stall", 1360, 430, 1560, 600),
+      R("stall", 1480, 500, 1680, 670),
+      R("stall", 1580, 580, 1800, 760),
+      R("stall", 1660, 680, 1900, 880),
+      E("well", 1020, 540, 105, 95),
+      E("monument", 1160, 300, 90, 70),
+      P("water", [[0, 520], [220, 600], [300, 820], [180, 1152],
+                  [0, 1152]]),
+      P("bridgeRail", [[420, 650], [560, 620], [570, 648], [430, 680]]),
+      P("bridgeRail", [[430, 790], [570, 820], [560, 848], [420, 818]]),
+      P("fence", [[650, 760], [820, 820], [815, 848], [645, 788]]),
+      P("fence", [[1520, 900], [1720, 950], [1715, 978], [1515, 928]]),
+      P("wall", [[700, 900], [920, 900], [920, 1010], [700, 1010]]),
+      P("wall", [[1120, 900], [1400, 900], [1400, 1010], [1120, 1010]]),
+      E("bench", 650, 620, 34, 16), E("bench", 880, 700, 34, 16),
+      E("bench", 1180, 700, 34, 16), E("bench", 1080, 210, 34, 16),
+      E("table", 640, 460, 46, 24), E("table", 700, 500, 46, 24),
+      E("planter", 820, 820, 38, 19), E("planter", 1240, 640, 38, 19),
+      E("crate", 1320, 760, 42, 24), E("barrel", 1580, 820, 36, 20),
+      E("crate", 1620, 790, 55, 30),
+      E("signpost", 700, 560, 40, 22), E("signpost", 1320, 620, 40, 22),
+      E("signpost", 780, 720, 40, 22),
+    ],
+    ellipses: [
+      E("tree", 240, 220, 48, 25), E("tree", 180, 430, 46, 24),
+      E("tree", 1880, 300, 44, 23), E("tree", 1960, 760, 48, 25),
+      E("tree", 1380, 860, 46, 24), E("tree", 820, 760, 42, 22),
+      E("lamp", 760, 560, 12, 8), E("lamp", 1280, 500, 12, 8),
+      E("lamp", 1140, 760, 12, 8), E("lamp", 680, 820, 12, 8),
+      E("lamp", 920, 980, 12, 8), E("lamp", 1120, 980, 12, 8),
+    ],
+    foreground: [
+      fgRect("inn", 250, 40, 760, 430),
+      fgRect("houseBlue", 700, 80, 900, 300),
+      fgRect("houseN", 1080, 40, 1320, 230),
+      fgRect("houseNE", 1280, 90, 1540, 330),
+      fgRect("houseE", 1540, 220, 1850, 500),
+      fgRect("houseSE", 1720, 380, 2048, 650),
+      fgRect("stall", 1360, 430, 1560, 600),
+      fgRect("stall", 1480, 500, 1680, 670),
+      fgRect("stall", 1580, 580, 1800, 760),
+      fgRect("stall", 1660, 680, 1900, 880),
+      FG("well", 635, [[925, 430], [1020, 390], [1115, 430],
+        [1100, 590], [1020, 635], [940, 590]]),
+      FG("monument", 370, [[1080, 170], [1160, 130], [1240, 170],
+        [1230, 330], [1160, 370], [1090, 330]]),
+      fgTree(240, 220, 110, 260), fgTree(180, 430, 105, 250),
+      fgTree(1960, 760, 110, 260), fgTree(1380, 860, 105, 250),
+      ...fgRail("bridgeRailN",
+        [[430, 665], [500, 645], [565, 632]],
+        [[433, 688], [503, 668], [568, 655]], 34),
+      ...fgRail("bridgeRailS",
+        [[440, 805], [505, 822], [565, 835]],
+        [[443, 830], [508, 847], [568, 860]], 34),
+    ],
+    spawn: { x: 1020, y: 880 },
+    safe: { x: 1020, y: 880, r: 260 },
+    portals: [
+      { x: 1020, y: 1075, r: 66, to: "lavavalley", arrive: { x: 1240, y: 340 } },
+    ],
+    npcs: [
+      { key: "lavapost:innkeeper", type: "lavapostInnkeeper", name: "驛站老闆小焰", x: 760, y: 620 },
+      { key: "lavapost:smith", type: "lavapostSmith", name: "鐵匠老岩漿", x: 1550, y: 860 },
+      { key: "lavapost:resident", type: "lavapostResident", name: "居民小熔", x: 980, y: 760 },
+    ],
+    monsters: [],
   },
 };
 
@@ -1128,6 +1314,19 @@ export const MONSTER_TYPES = {
           speed: 60, hopAmp: 8, exp: 2400, gold: [850, 1200],
           drop: { icon: 19, name: "冰龍鱗" }, displayH: 160,
           rareChance: 1, headOffs: [135.3, 132.8, 136.2, 136.2] },
+  lavalizard: { name: "熔岩蜥", img: "lavalizard.webp", hp: 900, dmg: [30, 30],
+          speed: 125, hopAmp: 16, exp: 340, gold: [88, 132],
+          drop: { icon: 20, name: "熔蜥燼鱗" }, headOffs: [66, 64.5, 57.5, 54] },
+  sulfurmoth: { name: "硫磺蛾", img: "sulfurmoth.webp", hp: 980, dmg: [32, 32],
+          speed: 95, hopAmp: 18, exp: 380, gold: [98, 148],
+          drop: { icon: 21, name: "硫磺蛾翼" }, headOffs: [68, 69, 70, 62.5] },
+  valleystone: { name: "谷石靈", img: "valleystone.webp", hp: 1250, dmg: [34, 34],
+          speed: 70, hopAmp: 8, exp: 450, gold: [115, 172],
+          drop: { icon: 22, name: "谷石晶片" }, headOffs: [71, 71.5, 63, 71] },
+  firedragon: { name: "熔谷炎龍", img: "firedragon.webp", hp: 7200, dmg: [50, 50],
+          speed: 60, hopAmp: 8, exp: 3200, gold: [1100, 1550],
+          drop: { icon: 23, name: "炎龍鱗" }, displayH: 170,
+          rareChance: 1, headOffs: [144.3, 145.2, 129.2, 146.9] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {
@@ -1145,6 +1344,9 @@ export const NPC_TYPES = {
   snowpostInnkeeper: { img: "snowpost-innkeeper.webp" },
   snowpostSmith: { img: "snowpost-smith.webp" },
   snowpostResident: { img: "snowpost-resident.webp" },
+  lavapostInnkeeper: { img: "lavapost-innkeeper.webp" },
+  lavapostSmith: { img: "lavapost-smith.webp" },
+  lavapostResident: { img: "lavapost-resident.webp" },
 };
 
 export const SPAWN = MAPS.town.spawn;

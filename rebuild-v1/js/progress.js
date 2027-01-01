@@ -31,7 +31,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 65; // v1.18.0: Lv cap 60 -> 65 (old saves clamp up)
+export const MAX_LEVEL = 70; // v1.19.0: Lv cap 65 -> 70 (old saves clamp up)
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -156,6 +156,10 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "瀑石板甲": 1320,
                              "雪狐尾毛": 48, "冰蛾翼": 64, "嶺石晶片": 74,
                              "冰龍鱗": 340,
+                             "熔蜥燼鱗": 72, "硫磺蛾翼": 88, "谷石晶片": 96, "炎龍鱗": 520,
+                             "熔晶長劍": 2240, "熔霧法杖": 2360, "玄武長弓": 2160,
+                             "晨焰權杖": 2080, "黑曜雙匕": 2280, "熔岩拳套": 2240,
+                             "炎龍鱗甲": 1880, "熔谷法袍": 1760, "黑鋼板甲": 2280,
                              "冰晶長劍": 1720, "霜嶺法杖": 1820,
                              "雪松長弓": 1660, "晨雪權杖": 1620,
                              "冰龍雙匕": 1780, "霜龍拳套": 1720,
@@ -242,6 +246,16 @@ export const EQUIPMENT = [
   { name: "冰龍鱗甲", slot: "armor", icon: 41, atk: 0, def: 36, price: 3600 },
   { name: "雪嶺法袍", slot: "armor", icon: 42, atk: 0, def: 34, price: 3400 },
   { name: "霜鋼板甲", slot: "armor", icon: 43, atk: 0, def: 38, price: 4400 },
+  // lavavalley tier (v1.19.0, Lv60-70): sold by 鐵匠老岩漿
+  { name: "熔晶長劍", slot: "weapon", icon: 44, atk: 76, def: 0, price: 5600 },
+  { name: "熔霧法杖", slot: "weapon", icon: 45, atk: 78, def: 0, price: 5900 },
+  { name: "玄武長弓", slot: "weapon", icon: 46, atk: 75, def: 0, price: 5400 },
+  { name: "晨焰權杖", slot: "weapon", icon: 47, atk: 74, def: 0, price: 5200 },
+  { name: "黑曜雙匕", slot: "weapon", icon: 48, atk: 77, def: 0, price: 5700 },
+  { name: "熔岩拳套", slot: "weapon", icon: 49, atk: 76, def: 0, price: 5600 },
+  { name: "炎龍鱗甲", slot: "armor", icon: 50, atk: 0, def: 42, price: 4700 },
+  { name: "熔谷法袍", slot: "armor", icon: 51, atk: 0, def: 40, price: 4400 },
+  { name: "黑鋼板甲", slot: "armor", icon: 52, atk: 0, def: 44, price: 5700 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
@@ -262,6 +276,8 @@ export const CRAFT_RECIPES = [
   // snowridge mid tier crafted by 老松 from 雪霧嶺 drops (v1.18.0)
   { name: "冰晶長劍", gold: 1250, materials: { "雪狐尾毛": 4, "嶺石晶片": 3 } },
   { name: "冰龍鱗甲", gold: 1100, materials: { "嶺石晶片": 3, "冰蛾翼": 2 } },
+  { name: "熔晶長劍", gold: 1600, materials: { "熔蜥燼鱗": 4, "谷石晶片": 3 } },
+  { name: "炎龍鱗甲", gold: 1450, materials: { "谷石晶片": 3, "硫磺蛾翼": 2 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -317,80 +333,89 @@ export function unequipItem(state, slot) {
 export function damageTaken(raw, def) { return Math.max(1, raw - def); }
 
 // --- quests: guard field patrol (v1.4.0) + forest quests (v1.7.0) ---
-export const QUEST = { name: "南郊巡邏委託", need: 10, mapId: "field",
+export const QUEST = { name: "南郊巡邏委託", need: 10, minLevel: 1, mapId: "field",
                        rewardGold: 120, rewardItem: "紅藥水", rewardCount: 3 };
 // v1.7.0: guard's forest hunt + merchant's mushroom-cap collection.
-export const QUEST2 = { name: "南林清剿委託", need: 12, mapId: "forest",
+export const QUEST2 = { name: "南林清剿委託", need: 12, minLevel: 1, mapId: "forest",
                         rewardGold: 220, rewardItem: "紅藥水", rewardCount: 5 };
-export const QUEST3 = { name: "菇傘片收集", need: 5, item: "菇傘片",
+export const QUEST3 = { name: "菇傘片收集", need: 5, minLevel: 1, item: "菇傘片",
                         rewardGold: 180, rewardItem: "紅藥水", rewardCount: 2 };
 // v1.8.0: guard's crab hunt, chains the forest (one-time, like the rest).
-export const QUEST4 = { name: "溪石蟹討伐", need: 8, mapId: "forest",
+export const QUEST4 = { name: "溪石蟹討伐", need: 8, minLevel: 1, mapId: "forest",
                         monsterType: "crab",
                         rewardGold: 300, rewardItem: "紅藥水", rewardCount: 6 };
 // Kill quest variant that only counts one monster type on the quest map.
 // v1.9.0: Lanxi guard's forest sweep, chains the new town (one-time).
-export const QUEST5 = { name: "嵐溪鎮巡守委託", need: 12, mapId: "forest",
+export const QUEST5 = { name: "嵐溪鎮巡守委託", need: 12, minLevel: 15, mapId: "forest",
                         rewardGold: 420, rewardItem: "紅藥水", rewardCount: 8 };
 // v1.10.0 Lanxi quests: merchant crab-shell collection + resident's
 // crab hunt (both one-time, save-persisted, old saves default to none).
-export const QUEST6 = { name: "蟹殼片收集", need: 6, item: "蟹殼片",
+export const QUEST6 = { name: "蟹殼片收集", need: 6, minLevel: 15, item: "蟹殼片",
                         rewardGold: 520, rewardItem: "紅藥水", rewardCount: 6 };
-export const QUEST7 = { name: "溪邊清剿委託", need: 10, mapId: "forest",
+export const QUEST7 = { name: "溪邊清剿委託", need: 10, minLevel: 15, mapId: "forest",
                         monsterType: "crab",
                         rewardGold: 600, rewardItem: "紅藥水", rewardCount: 10 };
 // v1.12.0 new quests (one-time, save-persisted, old saves default none)
-export const QUEST8 = { name: "南林深巡委託", need: 15, mapId: "forest",
+export const QUEST8 = { name: "南林深巡委託", need: 15, minLevel: 1, mapId: "forest",
                         rewardGold: 750, rewardItem: "紅藥水", rewardCount: 12 };
-export const QUEST9 = { name: "苔芽葉收集", need: 6, item: "苔芽葉",
+export const QUEST9 = { name: "苔芽葉收集", need: 6, minLevel: 15, item: "苔芽葉",
                         rewardGold: 650, rewardItem: "紅藥水", rewardCount: 8 };
 // v1.13.0 new quests (one-time, save-persisted, old saves default none)
-export const QUEST10 = { name: "南林終巡委託", need: 18, mapId: "forest",
+export const QUEST10 = { name: "南林終巡委託", need: 18, minLevel: 1, mapId: "forest",
                         rewardGold: 900, rewardItem: "紅藥水", rewardCount: 15 };
-export const QUEST11 = { name: "蟹殼精收集", need: 8, item: "蟹殼片",
+export const QUEST11 = { name: "蟹殼精收集", need: 8, minLevel: 15, item: "蟹殼片",
                         rewardGold: 850, rewardItem: "紅藥水", rewardCount: 10 };
 // v1.14.0 east-bank quests (one-time, save-persisted, old saves none)
-export const QUEST12 = { name: "東岸清剿委託", need: 15, mapId: "eastbank",
+export const QUEST12 = { name: "東岸清剿委託", need: 15, minLevel: 35, mapId: "eastbank",
                         rewardGold: 1100, rewardItem: "紅藥水", rewardCount: 15 };
-export const QUEST13 = { name: "礁岩巨龜討伐", need: 1, mapId: "eastbank",
+export const QUEST13 = { name: "礁岩巨龜討伐", need: 1, minLevel: 35, mapId: "eastbank",
                         monsterType: "turtle",
                         rewardGold: 1500, rewardItem: "紅藥水", rewardCount: 20 };
-export const QUEST14 = { name: "蘆葦穗收集", need: 8, item: "蘆葦穗",
+export const QUEST14 = { name: "蘆葦穗收集", need: 8, minLevel: 35, item: "蘆葦穗",
                         rewardGold: 1000, rewardItem: "紅藥水", rewardCount: 12 };
 // v1.15.0 new quests (one-time, save-persisted, old saves default none)
-export const QUEST15 = { name: "東岸深巡委託", need: 20, mapId: "eastbank",
+export const QUEST15 = { name: "東岸深巡委託", need: 20, minLevel: 35, mapId: "eastbank",
                         rewardGold: 1400, rewardItem: "紅藥水", rewardCount: 18 };
-export const QUEST16 = { name: "霧燈芯收集", need: 8, item: "霧燈芯",
+export const QUEST16 = { name: "霧燈芯收集", need: 8, minLevel: 35, item: "霧燈芯",
                         rewardGold: 1300, rewardItem: "紅藥水", rewardCount: 15 };
 // v1.16.0 highland quests (one-time, save-persisted, old saves none)
-export const QUEST17 = { name: "高地清剿委託", need: 18, mapId: "highland",
+export const QUEST17 = { name: "高地清剿委託", need: 18, minLevel: 45, mapId: "highland",
                         rewardGold: 1800, rewardItem: "紅藥水", rewardCount: 20 };
-export const QUEST18 = { name: "霧瀑巨猿討伐", need: 1, mapId: "highland",
+export const QUEST18 = { name: "霧瀑巨猿討伐", need: 1, minLevel: 45, mapId: "highland",
                         monsterType: "ape",
                         rewardGold: 2400, rewardItem: "紅藥水", rewardCount: 25 };
-export const QUEST19 = { name: "松螢粉收集", need: 8, item: "松螢粉",
+export const QUEST19 = { name: "松螢粉收集", need: 8, minLevel: 45, item: "松螢粉",
                         rewardGold: 1700, rewardItem: "紅藥水", rewardCount: 18 };
 // v1.17.0 northfoot quests (one-time, save-persisted, old saves none)
-export const QUEST20 = { name: "北麓清剿委託", need: 20, mapId: "northfoot",
+export const QUEST20 = { name: "北麓清剿委託", need: 20, minLevel: 50, mapId: "northfoot",
                         rewardGold: 2600, rewardItem: "紅藥水", rewardCount: 25 };
-export const QUEST21 = { name: "霧瀑古龍討伐", need: 1, mapId: "northfoot",
+export const QUEST21 = { name: "霧瀑古龍討伐", need: 1, minLevel: 50, mapId: "northfoot",
                         monsterType: "mistdragon",
                         rewardGold: 3400, rewardItem: "紅藥水", rewardCount: 30 };
-export const QUEST22 = { name: "霧蛾翼收集", need: 8, item: "霧蛾翼",
+export const QUEST22 = { name: "霧蛾翼收集", need: 8, minLevel: 50, item: "霧蛾翼",
                         rewardGold: 2400, rewardItem: "紅藥水", rewardCount: 22 };
 // v1.18.0 snowridge quests (one-time, save-persisted, old saves none)
-export const QUEST23 = { name: "雪嶺清剿委託", need: 22, mapId: "snowridge",
+export const QUEST23 = { name: "雪嶺清剿委託", need: 22, minLevel: 55, mapId: "snowridge",
                         rewardGold: 3200, rewardItem: "紅藥水", rewardCount: 35 };
-export const QUEST24 = { name: "雪嶺冰龍討伐", need: 1, mapId: "snowridge",
+export const QUEST24 = { name: "雪嶺冰龍討伐", need: 1, minLevel: 55, mapId: "snowridge",
                         monsterType: "icedragon",
                         rewardGold: 4200, rewardItem: "紅藥水", rewardCount: 40 };
-export const QUEST25 = { name: "冰蛾翼收集", need: 8, item: "冰蛾翼",
+export const QUEST25 = { name: "冰蛾翼收集", need: 8, minLevel: 55, item: "冰蛾翼",
                         rewardGold: 3000, rewardItem: "紅藥水", rewardCount: 28 };
+export const QUEST26 = { name: "熔谷清剿委託", need: 24, minLevel: 60, mapId: "lavavalley",
+                        rewardGold: 4000, rewardItem: "紅藥水", rewardCount: 45 };
+export const QUEST27 = { name: "熔谷炎龍討伐", need: 1, minLevel: 60, mapId: "lavavalley",
+                        monsterType: "firedragon",
+                        rewardGold: 5400, rewardItem: "紅藥水", rewardCount: 50 };
+export const QUEST28 = { name: "硫磺蛾翼收集", need: 8, minLevel: 60, item: "硫磺蛾翼",
+                        rewardGold: 3800, rewardItem: "紅藥水", rewardCount: 38 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
 }
-export function acceptQuest(quest) {
+export function acceptQuest(quest, def = null, level = MAX_LEVEL) {
+  if (def && level < (def.minLevel || 1))
+    return { ok: false, reason: `要 Lv.${def.minLevel} 才能接${def.name}` };
   if (quest.status === "active") return { ok: false, reason: "委託進行中" };
   if (quest.status === "done") return { ok: false, reason: "委託已完成" };
   quest.status = "active"; quest.kills = 0;
@@ -505,9 +530,23 @@ export const QUEST_GUIDES = [
   { id: "quest25", def: QUEST25, npcKey: "snowpost:innkeeper", npcName: "驛站老闆小雪",
     mapId: "snowpost", mapName: "雪嶺驛",
     route: "雪霧嶺冰晶蛾掉冰蛾翼，再回雪嶺驛驛站找小雪" },
+  { id: "quest26", def: QUEST26, npcKey: "lavapost:resident", npcName: "居民小熔",
+    mapId: "lavapost", mapName: "熔谷驛",
+    route: "雪嶺驛往北→熔霧谷往北→熔谷驛廣場找小熔接清剿，再回熔霧谷" },
+  { id: "quest27", def: QUEST27, npcKey: "lavapost:resident", npcName: "居民小熔",
+    mapId: "lavapost", mapName: "熔谷驛",
+    route: "熔谷驛往南→熔霧谷打熔谷炎龍，再回熔谷驛找小熔" },
+  { id: "quest28", def: QUEST28, npcKey: "lavapost:innkeeper", npcName: "驛站老闆小焰",
+    mapId: "lavapost", mapName: "熔谷驛",
+    route: "熔霧谷硫磺蛾掉硫磺蛾翼，再回熔谷驛驛站找小焰" },
 ];
-export function questGuideState(states, bag) {
-  return QUEST_GUIDES.map((g) => {
+export function questGuideState(states, bag, level = MAX_LEVEL) {
+  return QUEST_GUIDES.filter((g) => {
+    const q = states[g.id] || { status: "none", kills: 0 };
+    // v1.19.0: not-yet-unlocked quests are invisible in panel/markers;
+    // already active/done quests stay visible at any level.
+    return q.status !== "none" || level >= (g.def.minLevel || 1);
+  }).map((g) => {
     const q = states[g.id] || { status: "none", kills: 0 };
     const have = g.def.item ? (bag.get(g.def.item) || 0) : q.kills;
     const ready = q.status === "active" && have >= g.def.need;
@@ -515,7 +554,8 @@ export function questGuideState(states, bag) {
       : q.status === "active" ? "active" : "available";
     const marker = status === "ready" ? "?" : status === "available" ? "!"
       : status === "active" ? "…" : "";
-    return { ...g, status, marker, have: Math.min(have, g.def.need),
+    return { ...g, status, marker, minLevel: g.def.minLevel || 1,
+             have: Math.min(have, g.def.need),
              need: g.def.need,
              label: `${g.def.name}｜${g.mapName}・${g.npcName}` };
   });
@@ -616,6 +656,25 @@ export function mergeJobForSave(storedRaw, progJob) {
     return stored.job;
   return next;
 }
+// v1.19.0 level-save hardening: a stale tab/state auto-saving must
+// never downgrade level/exp either (Lv55 -> 50 -> 60 across loads).
+// The higher progression always wins; equal level keeps higher exp.
+export function mergeProgressForSave(storedRaw, prog) {
+  const level = Math.round(clamp(prog.level, 1, MAX_LEVEL, 1));
+  const exp = level >= MAX_LEVEL ? 0
+    : Math.floor(clamp(prog.exp, 0, expNeed(level) - 1, 0));
+  const stored = parseSave(storedRaw);
+  if (!stored) return { level, exp };
+  if (stored.level > level) return { level: stored.level, exp: stored.exp };
+  if (stored.level === level && stored.exp > exp)
+    return { level, exp: stored.exp };
+  return { level, exp };
+}
+export function verifySavedProgress(storedRaw, expected) {
+  const stored = parseSave(storedRaw);
+  return !!stored && stored.level === expected.level &&
+         stored.exp === expected.exp;
+}
 // Read-back check after writing a save: the stored job must match.
 export function verifySavedJob(storedRaw, expectedJob) {
   const stored = parseSave(storedRaw);
@@ -683,7 +742,10 @@ export function serializeSave(s) {
     quest22: s.quest22 || { status: "none", kills: 0 },
     quest23: s.quest23 || { status: "none", kills: 0 },
     quest24: s.quest24 || { status: "none", kills: 0 },
-    quest25: s.quest25 || { status: "none", kills: 0 } });
+    quest25: s.quest25 || { status: "none", kills: 0 },
+    quest26: s.quest26 || { status: "none", kills: 0 },
+    quest27: s.quest27 || { status: "none", kills: 0 },
+    quest28: s.quest28 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -738,18 +800,21 @@ export function parseSave(raw) {
   const quest23 = parseQuest(o.quest23, QUEST23);
   const quest24 = parseQuest(o.quest24, QUEST24);
   const quest25 = parseQuest(o.quest25, QUEST25);
+  const quest26 = parseQuest(o.quest26, QUEST26);
+  const quest27 = parseQuest(o.quest27, QUEST27);
+  const quest28 = parseQuest(o.quest28, QUEST28);
   return {
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
     quest9, quest10, quest11, quest12, quest13, quest14, quest15, quest16,
     quest17, quest18, quest19, quest20, quest21, quest22,
-    quest23, quest24, quest25,
+    quest23, quest24, quest25, quest26, quest27, quest28,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),
     bag,
     mapId: ["field", "forest", "lanxi", "eastbank", "highland",
-            "mistfall", "northfoot", "snowridge", "snowpost"].includes(o.mapId)
+            "mistfall", "northfoot", "snowridge", "snowpost", "lavavalley", "lavapost"].includes(o.mapId)
       ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
     y: clamp(o.y, 250, 1660, 1120),

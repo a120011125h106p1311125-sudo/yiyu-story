@@ -13,7 +13,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 20; // v1.9.0: Lv cap 15 -> 20
+export const MAX_LEVEL = 25; // v1.10.0: Lv cap 20 -> 25
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -203,6 +203,13 @@ export const QUEST4 = { name: "溪石蟹討伐", need: 8, mapId: "forest",
 // v1.9.0: Lanxi guard's forest sweep, chains the new town (one-time).
 export const QUEST5 = { name: "嵐溪鎮巡守委託", need: 12, mapId: "forest",
                         rewardGold: 420, rewardItem: "紅藥水", rewardCount: 8 };
+// v1.10.0 Lanxi quests: merchant crab-shell collection + resident's
+// crab hunt (both one-time, save-persisted, old saves default to none).
+export const QUEST6 = { name: "蟹殼片收集", need: 6, item: "蟹殼片",
+                        rewardGold: 520, rewardItem: "紅藥水", rewardCount: 6 };
+export const QUEST7 = { name: "溪邊清剿委託", need: 10, mapId: "forest",
+                        monsterType: "crab",
+                        rewardGold: 600, rewardItem: "紅藥水", rewardCount: 10 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -331,7 +338,9 @@ export function serializeSave(s) {
     quest2: s.quest2 || { status: "none", kills: 0 },
     quest3: s.quest3 || { status: "none", kills: 0 },
     quest4: s.quest4 || { status: "none", kills: 0 },
-    quest5: s.quest5 || { status: "none", kills: 0 } });
+    quest5: s.quest5 || { status: "none", kills: 0 },
+    quest6: s.quest6 || { status: "none", kills: 0 },
+    quest7: s.quest7 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -366,8 +375,11 @@ export function parseSave(raw) {
   const quest3 = parseQuest(o.quest3, QUEST3);
   const quest4 = parseQuest(o.quest4, QUEST4);
   const quest5 = parseQuest(o.quest5, QUEST5);
+  const quest6 = parseQuest(o.quest6, QUEST6);
+  const quest7 = parseQuest(o.quest7, QUEST7);
   return {
-    equip, quest, quest2, quest3, quest4, quest5, job: sanitizeJob(o.job),
+    equip, quest, quest2, quest3, quest4, quest5, quest6, quest7,
+    job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),

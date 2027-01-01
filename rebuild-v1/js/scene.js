@@ -1,124 +1,143 @@
 // World = painted map image. Screen y is depth (z): moving up/down
 // changes y only, left/right changes x only.
-// v1.4.0: market stall blocks cover the WHOLE stall footprint (canopy
-// projection + counter base, re-measured on the art) - v1.3.0 only blocked
-// the canopy band, so the player could walk onto the counter/roof front.
-// Umbrella tables block at the table ellipse (umbrella edge walkable).
-// v1.3.0: town (central) enlarged 1.5x linear (2048x1152 -> 3072x1728,
-// area 2.25x) with a newly painted whole map; character size and camera
-// unchanged. Field stays 2048x1152. Each map carries its own w/h.
-// Collision data is re-measured on the new art: rect blocks (buildings,
-// stalls, crates, fences, flower beds, benches, water, bridge rails) and
-// ellipse blocks (tree trunks - canopy stays walkable, lamps, fountain).
+//
+// v1.10.0 collision rework (v1.9.0 return: walk through walls/towers/
+// river/bridge rails/fountain, stand on roofs, pass through NPCs).
+// Root causes found by overlaying the old data on the art:
+//  1. Only block rects/ellipses existed; the walkable bounds covered
+//     background scenery (roofs, castle walls, river banks, hills)
+//     that had no block at all, so the feet point could legally stand
+//     there and the sprite body covered the roof/wall.
+//  2. Several blocks were measured off the painted object (pond west
+//     half, diagonal stone walls/fences, Lanxi bridge rails, well),
+//     leaving gaps beside the block that are still inside the object.
+//  3. Collision was a single point (no footprint radius), so the body
+//     overlapped walls/rails/NPCs even when the feet point was legal,
+//     and NPCs had no obstacle at all.
+//  4. Movement was one step per frame + push-to-nearest-edge, so a
+//     laggy frame could step over a thin fence/rail (tunnelling).
+// Fix: every map now has explicit WALKABLE polygons (roads/plaza/grass
+// actually painted as ground) minus re-measured blocks (rect / ellipse
+// / polygon for diagonal walls, rails and stream banks). Anything not
+// painted as ground - roofs, walls, towers, water, hills - is blocked
+// by construction. Movement uses a footprint radius, axis-separated
+// substeps (tryMove) so thin rails cannot be tunnelled, and NPC bodies
+// are dynamic obstacles (npcObstacles) for the player + auto-walk A*,
+// which shares the exact same isBlocked data.
 export const AGGRO_R = 340;
-// v1.5.0: monster damage lowered for new players (poring 4 / chick 3 /
-// rabbit 6, flat; armor DEF still reduces, min 1 through).
-// Talk interaction range: dialog opens only within this distance.
 export const TALK_RANGE = 120;
 export const DROP_LABEL_R = 280; // rare-drop label shows only within this
+export const PLAYER_R = 26;      // player footprint radius (x; y is 0.55x)
+export const MONSTER_R = 18;
 
 const R = (kind, x0, y0, x1, y1) => ({ kind, x0, y0, x1, y1 });
 const E = (kind, x, y, rx, ry) => ({ kind, x, y, rx, ry });
+const P = (kind, poly) => ({ kind, poly });
 
 // Map names are original (similar feel, not RO names) per owner decision.
+// Coordinates are world units = painted image scaled to map w/h
+// (town art 2560x1440 drawn at 3072x1728, others 2048x1152 1:1).
 export const MAPS = {
   town: {
     id: "town", name: "洛德拉城", img: "town.webp", w: 3072, h: 1728,
-    bounds: { x0: 150, x1: 2922, y0: 600, y1: 1660 },
-    fountain: { x: 1550, y: 820, rx: 300, ry: 135 },
+    bounds: { x0: 420, x1: 3020, y0: 470, y1: 1660 },
+    fountain: { x: 1560, y: 860, rx: 335, ry: 145 },
+    // painted ground only: plaza + streets + market + forge yard +
+    // bridge/gate corridor. Church/tower/houses/walls/river excluded.
+    walk: [
+      [[560, 900], [760, 760], [980, 620], [1180, 560], [1450, 545],
+       [1920, 545], [2080, 620], [2280, 700], [2380, 820], [2380, 1000],
+       [2200, 1120], [2050, 1240], [1900, 1220], [1820, 1120],
+       [1280, 1120], [1100, 1220], [900, 1180], [700, 1080], [560, 1000]],
+      [[980, 620], [1120, 470], [1260, 470], [1240, 640], [1080, 700]],
+      [[2050, 640], [2350, 620], [2400, 820], [2200, 860], [2050, 780]],
+      [[480, 960], [760, 900], [980, 1000], [980, 1260], [760, 1300],
+       [500, 1280], [450, 1120]],
+      [[1880, 860], [3000, 860], [3020, 1460], [2350, 1480],
+       [2050, 1380], [1880, 1100]],
+      [[1300, 1080], [1820, 1080], [1800, 1660], [1320, 1660]],
+    ],
     blocks: [
-      R("building", 140, 610, 740, 840),
-      R("building", 1650, 600, 2200, 675),
-      R("building", 2320, 620, 2900, 840),
-      R("building", 2780, 760, 3072, 1130),
-      R("building", 60, 875, 500, 1290),
-      R("stall", 2130, 1060, 2320, 1240),
-      R("stall", 2240, 1000, 2390, 1160),
-      R("stall", 2355, 940, 2515, 1090),
-      R("stall", 2595, 950, 2755, 1110),
-      R("stall", 2760, 1025, 2920, 1190),
-      R("stall", 2870, 1105, 3072, 1270),
-      R("stall", 2730, 1215, 2920, 1405),
-      R("stall", 2400, 1230, 2600, 1415),
-      R("water", 0, 1360, 1330, 1728),
-      R("water", 1780, 1360, 3072, 1728),
-      R("bridgeRail", 1320, 1180, 1420, 1450),
-      R("bridgeRail", 1690, 1180, 1790, 1450),
-      R("fence", 1930, 905, 2250, 935),
-      R("fence", 2400, 905, 2640, 935),
-      R("fence", 500, 1300, 900, 1330),
-      R("bench", 990, 720, 1080, 756),
-      R("bench", 1720, 620, 1810, 656),
-      R("bench", 2080, 720, 2170, 756),
-      R("bench", 1840, 1060, 1930, 1096),
-      R("bench", 1130, 1070, 1220, 1106),
+      R("building", 1380, 60, 2080, 545),    // church (whole footprint)
+      R("building", 540, 40, 820, 480),      // clock tower
+      R("building", 220, 420, 820, 800),     // NW houses
+      R("building", 2300, 360, 2940, 780),   // inn NE
+      R("building", 2760, 680, 3072, 1080),  // house E
+      R("building", 0, 820, 540, 1280),      // forge W
+      R("stall", 2130, 1010, 2380, 1220),
+      R("stall", 2330, 960, 2550, 1150),
+      R("stall", 2440, 920, 2650, 1080),
+      R("stall", 2640, 950, 2870, 1130),
+      R("stall", 2820, 1030, 3072, 1210),
+      R("stall", 2620, 1210, 2880, 1420),
+      R("stall", 2860, 1180, 3072, 1370),
+      R("water", 0, 1330, 1280, 1728),       // river + SW wall
+      P("water", [[1840, 1260], [2050, 1360], [2200, 1500], [2320, 1500],
+                  [2320, 1728], [1840, 1728]]), // river bend E of bridge
+      R("water", 2320, 1500, 3072, 1728),    // river SE
+      R("bridgeRail", 1260, 1100, 1370, 1420),
+      R("bridgeRail", 1750, 1100, 1860, 1420),
+      R("wall", 1220, 1380, 1450, 1640),     // gate tower W
+      R("wall", 1660, 1380, 1890, 1640),     // gate tower E
+      R("bench", 980, 700, 1080, 740),
+      R("bench", 2050, 700, 2150, 740),
+      R("bench", 1840, 1040, 1940, 1080),
       R("crate", 520, 1120, 610, 1180),
       R("crate", 640, 1210, 730, 1270),
-      R("crate", 2050, 1140, 2130, 1200),
-      R("crate", 2340, 1290, 2430, 1350),
-      R("flower", 820, 1010, 965, 1070),
-      R("flower", 1960, 960, 2110, 1010),
-      R("flower", 760, 760, 900, 810),
     ],
     ellipses: [
-      E("tree", 835, 625, 42, 22),
-      E("tree", 570, 870, 28, 15), E("tree", 800, 910, 28, 15),
-      E("tree", 1000, 1000, 28, 15), E("tree", 845, 690, 26, 14),
-      E("tree", 1180, 560, 26, 14), E("tree", 2095, 995, 28, 15),
-      E("tree", 2285, 890, 28, 15), E("tree", 2720, 910, 26, 14),
-      E("lamp", 690, 850, 17, 10), E("lamp", 920, 895, 17, 10),
-      E("lamp", 1090, 980, 17, 10), E("lamp", 855, 1085, 17, 10),
-      E("lamp", 1245, 600, 17, 10), E("lamp", 1890, 720, 17, 10),
-      E("lamp", 2075, 675, 17, 10), E("lamp", 2010, 980, 17, 10),
-      E("lamp", 2195, 945, 17, 10), E("lamp", 1460, 1155, 17, 10),
-      E("lamp", 1705, 1155, 17, 10),
-      E("table", 2510, 1140, 52, 26), E("table", 2655, 1245, 52, 26),
+      E("tree", 875, 960, 34, 18), E("tree", 1000, 1080, 34, 18),
+      E("tree", 2280, 970, 34, 18), E("tree", 820, 760, 30, 16),
+      E("lamp", 1090, 980, 16, 10), E("lamp", 1245, 620, 16, 10),
+      E("lamp", 1890, 720, 16, 10), E("lamp", 1460, 1155, 16, 10),
+      E("lamp", 1705, 1155, 16, 10), E("lamp", 855, 1085, 16, 10),
+      E("table", 2520, 1150, 58, 30), E("table", 2700, 1280, 58, 30),
     ],
-    spawn: { x: 1536, y: 1120 },
-    safe: { x: 1536, y: 1120, r: 260 },
+    spawn: { x: 1536, y: 1080 },
+    safe: { x: 1536, y: 1080, r: 260 },
     portals: [{ x: 1536, y: 1620, r: 68, to: "field", arrive: { x: 1024, y: 470 } }],
     npcs: [
       { key: "town:guard", type: "guard", name: "洛德拉守衛", x: 1220, y: 1060 },
-      { key: "town:resident", type: "resident", name: "居民小葵", x: 2140, y: 1250 },
-      { key: "town:blacksmith", type: "blacksmith", name: "鐵匠巴魯", x: 580, y: 1080 },
-      { key: "town:merchant", type: "merchant", name: "商人阿金", x: 2560, y: 1180 },
-      { key: "town:residentMale", type: "residentMale", name: "居民小柏", x: 1980, y: 1045 },
+      { key: "town:resident", type: "resident", name: "居民小葵", x: 2080, y: 1300 },
+      { key: "town:blacksmith", type: "blacksmith", name: "鐵匠巴魯", x: 600, y: 1080 },
+      { key: "town:merchant", type: "merchant", name: "商人阿金", x: 2350, y: 1440 },
+      { key: "town:residentMale", type: "residentMale", name: "居民小柏", x: 2020, y: 980 },
     ],
-    // v1.8.0: town is safe - NO monsters in town (v1.7.0 return point:
-    // a poring lived in town since v1.0.0 and players bounced back to it)
-    monsters: [],
+    monsters: [], // town is safe: no monsters (v1.8.0)
   },
   field: {
     id: "field", name: "洛德拉南郊", img: "field.webp", w: 2048, h: 1152,
-    bounds: { x0: 110, x1: 1938, y0: 270, y1: 1095 },
+    bounds: { x0: 90, x1: 1938, y0: 240, y1: 1095 },
     fountain: null,
+    // grass + road; castle hill/walls north excluded except road mouth
+    walk: [
+      [[90, 340], [650, 300], [920, 300], [920, 240], [1130, 240],
+       [1130, 320], [1500, 300], [1938, 340], [1938, 1095], [90, 1095]],
+    ],
     blocks: [
-      R("water", 1560, 590, 2048, 880),
-      R("bridgeRail", 1290, 468, 1640, 498),
-      R("bridgeRail", 1290, 548, 1640, 578),
-      R("building", 560, 300, 760, 430),
-      R("building", 1280, 340, 1480, 420),
-      R("building", 90, 380, 330, 560),
-      R("building", 1760, 300, 2048, 520),
-      R("fence", 620, 560, 830, 588),
-      R("fence", 1180, 720, 1420, 748),
-      R("fence", 1520, 920, 1700, 948),
-      R("crate", 1080, 430, 1150, 475),
-      R("flower", 380, 620, 520, 665),
+      R("wall", 700, 80, 1450, 240),         // castle wall/gate (background)
+      R("water", 1330, 580, 2048, 880),      // pond
+      R("water", 1240, 560, 1500, 700),      // pond west inlet
+      R("bridgeRail", 1270, 450, 1670, 485),
+      R("bridgeRail", 1270, 545, 1670, 580),
+      P("fence", [[430, 590], [800, 460], [820, 495], [460, 625]]),
+      P("fence", [[1160, 720], [1430, 630], [1450, 665], [1190, 755]]),
+      P("fence", [[1440, 880], [1720, 820], [1730, 855], [1460, 915]]),
     ],
     ellipses: [
-      E("tree", 145, 640, 30, 16), E("tree", 330, 490, 28, 15),
-      E("tree", 695, 330, 28, 15), E("tree", 1395, 295, 28, 15),
-      E("tree", 1975, 530, 30, 16), E("tree", 1680, 215, 20, 12),
-      E("tree", 555, 155, 20, 12), E("tree", 1230, 610, 24, 13),
-      E("lamp", 1110, 250, 17, 10), E("lamp", 1245, 480, 17, 10),
-      E("lamp", 1545, 790, 17, 10),
+      E("tree", 110, 610, 55, 28), E("tree", 340, 540, 34, 18),
+      E("tree", 700, 430, 40, 20), E("tree", 1400, 390, 42, 22),
+      E("tree", 1980, 600, 50, 26), E("tree", 620, 320, 24, 14),
+      E("tree", 1680, 300, 22, 13), E("tree", 1620, 520, 26, 15),
+      E("bush", 1010, 560, 42, 24),
+      E("lamp", 1110, 300, 16, 10), E("lamp", 1245, 480, 16, 10),
+      E("lamp", 1545, 790, 16, 10),
     ],
     spawn: { x: 1024, y: 450 },
     safe: { x: 1024, y: 450, r: 240 },
     portals: [
       { x: 1024, y: 325, r: 68, to: "town", arrive: { x: 1536, y: 1480 } },
-      { x: 1024, y: 1050, r: 68, to: "forest", arrive: { x: 1080, y: 470 } },
+      { x: 1024, y: 1050, r: 68, to: "forest", arrive: { x: 1024, y: 455 } },
     ],
     npcs: [],
     monsters: [
@@ -127,48 +146,54 @@ export const MAPS = {
       { key: "field:poring3", type: "poring", x: 1150, y: 820 },
       { key: "field:poring4", type: "poring", x: 900, y: 1020 },
       { key: "field:chick1", type: "chick", x: 420, y: 880 },
-      { key: "field:chick2", type: "chick", x: 1350, y: 720 },
+      { key: "field:chick2", type: "chick", x: 1150, y: 800 },
       { key: "field:chick3", type: "chick", x: 1550, y: 980 },
-      { key: "field:rabbit1", type: "rabbit", x: 620, y: 560 },
-      { key: "field:rabbit2", type: "rabbit", x: 1450, y: 460 },
+      { key: "field:rabbit1", type: "rabbit", x: 520, y: 700 },
+      { key: "field:rabbit2", type: "rabbit", x: 1450, y: 420 },
       { key: "field:rabbit3", type: "rabbit", x: 1050, y: 980 },
     ],
   },
-  // v1.6.0 second field south of 南郊: forest + stream + wooden bridge,
-  // newly painted whole map. Collision re-measured on the art: stream and
-  // pond water block, bridge deck walkable, rails block, tree trunks block.
   forest: {
     id: "forest", name: "洛德拉南林", img: "forest.webp", w: 2048, h: 1152,
-    bounds: { x0: 110, x1: 1938, y0: 250, y1: 1095 },
+    bounds: { x0: 90, x1: 1938, y0: 250, y1: 1095 },
     fountain: null,
+    // north bank + south bank + bridge corridor; stream band excluded
+    walk: [
+      [[120, 300], [620, 270], [1000, 270], [1000, 248], [1220, 248],
+       [1220, 270], [1938, 270], [1938, 600], [1500, 640],
+       [1200, 620], [900, 560], [500, 520], [120, 500]],
+      [[90, 645], [650, 635], [920, 660], [1200, 705], [1500, 750],
+       [1938, 790], [1938, 1095], [90, 1095]],
+      [[880, 430], [1120, 430], [1180, 640], [1080, 760], [880, 720],
+       [840, 560]],
+    ],
     blocks: [
-      R("rock", 0, 40, 560, 300),
-      R("water", 0, 470, 900, 600),
-      R("water", 1150, 580, 2048, 745),
-      R("water", 1380, 855, 2048, 1030),
-      R("bridgeRail", 895, 495, 945, 665),
-      R("bridgeRail", 1105, 495, 1155, 665),
-      R("fence", 850, 425, 960, 455),
-      R("fence", 1210, 505, 1370, 535),
-      R("fence", 280, 828, 500, 855),
-      R("fence", 1120, 820, 1220, 855),
-      R("fence", 1190, 880, 1290, 915),
+      P("rock", [[0, 0], [640, 0], [620, 300], [350, 340], [120, 300],
+                 [0, 340]]),
+      P("water", [[0, 470], [900, 540], [920, 650], [0, 660]]),
+      P("water", [[1120, 610], [2048, 640], [2048, 790], [1180, 760]]),
+      P("water", [[1400, 830], [2048, 820], [2048, 1060], [1500, 1080],
+                  [1380, 950]]), // pond SE
+      P("bridgeRail", [[860, 470], [915, 465], [940, 665], [885, 675]]),
+      P("bridgeRail", [[1090, 465], [1145, 475], [1120, 675], [1065, 665]]),
+      P("fence", [[820, 430], [960, 455], [955, 485], [825, 460]]),
+      P("fence", [[1150, 470], [1330, 430], [1340, 460], [1160, 500]]),
+      P("fence", [[1120, 850], [1260, 920], [1240, 950], [1100, 880]]),
+      P("fence", [[280, 828], [500, 855], [500, 885], [280, 858]]),
     ],
     ellipses: [
-      E("tree", 645, 310, 30, 16), E("tree", 1510, 430, 34, 18),
-      E("tree", 1960, 430, 36, 19), E("tree", 640, 975, 32, 17),
-      E("tree", 170, 720, 34, 18), E("tree", 1860, 270, 30, 16),
-      E("rock", 300, 725, 36, 18), E("rock", 1370, 265, 30, 15),
+      E("tree", 650, 360, 32, 17), E("tree", 1510, 540, 36, 19),
+      E("tree", 1960, 430, 36, 19), E("tree", 640, 1020, 34, 18),
+      E("tree", 170, 760, 34, 18), E("tree", 1860, 300, 30, 16),
+      E("tree", 350, 900, 30, 16),
+      E("rock", 560, 720, 40, 20), E("rock", 1370, 265, 30, 15),
       E("lamp", 920, 430, 15, 9), E("lamp", 1070, 850, 15, 9),
-      E("lamp", 760, 650, 15, 9), E("lamp", 980, 760, 15, 9),
     ],
-    spawn: { x: 1080, y: 470 },
-    safe: { x: 1080, y: 470, r: 240 },
+    spawn: { x: 1024, y: 455 },
+    safe: { x: 1024, y: 455, r: 240 },
     portals: [
       { x: 1120, y: 282, r: 66, to: "field", arrive: { x: 1024, y: 925 } },
-      // v1.9.0: south to Lanxi town; arrive lands on its plaza street,
-      // 185 south of the return portal (no bounce, disarm also guards)
-      { x: 1024, y: 1040, r: 66, to: "lanxi", arrive: { x: 1065, y: 545 } },
+      { x: 1024, y: 1040, r: 66, to: "lanxi", arrive: { x: 1020, y: 660 } },
     ],
     npcs: [],
     monsters: [
@@ -180,63 +205,63 @@ export const MAPS = {
       { key: "forest:shroom3", type: "shroom", x: 1780, y: 470 },
       { key: "forest:crab1", type: "crab", x: 700, y: 685 },
       { key: "forest:crab2", type: "crab", x: 1240, y: 815 },
-      { key: "forest:crab3", type: "crab", x: 1880, y: 1065 },
+      { key: "forest:crab3", type: "crab", x: 1320, y: 1020 },
     ],
   },
-  // v1.9.0 new town south of the forest: Lanxi (original name), newly
-  // painted whole map (stream + wooden bridge south, plaza well, market
-  // stalls, teal-roof houses, chapel NW). Collision measured on the art:
-  // buildings/stalls block whole footprint, bridge deck walkable with
-  // rails blocking, stream water blocks, tree trunks block.
   lanxi: {
     id: "lanxi", name: "嵐溪鎮", img: "lanxi.webp", w: 2048, h: 1152,
-    bounds: { x0: 110, x1: 1938, y0: 250, y1: 1095 },
-    fountain: { x: 1145, y: 640, rx: 62, ry: 34 }, // plaza well
+    bounds: { x0: 90, x1: 1938, y0: 250, y1: 1095 },
+    fountain: { x: 1145, y: 665, rx: 72, ry: 46 }, // plaza well pavilion
+    // plaza/streets/grass + bridge & stairs; roofs/stream excluded
+    walk: [
+      [[620, 700], [760, 560], [900, 470], [980, 340], [1080, 300],
+       [1240, 320], [1330, 450], [1520, 560], [1720, 680], [1938, 800],
+       [1938, 1095], [1500, 1095], [1200, 1000], [950, 920], [720, 840]],
+      [[360, 1095], [420, 960], [560, 850], [820, 740], [1060, 800],
+       [1020, 940], [760, 1060], [560, 1095]],
+    ],
     blocks: [
-      R("building", 170, 190, 440, 340),   // chapel NW
-      R("building", 760, 170, 905, 275),   // small house N
-      R("building", 845, 245, 1090, 405),  // house center-N
-      R("building", 1105, 255, 1230, 355), // house NE of street
-      R("building", 1640, 140, 1910, 330), // houses NE
-      R("building", 655, 355, 925, 525),   // house center-W
-      R("building", 360, 425, 705, 645),   // inn W
-      R("building", 1245, 375, 1530, 565), // house center-E
-      R("building", 1645, 465, 1960, 655), // house E
-      R("building", 0, 640, 340, 905),     // house SW corner
-      R("stall", 755, 595, 925, 725),      // teal stall W plaza
-      R("stall", 925, 495, 1060, 600),     // teal stall center
-      R("stall", 1245, 675, 1440, 835),    // orange stall E plaza
-      R("stall", 1395, 615, 1530, 725),    // teal stall E
-      R("water", 470, 1005, 2048, 1152),   // stream S
-      R("water", 0, 905, 430, 1152),       // stream SW
-      R("water", 150, 565, 360, 680),      // stream W of inn
-      R("bridgeRail", 545, 815, 640, 1005), // bridge rail W
-      R("bridgeRail", 830, 745, 925, 935),  // bridge rail E
-      R("fence", 480, 665, 700, 692),
-      R("fence", 1500, 800, 1740, 827),
-      R("fence", 1240, 285, 1500, 312),
-      R("crate", 1300, 600, 1365, 645),
-      R("crate", 1580, 700, 1650, 748),
-      R("flower", 470, 350, 640, 405),
-      R("flower", 1180, 660, 1270, 705),
+      R("building", 140, 120, 470, 360),     // chapel NW
+      R("building", 760, 170, 905, 300),     // small house N
+      R("building", 800, 300, 1060, 500),    // house center-N
+      R("building", 1280, 330, 1560, 560),   // house NE of street
+      R("building", 1280, 120, 1620, 320),   // houses NE hill
+      R("building", 620, 380, 930, 600),     // house center-W
+      R("building", 320, 430, 720, 680),     // inn W
+      R("building", 1600, 450, 1960, 660),   // house E
+      R("building", 0, 620, 360, 920),       // house SW corner
+      R("stall", 720, 590, 880, 690),
+      R("stall", 900, 480, 1020, 575),
+      R("stall", 1240, 660, 1420, 830),
+      R("stall", 1380, 600, 1520, 720),
+      P("water", [[1050, 955], [1600, 925], [2048, 905], [2048, 1152],
+                  [900, 1152]]),             // stream S
+      P("water", [[0, 560], [380, 620], [430, 800], [300, 940],
+                  [0, 960]]),                // stream W of bridge
+      P("bridgeRail", [[520, 890], [700, 815], [880, 745], [990, 785],
+                       [982, 812], [880, 778], [712, 848], [545, 920]]),
+      P("bridgeRail", [[610, 1025], [800, 905], [960, 855], [1020, 875],
+                       [1010, 910], [950, 900], [790, 950], [635, 1060]]),
+      P("fence", [[460, 650], [700, 700], [695, 730], [465, 680]]),
+      P("fence", [[1500, 845], [1740, 785], [1750, 810], [1510, 870]]),
+      P("fence", [[1240, 300], [1620, 270], [1625, 300], [1245, 330]]),
     ],
     ellipses: [
-      E("tree", 480, 300, 30, 16), E("tree", 960, 300, 28, 15),
-      E("tree", 1560, 330, 30, 16), E("tree", 1750, 420, 34, 18),
-      E("tree", 1900, 760, 36, 19), E("tree", 420, 760, 28, 15),
-      E("tree", 1470, 930, 30, 16), E("tree", 1850, 980, 34, 18),
-      E("lamp", 700, 660, 15, 9), E("lamp", 1010, 620, 15, 9),
-      E("lamp", 1080, 760, 15, 9), E("lamp", 1380, 580, 15, 9),
-      E("lamp", 1560, 720, 15, 9), E("lamp", 660, 920, 15, 9),
-      E("lamp", 900, 880, 15, 9),
+      E("tree", 480, 330, 30, 16), E("tree", 1560, 360, 30, 16),
+      E("tree", 1750, 460, 34, 18), E("tree", 1900, 790, 36, 19),
+      E("tree", 1470, 950, 30, 16),
+      E("lamp", 700, 660, 15, 9),
+      E("lamp", 1380, 580, 15, 9),
     ],
-    spawn: { x: 1065, y: 545 },
-    safe: { x: 1065, y: 545, r: 260 },
+    spawn: { x: 1020, y: 660 },
+    safe: { x: 1020, y: 660, r: 260 },
     portals: [
-      { x: 1140, y: 380, r: 66, to: "forest", arrive: { x: 1024, y: 850 } },
+      // v1.10.0: portal moved onto the street (was inside the house
+      // block at 1140,380); arrive lands SW of the well, no bounce.
+      { x: 1140, y: 430, r: 66, to: "forest", arrive: { x: 1024, y: 850 } },
     ],
     npcs: [
-      { key: "lanxi:guard", type: "lanxiGuard", name: "嵐溪守衛小嵐", x: 950, y: 820 },
+      { key: "lanxi:guard", type: "lanxiGuard", name: "嵐溪守衛小嵐", x: 1150, y: 820 },
       { key: "lanxi:merchant", type: "lanxiMerchant", name: "商人老周", x: 1500, y: 760 },
       { key: "lanxi:resident", type: "lanxiResident", name: "漁家小汀", x: 1620, y: 880 },
     ],
@@ -254,7 +279,6 @@ export const MONSTER_TYPES = {
   rabbit: { name: "瘋跳兔", img: "rabbit.webp", hp: 85, dmg: [6, 6], speed: 140,
             hopAmp: 22, exp: 18, gold: [5, 9], drop: { icon: 2, name: "兔毛球" },
             headOffs: [68, 72, 42.5, 66] },
-  // v1.6.0 forest monsters: a step above 南郊, still gentle (dmg 5/5/7)
   moss: { name: "苔芽獸", img: "moss.webp", hp: 80, dmg: [5, 5], speed: 90,
           hopAmp: 14, exp: 20, gold: [5, 10], drop: { icon: 0, name: "苔芽葉" },
           headOffs: [62, 61.5, 47.5, 58.5] },
@@ -288,9 +312,6 @@ export function portalAt(map, x, y) {
     if (Math.hypot(x - p.x, y - p.y) <= p.r) return p;
   return null;
 }
-// v1.8.0 anti-bounce: after any map switch the portal trigger is disarmed
-// until the player has walked clear of every portal radius (+24 margin),
-// so an arrive point near a return portal can never instantly bounce back.
 export function portalRearmed(map, x, y) {
   return map.portals.every((p) => Math.hypot(x - p.x, y - p.y) > p.r + 24);
 }
@@ -314,49 +335,116 @@ export function arrivePoint(map, arrive) {
   return p;
 }
 
-export function isBlocked(map, x, y) {
+// --- collision core (v1.10.0) ---
+export function pointInPolygon(poly, x, y) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) &&
+        x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function pointBlocked(map, x, y, extra) {
   const b = map.bounds;
   if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return true;
+  if (map.walk && !map.walk.some((poly) => pointInPolygon(poly, x, y)))
+    return true;
   const shapes = map.fountain ? [...map.ellipses, map.fountain] : map.ellipses;
   for (const e of shapes) {
     const dx = (x - e.x) / e.rx, dy = (y - e.y) / e.ry;
     if (dx * dx + dy * dy < 1) return true;
   }
-  for (const bl of map.blocks)
-    if (x > bl.x0 && x < bl.x1 && y > bl.y0 && y < bl.y1) return true;
-  return false;
-}
-export function sanitizePos(map, x, y) {
-  return isBlocked(map, x, y) ? { ...map.spawn } : { x, y };
-}
-
-export function collide(e, map = MAPS.town) {
-  for (let iter = 0; iter < 4; iter++) collideOnce(e, map);
-}
-function collideOnce(e, map) {
-  const b = map.bounds;
-  e.x = Math.min(b.x1, Math.max(b.x0, e.x));
-  e.y = Math.min(b.y1, Math.max(b.y0, e.y));
-  const shapes = map.fountain ? [...map.ellipses, map.fountain] : map.ellipses;
-  for (const f of shapes) {
-    const dx = (e.x - f.x) / f.rx, dy = (e.y - f.y) / f.ry;
-    const d2 = dx * dx + dy * dy;
-    if (d2 < 1) {
-      if (d2 > 0.0001) {
-        const d = Math.sqrt(d2);
-        e.x = f.x + (dx / d) * f.rx;
-        e.y = f.y + (dy / d) * f.ry;
-      } else e.y = f.y + f.ry;
-    }
+  for (const e of extra || []) {
+    const dx = (x - e.x) / e.rx, dy = (y - e.y) / e.ry;
+    if (dx * dx + dy * dy < 1) return true;
   }
   for (const bl of map.blocks) {
-    if (e.x > bl.x0 && e.x < bl.x1 && e.y > bl.y0 && e.y < bl.y1) {
-      const push = [
-        [e.x - bl.x0, () => { e.x = bl.x0; }], [bl.x1 - e.x, () => { e.x = bl.x1; }],
-        [e.y - bl.y0, () => { e.y = bl.y0; }], [bl.y1 - e.y, () => { e.y = bl.y1; }],
-      ].sort((a, c) => a[0] - c[0]);
-      push[0][1]();
+    if (bl.poly) { if (pointInPolygon(bl.poly, x, y)) return true; }
+    else if (x > bl.x0 && x < bl.x1 && y > bl.y0 && y < bl.y1) return true;
+  }
+  return false;
+}
+// opts: {radius, extra} - radius is the footprint (ellipse rx=radius,
+// ry=radius*0.55, sampled at 8 compass points + center); extra is a
+// list of dynamic ellipse obstacles (NPC bodies).
+export function isBlocked(map, x, y, opts = {}) {
+  const radius = opts.radius || 0, extra = opts.extra || null;
+  if (pointBlocked(map, x, y, extra)) return true;
+  if (!radius) return false;
+  const ry = radius * 0.55;
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    if (pointBlocked(map, x + Math.cos(a) * radius, y + Math.sin(a) * ry,
+                     extra)) return true;
+  }
+  return false;
+}
+// NPC bodies as obstacles: player cannot walk through an NPC, NPCs are
+// never pushed (they are static data), talk range 120 still reachable
+// (min center distance ~70 in x / ~40 in y with the player footprint).
+export function npcObstacles(map) {
+  return map.npcs.map((n) => ({ kind: "npc", key: n.key, x: n.x, y: n.y,
+                                rx: 44, ry: 26 }));
+}
+export function nearestWalkable(map, x, y, opts = {}) {
+  if (!isBlocked(map, x, y, opts)) return { x, y };
+  for (let r = 12; r <= 720; r += 12)
+    for (let a = 0; a < 24; a++) {
+      const px = x + Math.cos(a / 24 * Math.PI * 2) * r;
+      const py = y + Math.sin(a / 24 * Math.PI * 2) * r * 0.7;
+      if (!isBlocked(map, px, py, opts)) return { x: px, y: py };
     }
+  return { ...map.spawn };
+}
+export function sanitizePos(map, x, y) {
+  // old saves standing on a roof/in water land on the nearest ground
+  return nearestWalkable(map, x, y, { radius: 18 });
+}
+// Axis-separated substep movement: each substep moves at most 8 units
+// and an axis is only applied when the footprint stays unblocked, so
+// the entity slides along walls/rails and can never tunnel through a
+// thin fence or end a frame inside a block. Returns distance moved.
+export function tryMove(e, map, dx, dy, opts = {}) {
+  const radius = opts.radius ?? PLAYER_R, extra = opts.extra || null;
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8));
+  let moved = 0;
+  for (let i = 0; i < steps; i++) {
+    const sx = dx / steps, sy = dy / steps;
+    const before = moved;
+    // diagonal first (follows the A* line exactly, no staircase corner
+    // clipping); fall back to axis slides along the wall/rail/NPC.
+    if (!isBlocked(map, e.x + sx, e.y + sy, { radius, extra })) {
+      e.x += sx; e.y += sy; moved += Math.hypot(sx, sy); continue;
+    }
+    if (sx && !isBlocked(map, e.x + sx, e.y, { radius, extra })) {
+      e.x += sx; moved += Math.abs(sx);
+    }
+    if (sy && !isBlocked(map, e.x, e.y + sy, { radius, extra })) {
+      e.y += sy; moved += Math.abs(sy);
+    }
+    if (moved === before && (sx || sy)) {
+      // corner unstuck: try compass nudges that still head the right way
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
+        .sort((a, b) => (b[0] * sx + b[1] * sy) - (a[0] * sx + a[1] * sy));
+      for (const [ux, uy] of dirs) {
+        if (ux * sx + uy * sy <= 0) continue;
+        const nx = e.x + ux * 6, ny = e.y + uy * 6;
+        if (!isBlocked(map, nx, ny, { radius, extra })) {
+          e.x = nx; e.y = ny; moved += 6; break;
+        }
+      }
+    }
+  }
+  return moved;
+}
+// Post-move correction (spawn/arrive/teleport): if the footprint is
+// inside a block, settle on the nearest walkable ground.
+export function collide(e, map = MAPS.town, opts = {}) {
+  const radius = opts.radius ?? 18, extra = opts.extra || null;
+  if (isBlocked(map, e.x, e.y, { radius, extra })) {
+    const p = nearestWalkable(map, e.x, e.y, { radius, extra });
+    e.x = p.x; e.y = p.y;
   }
 }
 
@@ -383,36 +471,39 @@ export function makeCamera() {
   };
 }
 
-// --- auto-walk pathfinding (v1.4.0): grid A* over the same collision data,
-// so click-to-move / tap-NPC routes around stalls, buildings and water
-// instead of sliding into a corner and sticking. Targets inside a block
-// snap to the nearest walkable point (e.g. in front of a stall).
-export const PATH_CELL = 40;
-export function nearestWalkable(map, x, y) {
-  if (!isBlocked(map, x, y)) return { x, y };
-  for (let r = 20; r <= 640; r += 20)
-    for (let a = 0; a < 16; a++) {
-      const px = x + Math.cos(a / 16 * Math.PI * 2) * r;
-      const py = y + Math.sin(a / 16 * Math.PI * 2) * r * 0.7;
-      if (!isBlocked(map, px, py)) return { x: px, y: py };
-    }
-  return { ...map.spawn };
-}
-function losClear(map, x0, y0, x1, y1) {
-  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 18));
+// --- auto-walk pathfinding: grid A* over the same collision data
+// (footprint radius + NPC obstacles included), so click-to-move /
+// tap-NPC routes around stalls, buildings, water and NPCs instead of
+// sliding into a corner and sticking. Targets inside a block snap to
+// the nearest walkable point (e.g. in front of a stall / beside NPC).
+export const PATH_CELL = 20;
+const gridCache = new Map();
+function losClear(map, x0, y0, x1, y1, opts) {
+  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 3));
   for (let i = 1; i < n; i++)
-    if (isBlocked(map, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+    if (isBlocked(map, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, opts))
+      return false;
   return true;
 }
-export function findPath(map, sx, sy, tx, ty) {
-  const goal = nearestWalkable(map, tx, ty);
-  if (losClear(map, sx, sy, goal.x, goal.y)) return [goal];
+export function findPath(map, sx, sy, tx, ty, opts = {}) {
+  const o = { radius: opts.radius ?? PLAYER_R, extra: opts.extra || null };
+  const goal = nearestWalkable(map, tx, ty, o);
+  if (losClear(map, sx, sy, goal.x, goal.y, o)) return [goal];
   const C = PATH_CELL, gw = Math.ceil(map.w / C), gh = Math.ceil(map.h / C);
   const cellOf = (x, y) => [Math.min(gw - 1, Math.max(0, Math.floor(x / C))),
                             Math.min(gh - 1, Math.max(0, Math.floor(y / C)))];
   const center = (cx, cy) => [(cx + 0.5) * C, (cy + 0.5) * C];
-  const free = (cx, cy) => cx >= 0 && cy >= 0 && cx < gw && cy < gh &&
-    !isBlocked(map, ...center(cx, cy));
+  // static collision per map: cache the free-cell grid (NPC obstacles
+  // are static too), first search pays, later searches are fast
+  const cacheKey = map.id + ":" + o.radius + ":" + (o.extra ? o.extra.length : 0);
+  let grid = gridCache.get(cacheKey);
+  if (!grid) { grid = new Int8Array(gw * gh).fill(-1); gridCache.set(cacheKey, grid); }
+  const free = (cx, cy) => {
+    if (cx < 0 || cy < 0 || cx >= gw || cy >= gh) return false;
+    const i = cy * gw + cx;
+    if (grid[i] < 0) grid[i] = isBlocked(map, ...center(cx, cy), o) ? 0 : 1;
+    return grid[i] === 1;
+  };
   const nearestCell = (x, y) => {
     let [cx, cy] = cellOf(x, y);
     if (free(cx, cy)) return [cx, cy];
@@ -426,41 +517,73 @@ export function findPath(map, sx, sy, tx, ty) {
   const key = (x, y) => y * gw + x;
   const gScore = new Map([[key(sxC, syC), 0]]), came = new Map();
   const open = [[Math.hypot(gxC - sxC, gyC - syC), sxC, syC]];
+  const heapPush = (item) => {
+    open.push(item);
+    let i = open.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (open[p][0] <= open[i][0]) break;
+      [open[p], open[i]] = [open[i], open[p]]; i = p;
+    }
+  };
+  const heapPop = () => {
+    const top = open[0], last = open.pop();
+    if (open.length) {
+      open[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < open.length && open[l][0] < open[m][0]) m = l;
+        if (r < open.length && open[r][0] < open[m][0]) m = r;
+        if (m === i) break;
+        [open[m], open[i]] = [open[i], open[m]]; i = m;
+      }
+    }
+    return top;
+  };
   const DIRS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
                 [1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
-  let found = false;
+  let found = false, bestCell = [sxC, syC], bestH = Infinity;
   while (open.length) {
-    let bi = 0;
-    for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
-    const [, cx, cy] = open.splice(bi, 1)[0];
+    const [, cx, cy] = heapPop();
+    const h = Math.hypot(gxC - cx, gyC - cy);
+    if (h < bestH) { bestH = h; bestCell = [cx, cy]; }
     if (cx === gxC && cy === gyC) { found = true; break; }
     const g = gScore.get(key(cx, cy)) ?? Infinity;
     for (const [dx, dy, cost] of DIRS) {
       const nx = cx + dx, ny = cy + dy;
       if (!free(nx, ny)) continue;
       if (dx && dy && (!free(cx + dx, cy) || !free(cx, cy + dy))) continue;
-      // thin fences/rails sit between cell centers: every step must be clear
-      if (!losClear(map, ...center(cx, cy), ...center(nx, ny))) continue;
-      const ng = g + cost;
+      // adjacent cells both free is enough (20-unit step, footprint
+      // already checked at both centers); LOS is for string-pulling.
+      // Requiring LOS here falsely severed narrow bridge/plaza pinches.
+      // clearance penalty: prefer cells not hugging a wall/edge, so
+      // string-pulled paths do not scrape collision boundaries
+      const hug = (!free(nx + 1, ny) || !free(nx - 1, ny) ||
+                   !free(nx, ny + 1) || !free(nx, ny - 1)) ? 2.5 : 0;
+      const ng = g + cost + hug;
       if (ng < (gScore.get(key(nx, ny)) ?? Infinity)) {
         gScore.set(key(nx, ny), ng);
         came.set(key(nx, ny), [cx, cy]);
-        open.push([ng + Math.hypot(gxC - nx, gyC - ny), nx, ny]);
+        heapPush([ng + Math.hypot(gxC - nx, gyC - ny), nx, ny]);
       }
     }
   }
-  if (!found) return [goal]; // unreachable: head for snapped goal, collide slides
+  // Unreachable goal (pinch point / snapped across a rail): walk to
+  // the nearest reachable cell instead of beelining into the obstacle.
+  // For NPC targets that still lands inside talk range.
+  const endCell = found ? [gxC, gyC] : bestCell;
   const cells = [];
-  let cur = [gxC, gyC];
+  let cur = endCell;
   while (cur) { cells.push(cur); cur = came.get(key(cur[0], cur[1])); }
   cells.reverse();
   const pts = cells.map(([cx, cy]) => { const [x, y] = center(cx, cy); return { x, y }; });
-  pts.push(goal);
-  // string-pull: drop waypoints with clear line of sight
+  if (found) pts.push(goal);
   const out = [];
   let ax = sx, ay = sy;
   for (let i = 0; i < pts.length; i++) {
-    if (i === pts.length - 1 || !losClear(map, ax, ay, pts[i + 1].x, pts[i + 1].y)) {
+    if (i === pts.length - 1 || !losClear(map, ax, ay, pts[i + 1].x, pts[i + 1].y, o)) {
       out.push(pts[i]); ax = pts[i].x; ay = pts[i].y;
     }
   }

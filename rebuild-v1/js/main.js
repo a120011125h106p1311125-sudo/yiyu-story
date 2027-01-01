@@ -1,24 +1,25 @@
-import { VERSION } from "./version.js?v=v1.9.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.9.0";
+import { VERSION } from "./version.js?v=v1.10.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.10.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.9.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.10.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
-         arrivePoint, dropLabelVisible,
-         sanitizePos, findPath } from "./scene.js?v=v1.9.0";
-import { input, initInput } from "./ui.js?v=v1.9.0";
+         arrivePoint, dropLabelVisible, tryMove, npcObstacles,
+         PLAYER_R, MONSTER_R,
+         sanitizePos, findPath } from "./scene.js?v=v1.10.0";
+import { input, initInput } from "./ui.js?v=v1.10.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
-         QUEST, QUEST2, QUEST3, QUEST4, QUEST5, acceptQuest, questKill, questKillType,
+         QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest,
          JOBS, JOB_CHANGE_LEVEL, jobChange, sanitizeJob,
          mergeJobForSave, verifySavedJob,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.9.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.10.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -56,6 +57,8 @@ const quest2 = { status: "none", kills: 0 }; // 南林清剿 (v1.7.0)
 const quest3 = { status: "none", kills: 0 }; // 菇傘片收集 (v1.7.0)
 const quest4 = { status: "none", kills: 0 }; // 溪石蟹討伐 (v1.8.0)
 const quest5 = { status: "none", kills: 0 }; // 嵐溪鎮巡守 (v1.9.0)
+const quest6 = { status: "none", kills: 0 }; // 蟹殼片收集 (v1.10.0)
+const quest7 = { status: "none", kills: 0 }; // 溪邊清剿 (v1.10.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 let skillCd = 0, sinceHurt = 99, saveT = 0, pendingTalk = null, dlgNpc = null;
 let lockKey = null, pendingAttack = false; // auto lock-on (v1.6.0)
@@ -74,6 +77,7 @@ if (saved) {
   Object.assign(equip, saved.equip); Object.assign(quest, saved.quest);
   Object.assign(quest2, saved.quest2); Object.assign(quest3, saved.quest3);
   Object.assign(quest4, saved.quest4); Object.assign(quest5, saved.quest5);
+  Object.assign(quest6, saved.quest6); Object.assign(quest7, saved.quest7);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -92,7 +96,7 @@ function saveGame() {
     const job = mergeJobForSave(localStorage.getItem(SAVE_KEY), prog.job);
     localStorage.setItem(SAVE_KEY, serializeSave({
       level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip,
-      quest, quest2, quest3, quest4, quest5, job,
+      quest, quest2, quest3, quest4, quest5, quest6, quest7, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     return verifySavedJob(localStorage.getItem(SAVE_KEY), job);
   } catch { return false; /* storage unavailable: game continues unsaved */ }
@@ -136,6 +140,12 @@ function syncHud() {
     chips.push(quest5.kills >= QUEST5.need
       ? `📜 ${QUEST5.name}完成！找嵐溪守衛小嵐回報`
       : `📜 ${QUEST5.name} ${quest5.kills} / ${QUEST5.need}`);
+  if (quest6.status === "active")
+    chips.push(`📜 ${QUEST6.name} ${Math.min(bag.get(QUEST6.item) || 0, QUEST6.need)} / ${QUEST6.need}（找老周）`);
+  if (quest7.status === "active")
+    chips.push(quest7.kills >= QUEST7.need
+      ? `📜 ${QUEST7.name}完成！找小汀回報`
+      : `📜 ${QUEST7.name} ${quest7.kills} / ${QUEST7.need}`);
   chip.hidden = !chips.length;
   if (chips.length) chip.textContent = chips.join("　｜　");
   const skill = skillForJob(prog.job);
@@ -286,6 +296,9 @@ function killMonster(m) {
   const qp5 = questKill(quest5, curMap.id, QUEST5);
   if (qp5) toast(qp5.complete ? `${QUEST5.name}完成！回嵐溪鎮找小嵐回報`
                                : `${QUEST5.name} ${qp5.kills} / ${QUEST5.need}`);
+  const qp7 = questKillType(quest7, curMap.id, m.type, QUEST7);
+  if (qp7) toast(qp7.complete ? `${QUEST7.name}完成！回嵐溪鎮找小汀回報`
+                               : `${QUEST7.name} ${qp7.kills} / ${QUEST7.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -379,8 +392,8 @@ const NPC_LINES = {
   blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料還能打造森紋長劍和苔紋法袍。",
   residentMale: "中央廣場變大了，教堂、旅店、市場、鍛造坊都在周邊，慢慢逛吧。",
   lanxiGuard: "歡迎來到嵐溪鎮！我是守衛小嵐。鎮上很安全，南邊溪流上的木橋可以走走看；往北回洛德拉南林的路最近怪有點多，我這裡有巡守委託，幫忙清一清吧。",
-  lanxiMerchant: "我是商人老周，嵐溪鎮的雜貨都找我。紅藥水有賣，打怪掉的東西我也收，星輝卡片高價收購喔。",
-  lanxiResident: "我是漁家小汀，溪裡的魚最肥了！橋邊和市集都很好逛，累了就去廣場水井邊坐坐。",
+  lanxiMerchant: "我是商人老周，嵐溪鎮的雜貨都找我。紅藥水有賣，打怪掉的東西我也收，星輝卡片高價收購喔。最近我在收蟹殼片，南林溪石蟹身上就有。",
+  lanxiResident: "我是漁家小汀，溪裡的魚最肥了！橋邊和市集都很好逛。只是南林溪邊的溪石蟹越來越兇，幫我清一清好嗎？",
 };
 const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant"]);
 let pendingSell = null; // item name awaiting sell confirmation
@@ -490,6 +503,43 @@ function renderDlgExtra(npc) {
           if (res.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
         }, !can);
     }
+  } else if (npc.type === "lanxiMerchant") {
+    box.innerHTML = `<div class="eq-sub">📜 ${QUEST6.name}：南林溪石蟹掉的${QUEST6.item}收集 ${QUEST6.need} 個，獎勵 ${QUEST6.rewardGold} 金幣＋${QUEST6.rewardItem}×${QUEST6.rewardCount}</div>`;
+    if (quest6.status === "none")
+      row(`<span class="grow">接下後收集${QUEST6.item}，湊滿回來找我。</span>`, "接受委託", () => {
+        acceptQuest(quest6); syncHud(); saveGame(); renderDlgExtra(npc);
+        $("dlgInfo").textContent = "委託接受！洛德拉南林的溪石蟹會掉蟹殼片。";
+      });
+    else if (quest6.status === "active")
+      row(`<span class="grow">已收集 ${bag.get(QUEST6.item) || 0} / ${QUEST6.need} 個${QUEST6.item}</span>`,
+        "繳交領獎", () => {
+          const st = gearState(); const r = claimCollectQuest(st, quest6, QUEST6);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, (bag.get(QUEST6.item) || 0) < QUEST6.need);
+    else
+      row(`<span class="grow">收集委託已完成，謝謝你！</span>`, "已完成", () => {}, true);
+  } else if (npc.type === "lanxiResident") {
+    box.innerHTML = `<div class="eq-sub">📜 ${QUEST7.name}：去洛德拉南林打倒溪石蟹 ${QUEST7.need} 隻，獎勵 ${QUEST7.rewardGold} 金幣＋${QUEST7.rewardItem}×${QUEST7.rewardCount}</div>`;
+    if (quest7.status === "none")
+      row(`<span class="grow">接下委託後，在南林打倒的溪石蟹才會計數。</span>`, "接受委託", () => {
+        acceptQuest(quest7); syncHud(); saveGame(); renderDlgExtra(npc);
+        $("dlgInfo").textContent = "委託接受！溪石蟹在南林溪邊，小心牠的鉗子。";
+      });
+    else if (quest7.status === "active" && quest7.kills < QUEST7.need)
+      row(`<span class="grow">進行中：已打倒溪石蟹 ${quest7.kills} / ${QUEST7.need} 隻</span>`, "進行中", () => {}, true);
+    else if (quest7.status === "active")
+      row(`<span class="grow">已打倒溪石蟹 ${quest7.kills} / ${QUEST7.need} 隻，溪邊清靜多了！</span>`, "領取獎勵", () => {
+        const st = gearState(); const r = claimQuest(st, quest7, QUEST7);
+        prog.gold = st.gold;
+        $("dlgInfo").textContent = r.ok
+          ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+        if (r.ok) { syncHud(); saveGame(); renderDlgExtra(npc); }
+      });
+    else
+      row(`<span class="grow">溪邊清剿已完成，謝謝你！</span>`, "已完成", () => {}, true);
   } else if (npc.type === "lanxiGuard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST5.name}：去洛德拉南林打倒 ${QUEST5.need} 隻怪，獎勵 ${QUEST5.rewardGold} 金幣＋${QUEST5.rewardItem}×${QUEST5.rewardCount}</div>`;
     if (quest5.status === "none")
@@ -723,13 +773,16 @@ if (DEBUG) {
       }
     }));
 }
-// Sample previews (second jobs knight/wizard/hunter v1.9.0, debug
+// Sample previews (second jobs, set complete v1.10.0, debug
 // only): lazy-load the sheet on first tap, never part of the first
 // screen, not saved. Tap again to switch back to the current job sheet.
 // Token-guarded: a pending preview load can never overwrite a job sheet.
 const PREVIEWS = { knight: ["knight.webp", "騎士（樣張）"],
                    wizard: ["wizard.webp", "巫師（樣張）"],
-                   hunter: ["hunter.webp", "獵人（樣張）"] };
+                   hunter: ["hunter.webp", "獵人（樣張）"],
+                   archbishop: ["archbishop.webp", "大主教（樣張）"],
+                   assassin: ["assassin.webp", "刺客（樣張）"],
+                   monk: ["monk.webp", "武僧（樣張）"] };
 let previewKey = null;
 function togglePreview(key) {
   const token = sheetToken;
@@ -823,7 +876,8 @@ function update(dt) {
       if (key !== walkTargetKey) {
         walkTargetKey = key; repathed = false; stuckT = 0;
         stuckX = player.x; stuckY = player.y;
-        walkPath = findPath(curMap, player.x, player.y, input.target.x, input.target.y);
+        walkPath = findPath(curMap, player.x, player.y, input.target.x, input.target.y,
+                            { extra: npcObstacles(curMap) });
       }
       while (walkPath.length &&
              Math.hypot(walkPath[0].x - player.x, walkPath[0].y - player.y) < 10)
@@ -844,7 +898,8 @@ function update(dt) {
             if (!repathed) {
               repathed = true;
               walkPath = findPath(curMap, player.x, player.y,
-                                  input.target.x, input.target.y);
+                                  input.target.x, input.target.y,
+                                  { extra: npcObstacles(curMap) });
             } else {
               input.target = null; walkPath = []; walkTargetKey = null;
               mx = 0; my = 0;
@@ -855,14 +910,16 @@ function update(dt) {
     }
   }
   if (mx || my) {
-    player.x += mx * 265 * dt; collide(player, curMap);
-    player.y += my * 265 * dt; collide(player, curMap);
+    // footprint + NPC bodies + substeps: no tunnelling through rails,
+    // no walking through NPCs, slides along walls (v1.10.0)
+    tryMove(player, curMap, mx * 265 * dt, my * 265 * dt,
+            { radius: PLAYER_R, extra: npcObstacles(curMap) });
     player.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "right" : "left")
                                                : (my > 0 ? "down" : "up");
     // hurt animation stays visible while escaping; walk takes over after it
     if (player.act !== "walk" && player.act !== "hurt") playAct(player, "walk");
   } else if (player.act === "walk") playAct(player, "idle");
-  collide(player, curMap);
+  collide(player, curMap, { radius: 18, extra: npcObstacles(curMap) });
   player.invulnT = Math.max(0, player.invulnT - dt);
   if (!player.dead) {
     player.sp = Math.min(player.spMax, player.sp + dt * REGEN.sp);
@@ -900,16 +957,14 @@ function update(dt) {
     const hop = poringHop(m.hopT);
     const leash = Math.hypot(m.home.x - m.x, m.home.y - m.y) > 560;
     if (!player.dead && !safe && !leash && m.aggroT <= 0 && d < AGGRO_R && d > 78) {
-      m.x += (dx / d) * t.speed * hop * dt;
-      m.y += (dy / d) * t.speed * hop * dt;
-      collide(m, curMap);
+      tryMove(m, curMap, (dx / d) * t.speed * hop * dt,
+              (dy / d) * t.speed * hop * dt, { radius: MONSTER_R });
     } else if (safe || player.dead || leash || d >= AGGRO_R) {
       const hx = m.home.x - m.x, hy = m.home.y - m.y;
       const hd = Math.hypot(hx, hy);
       if (hd > 12) {
-        m.x += (hx / hd) * t.speed * hop * dt;
-        m.y += (hy / hd) * t.speed * hop * dt;
-        collide(m, curMap);
+        tryMove(m, curMap, (hx / hd) * t.speed * hop * dt,
+                (hy / hd) * t.speed * hop * dt, { radius: MONSTER_R });
       }
     }
     if (d <= 82 && !player.dead && !safe && m.aggroT <= 0)
@@ -926,7 +981,7 @@ function update(dt) {
   }
   camera.follow(player, curMap);
   if (DEBUG) $("dbgInfo").textContent =
-    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length} atk+${equipStats(equip).atk} def${equipStats(equip).def} quest=${quest.status}${quest.kills}/${quest2.status}${quest2.kills}/${quest3.status}/${quest4.status}${quest4.kills}/${quest5.status}${quest5.kills} job=${prog.job} sheet=${player.sheetName || "?"}`;
+    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length} atk+${equipStats(equip).atk} def${equipStats(equip).def} quest=${quest.status}${quest.kills}/${quest2.status}${quest2.kills}/${quest3.status}/${quest4.status}${quest4.kills}/${quest5.status}${quest5.kills}/${quest6.status}/${quest7.status}${quest7.kills} job=${prog.job} sheet=${player.sheetName || "?"}`;
 }
 
 function softShadow(sx, sy, rx, ry) {

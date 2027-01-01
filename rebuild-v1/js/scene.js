@@ -76,7 +76,7 @@ export const MAPS = {
     ],
     spawn: { x: 1536, y: 1120 },
     safe: { x: 1536, y: 1120, r: 260 },
-    portal: { x: 1536, y: 1620, r: 68, to: "field", arrive: { x: 1024, y: 450 } },
+    portals: [{ x: 1536, y: 1620, r: 68, to: "field", arrive: { x: 1024, y: 450 } }],
     npcs: [
       { key: "town:guard", type: "guard", name: "洛德拉守衛", x: 1220, y: 1060 },
       { key: "town:resident", type: "resident", name: "居民小葵", x: 2140, y: 1250 },
@@ -116,7 +116,10 @@ export const MAPS = {
     ],
     spawn: { x: 1024, y: 450 },
     safe: { x: 1024, y: 450, r: 240 },
-    portal: { x: 1024, y: 325, r: 68, to: "town", arrive: { x: 1536, y: 1500 } },
+    portals: [
+      { x: 1024, y: 325, r: 68, to: "town", arrive: { x: 1536, y: 1500 } },
+      { x: 1024, y: 1050, r: 68, to: "forest", arrive: { x: 1080, y: 340 } },
+    ],
     npcs: [],
     monsters: [
       { key: "field:poring1", type: "poring", x: 520, y: 700 },
@@ -131,6 +134,52 @@ export const MAPS = {
       { key: "field:rabbit3", type: "rabbit", x: 1050, y: 980 },
     ],
   },
+  // v1.6.0 second field south of 南郊: forest + stream + wooden bridge,
+  // newly painted whole map. Collision re-measured on the art: stream and
+  // pond water block, bridge deck walkable, rails block, tree trunks block.
+  forest: {
+    id: "forest", name: "洛德拉南林", img: "forest.webp", w: 2048, h: 1152,
+    bounds: { x0: 110, x1: 1938, y0: 250, y1: 1095 },
+    fountain: null,
+    blocks: [
+      R("rock", 0, 40, 560, 300),
+      R("water", 0, 470, 900, 600),
+      R("water", 1150, 580, 2048, 745),
+      R("water", 1380, 855, 2048, 1030),
+      R("bridgeRail", 895, 495, 945, 665),
+      R("bridgeRail", 1105, 495, 1155, 665),
+      R("fence", 850, 425, 960, 455),
+      R("fence", 1210, 505, 1370, 535),
+      R("fence", 280, 828, 500, 855),
+      R("fence", 1120, 820, 1220, 855),
+      R("fence", 1190, 880, 1290, 915),
+    ],
+    ellipses: [
+      E("tree", 645, 310, 30, 16), E("tree", 1510, 430, 34, 18),
+      E("tree", 1960, 430, 36, 19), E("tree", 640, 975, 32, 17),
+      E("tree", 170, 720, 34, 18), E("tree", 1860, 270, 30, 16),
+      E("rock", 300, 725, 36, 18), E("rock", 1370, 265, 30, 15),
+      E("lamp", 920, 430, 15, 9), E("lamp", 1070, 850, 15, 9),
+      E("lamp", 760, 650, 15, 9), E("lamp", 980, 760, 15, 9),
+    ],
+    spawn: { x: 1080, y: 340 },
+    safe: { x: 1080, y: 340, r: 240 },
+    portals: [
+      { x: 1120, y: 282, r: 66, to: "field", arrive: { x: 1024, y: 925 } },
+    ],
+    npcs: [],
+    monsters: [
+      { key: "forest:moss1", type: "moss", x: 600, y: 420 },
+      { key: "forest:moss2", type: "moss", x: 450, y: 800 },
+      { key: "forest:moss3", type: "moss", x: 350, y: 960 },
+      { key: "forest:shroom1", type: "shroom", x: 1500, y: 390 },
+      { key: "forest:shroom2", type: "shroom", x: 680, y: 940 },
+      { key: "forest:shroom3", type: "shroom", x: 1780, y: 470 },
+      { key: "forest:crab1", type: "crab", x: 700, y: 685 },
+      { key: "forest:crab2", type: "crab", x: 1240, y: 815 },
+      { key: "forest:crab3", type: "crab", x: 1880, y: 1065 },
+    ],
+  },
 };
 
 export const MONSTER_TYPES = {
@@ -143,6 +192,16 @@ export const MONSTER_TYPES = {
   rabbit: { name: "瘋跳兔", img: "rabbit.webp", hp: 85, dmg: [6, 6], speed: 140,
             hopAmp: 22, exp: 18, gold: [5, 9], drop: { icon: 2, name: "兔毛球" },
             headOffs: [68, 72, 42.5, 66] },
+  // v1.6.0 forest monsters: a step above 南郊, still gentle (dmg 5/5/7)
+  moss: { name: "苔芽獸", img: "moss.webp", hp: 80, dmg: [5, 5], speed: 90,
+          hopAmp: 14, exp: 16, gold: [4, 8], drop: { icon: 0, name: "苔芽葉" },
+          headOffs: [62, 61.5, 47.5, 58.5] },
+  shroom: { name: "菇傘精", img: "shroom.webp", hp: 70, dmg: [5, 5], speed: 105,
+            hopAmp: 12, exp: 15, gold: [4, 7], drop: { icon: 1, name: "菇傘片" },
+            headOffs: [65, 68, 46.5, 62.5] },
+  crab: { name: "溪石蟹", img: "crab.webp", hp: 115, dmg: [7, 7], speed: 80,
+          hopAmp: 10, exp: 24, gold: [6, 11], drop: { icon: 2, name: "蟹殼片" },
+          headOffs: [55, 61, 36.5, 50] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {
@@ -160,8 +219,9 @@ export function inSafeZone(x, y, map = MAPS.town) {
 }
 export function dropLabelVisible(dist) { return dist <= DROP_LABEL_R; }
 export function portalAt(map, x, y) {
-  const p = map.portal;
-  return Math.hypot(x - p.x, y - p.y) <= p.r ? p : null;
+  for (const p of map.portals)
+    if (Math.hypot(x - p.x, y - p.y) <= p.r) return p;
+  return null;
 }
 
 export function isBlocked(map, x, y) {

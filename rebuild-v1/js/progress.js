@@ -56,6 +56,7 @@ export function buyPotion(state) {
 }
 // Sell prices (gold). Rare card is worth a lot - UI confirms before selling.
 export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
+                             "苔芽葉": 5, "菇傘片": 6, "蟹殼片": 8,
                              "星輝卡片": 120, "紅藥水": 7,
                              "練習木劍": 16, "鐵製短劍": 56, "星紋騎士劍": 152,
                              "粗布衣": 14, "皮革背心": 48, "鎖子甲": 136 };
@@ -180,6 +181,44 @@ export function claimQuest(state, quest) {
            item: QUEST.rewardItem, count: QUEST.rewardCount };
 }
 
+// --- job change: novice -> swordsman at Lv5 via the guard (v1.6.0) ---
+// Only the current job sheet is loaded on cold open (never both).
+export const JOBS = {
+  novice: { name: "初心者", img: "novice.webp", atkBonus: 0 },
+  swordsman: { name: "劍士", img: "swordsman.webp", atkBonus: 6 },
+};
+export const JOB_CHANGE_LEVEL = 5;
+export function sanitizeJob(v) { return JOBS[v] ? v : "novice"; }
+// prog = {level, job}
+export function jobChange(prog) {
+  if (prog.job === "swordsman") return { ok: false, reason: "已經是劍士了" };
+  if (prog.level < JOB_CHANGE_LEVEL)
+    return { ok: false, reason: `要 Lv.${JOB_CHANGE_LEVEL} 才能轉職（你 Lv.${prog.level}）` };
+  prog.job = "swordsman";
+  return { ok: true };
+}
+
+// --- auto lock-on (v1.6.0, mobile-simple): attack locks the nearest
+// monster, faces it and auto-approaches into attack range; when it dies
+// the next nearest is locked, far away releases. Skill stays radius-only.
+export const LOCK_RANGE = 420;    // acquire range
+export const LOCK_RELEASE = 560;  // keep current lock up to here
+export const ATTACK_RANGE = 215;  // basic attack hits within this
+// monsters: [{key,x,y,dead}]; current = locked monster or null.
+// Keeps the current lock while alive and within release range, else
+// picks the nearest living monster within acquire range, else null.
+export function pickLockTarget(px, py, monsters, current) {
+  const dist = (m) => Math.hypot(m.x - px, m.y - py);
+  if (current && !current.dead && dist(current) <= LOCK_RELEASE) return current;
+  let best = null, bd = LOCK_RANGE;
+  for (const m of monsters) {
+    if (m.dead) continue;
+    const d = dist(m);
+    if (d <= bd) { bd = d; best = m; }
+  }
+  return best;
+}
+
 // --- localStorage save: validate + clamp everything, bad data -> null ---
 export const SAVE_KEY = "yiyu-rebuild-save-v1";
 const clamp = (v, lo, hi, dflt) =>
@@ -189,6 +228,7 @@ export function serializeSave(s) {
     bag: Object.fromEntries(s.bag), mapId: s.mapId,
     x: Math.round(s.x), y: Math.round(s.y),
     hp: Math.round(s.hp), sp: Math.round(s.sp),
+    job: sanitizeJob(s.job),
     equip: s.equip || { weapon: null, armor: null },
     quest: s.quest || { status: "none", kills: 0 } });
 }
@@ -218,14 +258,14 @@ export function parseSave(raw) {
       : Math.floor(clamp(o.quest.kills, 0, QUEST.need, 0));
   }
   return {
-    equip, quest,
+    equip, quest, job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),
     bag,
-    mapId: o.mapId === "field" ? "field" : "town",
+    mapId: ["field", "forest"].includes(o.mapId) ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
-    y: clamp(o.y, 270, 1660, 1120),
+    y: clamp(o.y, 250, 1660, 1120),
     hp: clamp(o.hp, 1, st.hpMax, st.hpMax),
     sp: clamp(o.sp, 0, st.spMax, st.spMax),
   };

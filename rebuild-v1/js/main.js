@@ -1,18 +1,20 @@
-import { VERSION } from "./version.js?v=v1.5.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.5.0";
+import { VERSION } from "./version.js?v=v1.6.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.6.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.5.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.6.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalAt, dropLabelVisible,
-         sanitizePos, findPath } from "./scene.js?v=v1.5.0";
-import { input, initInput } from "./ui.js?v=v1.5.0";
+         sanitizePos, findPath } from "./scene.js?v=v1.6.0";
+import { input, initInput } from "./ui.js?v=v1.6.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, canUseSkill, skillTargets, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
          QUEST, acceptQuest, questKill, claimQuest,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.5.0";
+         JOBS, JOB_CHANGE_LEVEL, jobChange, sanitizeJob,
+         LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, pickLockTarget,
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.6.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -41,13 +43,16 @@ let switching = false, portalCd = 0;
 const sheetCache = new Map(); // img name -> ImageBitmap (loaded once)
 const floaters = [];
 const bag = new Map();        // item name -> count
-const dropsByMap = { town: [], field: [] }; // rare drops stay on their map
+const dropsByMap = { town: [], field: [], forest: [] }; // rare drops stay on their map
 let dropSeq = 1, dropsImg = null;
-const prog = { level: 1, exp: 0, gold: 0 };
+const prog = { level: 1, exp: 0, gold: 0, job: "novice" };
 const equip = { weapon: null, armor: null };
 const quest = { status: "none", kills: 0 };
 const gearState = () => ({ gold: prog.gold, bag, equip });
 let skillCd = 0, sinceHurt = 99, saveT = 0, pendingTalk = null, dlgNpc = null;
+let lockKey = null, pendingAttack = false; // auto lock-on (v1.6.0)
+const lockTarget = () => lockKey
+  ? [...entities.values()].find((e) => e.key === lockKey) || null : null;
 // auto-walk: A* waypoints around collision (v1.4.0), recomputed when the
 // click target changes; stuck detection repaths once, then gives up.
 let walkPath = [], walkTargetKey = null, stuckT = 0, stuckX = 0, stuckY = 0, repathed = false;
@@ -56,6 +61,8 @@ let saved = null;
 try { saved = parseSave(localStorage.getItem(SAVE_KEY)); } catch { saved = null; }
 if (saved) {
   prog.level = saved.level; prog.exp = saved.exp; prog.gold = saved.gold;
+  prog.job = sanitizeJob(saved.job);
+  player.name = JOBS[prog.job].name;
   Object.assign(equip, saved.equip); Object.assign(quest, saved.quest);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
@@ -70,6 +77,7 @@ function saveGame() {
   try {
     localStorage.setItem(SAVE_KEY, serializeSave({
       level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip, quest,
+      job: prog.job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
   } catch { /* storage unavailable: game continues unsaved */ }
 }
@@ -160,6 +168,7 @@ async function switchMap(toId, arrive) {
     }
     removeMapEntities(curMap.id);
     floaters.length = 0;
+    lockKey = null; pendingAttack = false;
     curMap = target;
     mapImg = sheetCache.get(target.img);
     const ap = sanitizePos(curMap, arrive.x, arrive.y);
@@ -226,12 +235,32 @@ function hitMonster(m, dmg) {
   floaters.push({ x: m.x, y: m.y - 110, text: String(dmg), t: 0, color: "#fff" });
   if (m.hp <= 0) killMonster(m);
 }
+// Auto lock-on (v1.6.0, mobile-simple): attack locks the nearest monster
+// within LOCK_RANGE, faces it, and auto-approaches until in ATTACK_RANGE;
+// a dead/out-of-range lock retargets the next nearest (update loop).
 function doAttack() {
-  if (player.dead || player.act === "attack" || switching) return;
-  const m = nearestMonster(300);
-  if (m) faceToward(player, m.x, m.y);
+  if (player.dead || player.act === "attack" || switching || dlgNpc) return;
+  const m = pickLockTarget(player.x, player.y, monsters(), lockTarget());
+  lockKey = m ? m.key : null;
+  if (m) {
+    faceToward(player, m.x, m.y);
+    if (Math.hypot(m.x - player.x, m.y - player.y) > ATTACK_RANGE) {
+      pendingAttack = true;               // walk to it, hit on arrival
+      input.target = { x: m.x, y: m.y };
+      return;
+    }
+  }
+  pendingAttack = false;
   playAct(player, "attack");
-  setTimeout(() => { const t = nearestMonster(215); if (t) hitMonster(t, 16 + statsForLevel(prog.level).atkBonus + equipStats(equip).atk + Math.floor(Math.random() * 11)); }, 170);
+  setTimeout(() => {
+    const t = lockTarget();
+    const hit = t && !t.dead &&
+      Math.hypot(t.x - player.x, t.y - player.y) <= ATTACK_RANGE + 40
+      ? t : nearestMonster(ATTACK_RANGE);
+    if (hit) hitMonster(hit, 16 + statsForLevel(prog.level).atkBonus +
+      JOBS[prog.job].atkBonus + equipStats(equip).atk +
+      Math.floor(Math.random() * 11));
+  }, 170);
 }
 function doCast() { // 旋風斬: AoE around player, cast anim 6 frames
   if (player.dead || player.act === "cast" || switching || dlgNpc) return;
@@ -244,7 +273,8 @@ function doCast() { // 旋風斬: AoE around player, cast anim 6 frames
   setTimeout(() => {
     effects.push({ x: player.x, y: player.y, t: 0 });
     for (const t of skillTargets(player.x, player.y, monsters()))
-      hitMonster(t, SKILL.dmg[0] + statsForLevel(prog.level).atkBonus + equipStats(equip).atk +
+      hitMonster(t, SKILL.dmg[0] + statsForLevel(prog.level).atkBonus +
+                    JOBS[prog.job].atkBonus + equipStats(equip).atk +
                     Math.floor(Math.random() * (SKILL.dmg[1] - SKILL.dmg[0] + 1)));
   }, 420);
 }
@@ -266,7 +296,7 @@ $("btnPotion").addEventListener("click", () => {
   syncHud(); saveGame();
 });
 const NPC_LINES = {
-  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；那邊的怪會圍攻，記得帶紅藥水、被圍就跑出來。對了，我這裡有巡邏委託，你願意幫忙嗎？",
+  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南還有洛德拉南林，怪強一點、掉落也好一點。記得帶紅藥水、被圍就跑出來。我這裡有巡邏委託；另外 Lv.5 以上可以找我轉職劍士。",
   resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復 60 HP），打怪掉的東西也能賣給我換金幣喔。",
   merchant: "我是商人阿金！紅藥水和裝備都有賣，背包裡的掉落物我也收，星輝卡片可是高價收購喔。",
   blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備。",
@@ -274,6 +304,7 @@ const NPC_LINES = {
 };
 const SHOP_TYPES = new Set(["resident", "merchant"]);
 let pendingSell = null; // item name awaiting sell confirmation
+let pendingJobConfirm = false; // job change awaiting confirmation
 function renderSellList() {
   const box = $("dlgSell");
   box.innerHTML = "";
@@ -377,14 +408,41 @@ function renderDlgExtra(npc) {
       });
     else
       row(`<span class="grow">委託已完成，謝謝你守護洛德拉城！</span>`, "已完成", () => {}, true);
+    // job change (v1.6.0): novice Lv5+ -> swordsman, confirm first,
+    // one-way (no repeat). Sheet lazy-loads on change; cold open loads
+    // only the saved job sheet.
+    const jobBox = document.createElement("div");
+    jobBox.innerHTML = `<div class="eq-sub">⚔ 轉職：初心者 Lv.${JOB_CHANGE_LEVEL} 以上可轉職劍士（普攻 +${JOBS.swordsman.atkBonus}，不可重複轉職）</div>`;
+    box.append(jobBox);
+    if (prog.job === "swordsman")
+      row(`<span class="grow">你已經是劍士了，繼續守護洛德拉吧！</span>`, "已轉職", () => {}, true);
+    else if (prog.level < JOB_CHANGE_LEVEL)
+      row(`<span class="grow">還差一點：Lv.${JOB_CHANGE_LEVEL} 才能轉職（你 Lv.${prog.level}，去南郊練功吧）</span>`, "未達等級", () => {}, true);
+    else if (!pendingJobConfirm)
+      row(`<span class="grow">你 Lv.${prog.level}，可以轉職劍士了！</span>`, "轉職劍士", () => {
+        pendingJobConfirm = true; renderDlgExtra(npc);
+      });
+    else
+      row(`<span class="grow">確定轉職劍士？轉職後不能改回初心者。</span>`, "確定轉職", () => {
+        const r = jobChange(prog);
+        pendingJobConfirm = false;
+        if (!r.ok) { $("dlgInfo").textContent = r.reason; renderDlgExtra(npc); return; }
+        player.name = JOBS[prog.job].name;
+        $("pName").textContent = player.name;
+        ensureSheet(JOBS[prog.job].img, (img) => setSheet(player, img));
+        $("dlgInfo").textContent = "轉職成功！你成為劍士了（普攻 +6）";
+        toast("⚔ 轉職劍士！");
+        syncHud(); saveGame(); renderDlgExtra(npc);
+      });
   }
 }
 // Equipment panel: worn slots + bag equipment, ATK/DEF totals.
 function renderEquipPanel() {
   const st = equipStats(equip);
   const lv = statsForLevel(prog.level);
+  const jobAtk = JOBS[prog.job].atkBonus;
   $("eqStats").textContent =
-    `ATK ${16 + lv.atkBonus + st.atk}～${26 + lv.atkBonus + st.atk}（裝備 +${st.atk}）　DEF ${st.def}`;
+    `${JOBS[prog.job].name}　ATK ${16 + lv.atkBonus + jobAtk + st.atk}～${26 + lv.atkBonus + jobAtk + st.atk}（職業 +${jobAtk}、裝備 +${st.atk}）　DEF ${st.def}`;
   const slots = $("eqSlots"); slots.innerHTML = "";
   for (const slot of ["weapon", "armor"]) {
     const name = equip[slot];
@@ -433,7 +491,7 @@ function openDialog(npc) {
   const isShop = SHOP_TYPES.has(npc.type);
   $("dlgShop").hidden = !isShop;
   $("dlgSellWrap").hidden = !isShop;
-  pendingSell = null;
+  pendingSell = null; pendingJobConfirm = false;
   if (isShop) renderSellList();
   renderDlgExtra(npc);
   $("dlgInfo").textContent = isShop
@@ -472,31 +530,32 @@ if (DEBUG) {
       else if (a === "hurt") { player.invulnT = 0; hurtPlayer(8); }
       else if (a === "death") { player.invulnT = 0; hurtPlayer(9999); }
       else if (a === "exp") { applyLevelUps(gainExp(prog, 50)); syncHud(); saveGame(); }
-      else if (a === "swordsman") toggleSwordsman();
+      else if (a === "mage") toggleMage();
       else if (a === "clearsave") {
         try { localStorage.removeItem(SAVE_KEY); } catch {}
         toast("存檔已清除（重新整理生效）");
       }
     }));
 }
-// Swordsman sample preview (v1.5.0, debug only): lazy-loads the sheet on
+// Mage sample preview (v1.6.0, debug only): lazy-loads the sheet on
 // first tap, never part of the first screen, not saved. Tap again to
-// switch back to the novice.
-let swordsmanOn = false;
-function toggleSwordsman() {
-  const name = swordsmanOn ? "novice.webp" : "swordsman.webp";
+// switch back to the current job sheet.
+let mageOn = false;
+function toggleMage() {
+  const name = mageOn ? JOBS[prog.job].img : "mage.webp";
   ensureSheet(name, (img) => {
     setSheet(player, img);
-    swordsmanOn = !swordsmanOn;
-    player.name = swordsmanOn ? "劍士（樣張）" : "初心者";
+    mageOn = !mageOn;
+    player.name = mageOn ? "法師（樣張）" : JOBS[prog.job].name;
     $("pName").textContent = player.name;
-    toast(swordsmanOn ? "劍士樣張預覽（走路/攻擊/技能/受傷/死亡可看）"
-                      : "切回初心者");
+    toast(mageOn ? "法師樣張預覽（走路/攻擊/技能/受傷/死亡可看）"
+                 : `切回${JOBS[prog.job].name}`);
   });
 }
 // Tap a visible rare-drop label to pick it up (label only shows when near)
 function onTapWorld(wx, wy) {
   pendingTalk = null; // any new tap replaces a pending talk walk
+  pendingAttack = false; // and cancels lock-on auto-approach
   for (const e of entities.values()) {
     if (e.kind !== "npc" || !e.visible) continue;
     if (Math.hypot(e.x - wx, e.y - 80 - wy) < 100) {
@@ -540,11 +599,33 @@ function update(dt) {
       toast(`離${npc.name}太遠，走近一點再點他吧`);
     }
   }
+  // auto lock-on upkeep: dead / too-far lock retargets next nearest while
+  // auto-approaching, otherwise releases; arrival triggers the swing.
+  {
+    let lt = lockTarget();
+    if (lt && (lt.dead || Math.hypot(lt.x - player.x, lt.y - player.y) > LOCK_RELEASE)) {
+      lt = pendingAttack
+        ? pickLockTarget(player.x, player.y, monsters(), null) : null;
+      lockKey = lt ? lt.key : null;
+      if (!lt) pendingAttack = false;
+    }
+    if (pendingAttack && lt && !player.dead && !dlgNpc) {
+      faceToward(player, lt.x, lt.y);
+      if (Math.hypot(lt.x - player.x, lt.y - player.y) <= ATTACK_RANGE) {
+        pendingAttack = false; input.target = null; walkPath = [];
+        walkTargetKey = null;
+        doAttack();
+      } else if (!input.target ||
+                 Math.hypot(input.target.x - lt.x, input.target.y - lt.y) > 60)
+        input.target = { x: lt.x, y: lt.y }; // chase the moving monster
+    }
+  }
   let mx = 0, my = 0;
   if (!dlgNpc && canMove(player.act, player.actT, player.dead, switching)) {
     if (input.x || input.y) {
       mx = input.x; my = input.y;
       walkPath = []; walkTargetKey = null;
+      pendingAttack = false; // manual move cancels auto-approach
     } else if (input.target) {
       const key = `${curMap.id}:${Math.round(input.target.x)},${Math.round(input.target.y)}`;
       if (key !== walkTargetKey) {
@@ -671,6 +752,14 @@ function drawEntity(e) {
   const scale = (e.displayH / e.cellH) * s;
   const w = e.cellW * scale, h = e.cellH * scale;
   softShadow(sx, sy + 4 * s, (e.kind === "monster" ? 30 : 36) * s, 9 * s);
+  if (e.kind === "monster" && e.key && e.key === lockKey) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,70,70,.95)"; ctx.lineWidth = 3 * s;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 4 * s, 42 * s, 13 * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   const spec = e.rows[e.dir]?.[e.act] || e.rows.down.idle;
   let hopY = 0;
   if (e.kind === "monster") hopY = -poringHop(e.hopT) * MONSTER_TYPES[e.type].hopAmp * s;
@@ -679,9 +768,8 @@ function drawEntity(e) {
     shakeX = Math.sin(e.actT * 55) * 4 * s * Math.max(0, 1 - e.actT / 0.72);
   ctx.save();
   if (e.flashT > 0) ctx.filter = "brightness(2.2) saturate(.4)";
-  if (e.kind === "player" && e.act === "hurt" && !e.dead)
-    ctx.filter = "brightness(1.6) saturate(2) hue-rotate(-18deg)";
-  else if (e.kind === "player" && e.invulnT > 0 && !e.dead)
+  // no hurt red flash (v1.6.0 owner feedback): hurt pose + shake only
+  if (e.kind === "player" && e.invulnT > 0 && !e.dead)
     ctx.globalAlpha = 0.82 + 0.18 * Math.sin(performance.now() / 45);
   ctx.drawImage(e.sheet, e.frame * e.cellW, spec[0] * e.cellH, e.cellW, e.cellH,
                 sx - w / 2 + shakeX, sy - e.foot * scale + hopY, w, h);
@@ -700,6 +788,13 @@ function drawEntity(e) {
   };
   bar(headY - 20 * s, e.hp / e.hpMax, e.kind === "monster" ? "#ff5a5a" : "#4ade5a");
   if (e.kind === "player") bar(headY - 10 * s, e.sp / e.spMax, "#4aa8ff");
+  if (e.kind === "monster" && e.key && e.key === lockKey) {
+    ctx.fillStyle = "#ff4646";
+    ctx.beginPath();
+    const cy = headY - 44 * s + Math.sin(performance.now() / 180) * 3 * s;
+    ctx.moveTo(sx - 9 * s, cy); ctx.lineTo(sx + 9 * s, cy);
+    ctx.lineTo(sx, cy + 12 * s); ctx.closePath(); ctx.fill();
+  }
 }
 
 function drawDrop(d) {
@@ -729,19 +824,20 @@ function draw() {
     const [tx, ty] = camera.toScreen(0, 0);
     ctx.drawImage(mapImg, tx, ty, curMap.w * camera.scale, curMap.h * camera.scale);
   }
-  // portal glow + destination label
-  const p = curMap.portal;
-  const [px, py] = camera.toScreen(p.x, p.y);
+  // portal glow + destination label (a map may have several portals)
   const s = camera.scale;
   const pulse = 0.55 + 0.25 * Math.sin(performance.now() / 350);
-  ctx.fillStyle = `rgba(90,180,255,${pulse * 0.5})`;
-  ctx.beginPath(); ctx.ellipse(px, py, p.r * s, p.r * 0.42 * s, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = `rgba(190,230,255,${pulse})`; ctx.lineWidth = 3 * s; ctx.stroke();
-  ctx.font = `800 ${Math.round(16 * s)}px "PingFang TC","Microsoft JhengHei",sans-serif`;
-  ctx.textAlign = "center"; ctx.lineWidth = 4 * s; ctx.strokeStyle = "rgba(0,0,0,.55)";
-  const dest = `→ ${MAPS[p.to].name}`;
-  ctx.strokeText(dest, px, py - p.r * 0.42 * s - 10 * s);
-  ctx.fillStyle = "#dff2ff"; ctx.fillText(dest, px, py - p.r * 0.42 * s - 10 * s);
+  for (const p of curMap.portals) {
+    const [px, py] = camera.toScreen(p.x, p.y);
+    ctx.fillStyle = `rgba(90,180,255,${pulse * 0.5})`;
+    ctx.beginPath(); ctx.ellipse(px, py, p.r * s, p.r * 0.42 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(190,230,255,${pulse})`; ctx.lineWidth = 3 * s; ctx.stroke();
+    ctx.font = `800 ${Math.round(16 * s)}px "PingFang TC","Microsoft JhengHei",sans-serif`;
+    ctx.textAlign = "center"; ctx.lineWidth = 4 * s; ctx.strokeStyle = "rgba(0,0,0,.55)";
+    const dest = `→ ${MAPS[p.to].name}`;
+    ctx.strokeText(dest, px, py - p.r * 0.42 * s - 10 * s);
+    ctx.fillStyle = "#dff2ff"; ctx.fillText(dest, px, py - p.r * 0.42 * s - 10 * s);
+  }
 
   for (const fx of effects) {
     const [fx2, fy2] = camera.toScreen(fx.x, fx.y);
@@ -779,8 +875,10 @@ function loop(now) {
   try {
     let shown = 0;
     const townUrl = `assets/town.webp?v=${VERSION}`;
-    const noviceUrl = `assets/novice.webp?v=${VERSION}`;
-    const imgs = await loadPriority([townUrl, noviceUrl], (p) => {
+    // cold open loads ONLY the saved job sheet (novice or swordsman)
+    const jobImg = JOBS[prog.job].img;
+    const jobUrl = `assets/${jobImg}?v=${VERSION}`;
+    const imgs = await loadPriority([townUrl, jobUrl], (p) => {
       shown = Math.max(shown, Math.min(1, p));
       fill.style.width = `${Math.round(shown * 100)}%`;
       text.textContent = `載入中 ${Math.round(shown * 100)}%`;
@@ -789,8 +887,10 @@ function loop(now) {
     text.textContent = "載入中 100%";
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 120)));
     sheetCache.set("town.webp", imgs[townUrl]);
+    sheetCache.set(jobImg, imgs[jobUrl]);
     mapImg = imgs[townUrl];
-    setSheet(player, imgs[noviceUrl]);
+    setSheet(player, imgs[jobUrl]);
+    $("pName").textContent = player.name;
     $("loading").hidden = true;
     $("hud").hidden = false;
     spawnMap(curMap);
@@ -799,8 +899,8 @@ function loop(now) {
     initInput(cv, camera, onTapWorld);
     camera.follow(player, curMap);
     requestAnimationFrame(loop);
-    if (saved && saved.mapId === "field")
-      switchMap("field", { x: saved.x, y: saved.y }); // progress overlay, no black screen
+    if (saved && saved.mapId !== "town")
+      switchMap(saved.mapId, { x: saved.x, y: saved.y }); // progress overlay, no black screen
     else if (saved) toast(`歡迎回來！Lv.${prog.level}`);
     // potion icon: lazy after entry, not part of the first screen
     $("potionIcon").src = `assets/potion.webp?v=${VERSION}`;

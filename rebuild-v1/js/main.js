@@ -1,26 +1,28 @@
-import { VERSION } from "./version.js?v=v1.12.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.12.0";
+import { VERSION } from "./version.js?v=v1.13.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.13.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.12.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.13.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath, drawOrder, plateOccluded } from "./scene.js?v=v1.12.0";
-import { input, initInput } from "./ui.js?v=v1.12.0";
+         sanitizePos, findPath, drawOrder, plateOccluded } from "./scene.js?v=v1.13.0";
+import { input, initInput } from "./ui.js?v=v1.13.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
-         QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, QUEST8, QUEST9, acceptQuest, questKill, questKillType,
+         QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, QUEST8, QUEST9,
+         QUEST10, QUEST11, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest, questGuideState,
-         JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR, THIRD_JOB_PREVIEWS,
+         JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR,
+         THIRD_JOB_LEVEL, THIRD_JOB_FOR, THIRD_JOB_PREVIEWS,
          jobChange, sanitizeJob,
          mergeJobForSave, verifySavedJob,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.12.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.13.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -58,13 +60,15 @@ const quest2 = { status: "none", kills: 0 }; // 南林清剿 (v1.7.0)
 const quest3 = { status: "none", kills: 0 }; // 菇傘片收集 (v1.7.0)
 const quest4 = { status: "none", kills: 0 }; // 溪石蟹討伐 (v1.8.0)
 const quest5 = { status: "none", kills: 0 }; // 嵐溪鎮巡守 (v1.9.0)
-const quest6 = { status: "none", kills: 0 }; // 蟹殼片收集 (v1.12.0)
+const quest6 = { status: "none", kills: 0 }; // 蟹殼片收集 (v1.10.0)
 const quest7 = { status: "none", kills: 0 }; // 溪邊清剿
 const quest8 = { status: "none", kills: 0 }; // 南林深巡 (v1.12.0)
 const quest9 = { status: "none", kills: 0 }; // 苔芽葉收集 (v1.12.0)
+const quest10 = { status: "none", kills: 0 }; // 南林終巡 (v1.13.0)
+const quest11 = { status: "none", kills: 0 }; // 蟹殼精收集 (v1.13.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
-                             quest6, quest7, quest8, quest9 });
+                             quest6, quest7, quest8, quest9, quest10, quest11 });
 const questGuides = () => questGuideState(questStates(), bag);
 function guideNpcPos(g) {
   const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
@@ -104,7 +108,7 @@ function renderQuestPanel() {
 }
 let skillCd = 0, sinceHurt = 99, saveT = 0, pendingTalk = null, dlgNpc = null;
 let lockKey = null, pendingAttack = false; // auto lock-on (v1.6.0)
-let trackedGuideId = null; // quest tracking (v1.12.0)
+let trackedGuideId = null; // quest tracking (v1.13.0)
 const lockTarget = () => lockKey
   ? [...entities.values()].find((e) => e.key === lockKey) || null : null;
 // auto-walk: A* waypoints around collision (v1.4.0), recomputed when the
@@ -122,6 +126,7 @@ if (saved) {
   Object.assign(quest4, saved.quest4); Object.assign(quest5, saved.quest5);
   Object.assign(quest6, saved.quest6); Object.assign(quest7, saved.quest7);
   Object.assign(quest8, saved.quest8); Object.assign(quest9, saved.quest9);
+  Object.assign(quest10, saved.quest10); Object.assign(quest11, saved.quest11);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -140,7 +145,8 @@ function saveGame() {
     const job = mergeJobForSave(localStorage.getItem(SAVE_KEY), prog.job);
     localStorage.setItem(SAVE_KEY, serializeSave({
       level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip,
-      quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8, quest9, job,
+      quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8, quest9,
+      quest10, quest11, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     return verifySavedJob(localStorage.getItem(SAVE_KEY), job);
   } catch { return false; /* storage unavailable: game continues unsaved */ }
@@ -206,6 +212,12 @@ function syncHud() {
       : `📜 ${QUEST8.name} ${quest8.kills} / ${QUEST8.need}`);
   if (quest9.status === "active")
     chips.push(`📜 ${QUEST9.name} ${Math.min(bag.get(QUEST9.item) || 0, QUEST9.need)} / ${QUEST9.need}（找小汀）`);
+  if (quest10.status === "active")
+    chips.push(quest10.kills >= QUEST10.need
+      ? `📜 ${QUEST10.name}完成！找守衛回報`
+      : `📜 ${QUEST10.name} ${quest10.kills} / ${QUEST10.need}`);
+  if (quest11.status === "active")
+    chips.push(`📜 ${QUEST11.name} ${Math.min(bag.get(QUEST11.item) || 0, QUEST11.need)} / ${QUEST11.need}（找老周）`);
   chip.hidden = !chips.length;
   if (chips.length) setText("questChip", chips.join("　｜　"));
   const skill = skillForJob(prog.job);
@@ -368,6 +380,9 @@ function killMonster(m) {
   const qp8 = questKill(quest8, curMap.id, QUEST8);
   if (qp8) toast(qp8.complete ? `${QUEST8.name}完成！回城找守衛回報`
                                : `${QUEST8.name} ${qp8.kills} / ${QUEST8.need}`);
+  const qp10 = questKill(quest10, curMap.id, QUEST10);
+  if (qp10) toast(qp10.complete ? `${QUEST10.name}完成！回城找守衛回報`
+                               : `${QUEST10.name} ${qp10.kills} / ${QUEST10.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -461,7 +476,7 @@ $("btnPotion").addEventListener("click", () => {
   syncHud(); saveGame();
 });
 const NPC_LINES = {
-  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南是洛德拉南林，南林再往南還有嵐溪鎮。記得帶紅藥水、被圍就跑出來。我這裡有巡邏與南林委託；另外 Lv.5 以上可以找我轉職，劍士、法師、弓箭手、服事、盜賊、拳師六選一；一轉 Lv.15 以上還能二轉騎士、巫師、獵人、大主教、刺客、武僧（照自己的職業線）。溪邊的溪石蟹最近很兇，我這裡也有討伐委託。",
+  guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南是洛德拉南林，南林再往南還有嵐溪鎮。記得帶紅藥水、被圍就跑出來。我這裡有巡邏與南林委託；另外 Lv.5 以上可以找我轉職，劍士、法師、弓箭手、服事、盜賊、拳師六選一；一轉 Lv.15 以上還能二轉騎士、巫師、獵人、大主教、刺客、武僧；二轉 Lv.25 以上還能三轉領主騎士、超魔導士、狙擊手、樞機主教、十字刺客、武術宗師（都照自己的職業線）。溪邊的溪石蟹最近很兇，我這裡也有討伐委託。",
   resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復 60 HP），打怪掉的東西也能賣給我換金幣喔。",
   merchant: "我是商人阿金！紅藥水和裝備都有賣，南林的新裝備也進貨了。背包裡的掉落物我也收，星輝卡片高價收購；另外我在收集菇傘片，幫我留意一下。",
   blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料還能打造森紋長劍和苔紋法袍。",
@@ -596,6 +611,25 @@ function renderDlgExtra(npc) {
         }, (bag.get(QUEST6.item) || 0) < QUEST6.need);
     else
       row(`<span class="grow">收集委託已完成，謝謝你！</span>`, "已完成", () => {}, true);
+    const q11 = document.createElement("div");
+    q11.innerHTML = `<div class="eq-sub">📜 ${QUEST11.name}：南林溪石蟹掉的${QUEST11.item}收集 ${QUEST11.need} 個，獎勵 ${QUEST11.rewardGold} 金幣＋${QUEST11.rewardItem}×${QUEST11.rewardCount}</div>`;
+    box.append(q11);
+    if (quest11.status === "none")
+      row(`<span class="grow">接下後收集${QUEST11.item}，湊滿回來找我。</span>`, "接受委託", () => {
+        acceptQuest(quest11); syncHud(); saveGame(); renderDlgExtra(npc);
+        $("dlgInfo").textContent = "委託接受！洛德拉南林的溪石蟹會掉蟹殼片。";
+      });
+    else if (quest11.status === "active")
+      row(`<span class="grow">已收集 ${bag.get(QUEST11.item) || 0} / ${QUEST11.need} 個${QUEST11.item}</span>`,
+        "繳交領獎", () => {
+          const st = gearState(); const r = claimCollectQuest(st, quest11, QUEST11);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, (bag.get(QUEST11.item) || 0) < QUEST11.need);
+    else
+      row(`<span class="grow">精收集已完成，謝謝你！</span>`, "已完成", () => {}, true);
   } else if (npc.type === "lanxiResident") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST7.name}：去洛德拉南林打倒溪石蟹 ${QUEST7.need} 隻，獎勵 ${QUEST7.rewardGold} 金幣＋${QUEST7.rewardItem}×${QUEST7.rewardCount}</div>`;
     if (quest7.status === "none")
@@ -732,17 +766,37 @@ function renderDlgExtra(npc) {
       });
     else
       row(`<span class="grow">深巡委託已完成，謝謝你！</span>`, "已完成", () => {}, true);
+    const q10 = document.createElement("div");
+    q10.innerHTML = `<div class="eq-sub">📜 ${QUEST10.name}：去洛德拉南林打倒 ${QUEST10.need} 隻怪，獎勵 ${QUEST10.rewardGold} 金幣＋${QUEST10.rewardItem}×${QUEST10.rewardCount}</div>`;
+    box.append(q10);
+    if (quest10.status === "none")
+      row(`<span class="grow">接下委託後，在南林打倒的怪才會計數。</span>`, "接受委託", () => {
+        acceptQuest(quest10); syncHud(); saveGame(); renderDlgExtra(npc);
+        $("dlgInfo").textContent = "委託接受！南林終巡，小心一點。";
+      });
+    else if (quest10.status === "active" && quest10.kills < QUEST10.need)
+      row(`<span class="grow">進行中：已打倒 ${quest10.kills} / ${QUEST10.need} 隻</span>`, "進行中", () => {}, true);
+    else if (quest10.status === "active")
+      row(`<span class="grow">已打倒 ${quest10.kills} / ${QUEST10.need} 隻，終巡辛苦了！</span>`, "領取獎勵", () => {
+        const st = gearState(); const r = claimQuest(st, quest10, QUEST10);
+        prog.gold = st.gold;
+        $("dlgInfo").textContent = r.ok
+          ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+        if (r.ok) { syncHud(); saveGame(); renderDlgExtra(npc); }
+      });
+    else
+      row(`<span class="grow">終巡委託已完成，謝謝你！</span>`, "已完成", () => {}, true);
     // Job change: novice Lv5 -> first job six-way; first job Lv15 ->
-    // its own second job only (v1.12.0). Confirm first, one-way, no
-    // line jumping. Target sheet PRELOADED, only then committed:
-    // job state + sheet swap + save read-back in the same step.
+    // its own second job; second job Lv25 -> its own third job
+    // (v1.13.0). Confirm first, one-way, no line jumping. Target
+    // sheet PRELOADED, only then committed: job state + sheet swap +
+    // save read-back in the same step.
     const jobBox = document.createElement("div");
-    jobBox.innerHTML = `<div class="eq-sub">⚔ 轉職：初心者 Lv.${JOB_CHANGE_LEVEL} 轉一轉（六選一）；一轉 Lv.${SECOND_JOB_LEVEL} 照職業線二轉騎士／巫師／獵人／大主教／刺客／武僧，不可跳線、不可重複</div>`;
+    jobBox.innerHTML = `<div class="eq-sub">⚔ 轉職：初心者 Lv.${JOB_CHANGE_LEVEL} 轉一轉（六選一）；一轉 Lv.${SECOND_JOB_LEVEL} 照職業線二轉；二轉 Lv.${THIRD_JOB_LEVEL} 照職業線三轉領主騎士／超魔導士／狙擊手／樞機主教／十字刺客／武術宗師，不可跳線、不可重複</div>`;
     box.append(jobBox);
     const secondTarget = SECOND_JOB_FOR[prog.job] || null;
-    if (JOBS[prog.job].tier === 2)
-      row(`<span class="grow">你已經是二轉${JOBS[prog.job].name}了，繼續守護洛德拉吧！</span>`, "已二轉", () => {}, true);
-    else if (pendingJobConfirm) {
+    const thirdTarget = THIRD_JOB_FOR[prog.job] || null;
+    if (pendingJobConfirm) {
       const target = pendingJobConfirm;
       row(`<span class="grow">確定轉職${JOBS[target].name}？轉職後不能改回、也不能改選其他職業線。</span>`, "確定轉職", async () => {
         pendingJobConfirm = null;
@@ -766,6 +820,17 @@ function renderDlgExtra(npc) {
       row(`<span class="grow">再想想也可以。</span>`, "取消", () => {
         pendingJobConfirm = null; renderDlgExtra(npc);
       });
+    } else if (JOBS[prog.job].tier === 3)
+      row(`<span class="grow">你已經是三轉${JOBS[prog.job].name}了，繼續守護洛德拉吧！</span>`, "已三轉", () => {}, true);
+    else if (thirdTarget) {
+      const sk = skillForJob(thirdTarget);
+      if (prog.level < THIRD_JOB_LEVEL)
+        row(`<span class="grow">${JOBS[prog.job].name} Lv.${THIRD_JOB_LEVEL} 可三轉${JOBS[thirdTarget].name}（你 Lv.${prog.level}，技能${sk.name}）</span>`, "未達等級", () => {}, true);
+      else
+        row(`<span class="grow">三轉${JOBS[thirdTarget].name}：普攻 +${JOBS[thirdTarget].atkBonus}、技能改${sk.name}</span>`,
+          `三轉${JOBS[thirdTarget].name}`, () => {
+            pendingJobConfirm = thirdTarget; renderDlgExtra(npc);
+          });
     } else if (secondTarget) {
       const sk = skillForJob(secondTarget);
       if (prog.level < SECOND_JOB_LEVEL)
@@ -900,13 +965,13 @@ if (DEBUG) {
         syncHud(); saveGame();
       }
       else if (b.dataset.preview) {
-        // third-job sample preview: lazy load, sheet+label only,
+        // third-job sheet preview: lazy load, sheet+label only,
         // prog.job/save untouched; restore reloads the real job sheet
         const pv = THIRD_JOB_PREVIEWS.find((x) => x.id === b.dataset.preview);
         if (pv) loadSheetAsync(pv.img).then((img) => {
-          applyPlayerSheet(pv.img, img, `${pv.name}（樣張）`);
-          toast(`三轉樣張預覽：${pv.name}（未轉職）`);
-        }).catch(() => toast("樣張載入失敗"));
+          applyPlayerSheet(pv.img, img, `${pv.name}（預覽）`);
+          toast(`三轉圖預覽：${pv.name}（未轉職）`);
+        }).catch(() => toast("預覽圖載入失敗"));
         else loadSheetAsync(JOBS[prog.job].img).then((img) =>
           applyPlayerSheet(JOBS[prog.job].img, img, JOBS[prog.job].name));
       }
@@ -1030,7 +1095,7 @@ function update(dt) {
   }
   if (mx || my) {
     // footprint + NPC bodies + substeps: no tunnelling through rails,
-    // no walking through NPCs, slides along walls (v1.12.0)
+    // no walking through NPCs, slides along walls (v1.13.0)
     tryMove(player, curMap, mx * 265 * dt, my * 265 * dt,
             { radius: PLAYER_R, extra: npcObstacles(curMap) });
     player.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "right" : "left")
@@ -1100,7 +1165,7 @@ function update(dt) {
   }
   camera.follow(player, curMap);
   if (DEBUG) $("dbgInfo").textContent =
-    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length} atk+${equipStats(equip).atk} def${equipStats(equip).def} quest=${quest.status}${quest.kills}/${quest2.status}${quest2.kills}/${quest3.status}/${quest4.status}${quest4.kills}/${quest5.status}${quest5.kills}/${quest6.status}/${quest7.status}${quest7.kills}/${quest8.status}${quest8.kills}/${quest9.status} job=${prog.job} sheet=${player.sheetName || "?"}`;
+    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length} atk+${equipStats(equip).atk} def${equipStats(equip).def} quest=${quest.status}${quest.kills}/${quest2.status}${quest2.kills}/${quest3.status}/${quest4.status}${quest4.kills}/${quest5.status}${quest5.kills}/${quest6.status}/${quest7.status}${quest7.kills}/${quest8.status}${quest8.kills}/${quest9.status}/${quest10.status}${quest10.kills}/${quest11.status} job=${prog.job} sheet=${player.sheetName || "?"}`;
 }
 
 function softShadow(sx, sy, rx, ry) {
@@ -1113,6 +1178,7 @@ function softShadow(sx, sy, rx, ry) {
   ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
+let frameMarkers = new Map(); // npc key -> quest guide (per frame)
 function drawEntity(e) {
   if (!e.visible || (e.kind === "monster" && e.dead)) return;
   const [sx, sy] = camera.toScreen(e.x, e.y);
@@ -1143,10 +1209,14 @@ function drawEntity(e) {
                 sx - w / 2 + shakeX, sy - e.foot * scale + hopY, w, h);
   ctx.restore();
   const headY = sy - headOffset(e) * s + hopY;
-  // nameplate/HP share the body's depth: behind a foreground object
-  // they fade with it instead of floating over the canopy (v1.12.0)
-  const plateAlpha = plateOccluded(curMap, e, headOffset(e)) ? 0.18 : 1;
-  ctx.save(); ctx.globalAlpha = plateAlpha;
+  // Nameplate/HP share the body's depth (v1.13.0: fading was not
+  // enough, the plate still floated over roofs/canopies). Behind a
+  // foreground object the plate is NOT drawn at all - the foreground
+  // redraw later in drawOrder covers the body the same way. In front
+  // of the object the full plate shows, anchored to the head.
+  const occluded = plateOccluded(curMap, e, headOffset(e));
+  if (!occluded) {
+  ctx.save();
   ctx.font = `800 ${Math.round(17 * s)}px "PingFang TC","Microsoft JhengHei",sans-serif`;
   ctx.textAlign = "center";
   ctx.lineWidth = 4 * s; ctx.strokeStyle = "rgba(0,0,0,.55)";
@@ -1168,6 +1238,30 @@ function drawEntity(e) {
     ctx.lineTo(sx, cy + 12 * s); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
+  }
+  // Quest marker (!/?/…) drawn HERE, in the entity's depth order
+  // (v1.13.0: was drawn after all foreground = floating over roofs).
+  // Small badge above the plate; foreground in front covers it like
+  // the body, so it never floats, yet stays findable in the open.
+  if (e.kind === "npc") {
+    const g = frameMarkers.get(e.key);
+    if (g) {
+      const bob = Math.sin(performance.now() / 280) * 3 * s;
+      const cy = headY - 52 * s + bob;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sx, cy, 11 * s, 0, Math.PI * 2);
+      ctx.fillStyle = g.status === "ready" ? "#3fae4a"
+        : g.status === "available" ? "#ffb300" : "rgba(90,90,90,.85)";
+      ctx.fill();
+      ctx.lineWidth = 2 * s; ctx.strokeStyle = "#fff"; ctx.stroke();
+      ctx.font = `900 ${Math.round(15 * s)}px sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#fff";
+      ctx.fillText(g.marker, sx, cy + 1 * s);
+      ctx.restore();
+    }
+  }
 }
 
 function drawDrop(d) {
@@ -1207,39 +1301,9 @@ function drawForeground(f) {
                 curMap.h * camera.scale);
   ctx.restore();
 }
-// Quest markers over NPCs (v1.12.0): ! available, ? ready to report,
-// … in progress. Drawn after foreground so they stay findable.
-function drawQuestMarkers() {
-  const guides = questGuides();
-  const s = camera.scale;
-  for (const e of entities.values()) {
-    if (e.kind !== "npc" || !e.visible) continue;
-    const mine = guides.filter((g) => g.npcKey === e.key && g.marker);
-    if (!mine.length) continue;
-    const g = mine.find((x) => x.status === "ready") ||
-              mine.find((x) => x.status === "available") || mine[0];
-    const [sx, sy] = camera.toScreen(e.x, e.y);
-    const bob = Math.sin(performance.now() / 280) * 4 * s;
-    const cy = sy - 205 * s + bob;
-    ctx.save();
-    // quest marker fades behind foreground but never disappears
-    ctx.globalAlpha = plateOccluded(curMap, e, 168) ? 0.35 : 1;
-    ctx.beginPath();
-    ctx.arc(sx, cy, 15 * s, 0, Math.PI * 2);
-    ctx.fillStyle = g.status === "ready" ? "#3fae4a"
-      : g.status === "available" ? "#ffb300" : "rgba(90,90,90,.85)";
-    ctx.fill();
-    ctx.lineWidth = 2.5 * s; ctx.strokeStyle = "#fff"; ctx.stroke();
-    ctx.font = `900 ${Math.round(20 * s)}px sans-serif`;
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = "#fff";
-    ctx.fillText(g.marker, sx, cy + 1 * s);
-    ctx.restore();
-  }
-}
 function draw() {
   // full-frame clear + state reset every frame: no clip/filter/alpha
-  // can leak into the next frame (right-top ghost, v1.12.0)
+  // can leak into the next frame (right-top ghost, v1.13.0)
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1; ctx.filter = "none";
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -1272,12 +1336,19 @@ function draw() {
     ctx.beginPath(); ctx.ellipse(fx2, fy2, r, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
   }
   for (const d of dropsByMap[curMap.id]) drawDrop(d);
+  frameMarkers = new Map();
+  const markerRank = { ready: 3, available: 2, active: 1 };
+  for (const g of questGuides()) {
+    if (!g.marker) continue;
+    const cur = frameMarkers.get(g.npcKey);
+    if (!cur || markerRank[g.status] > markerRank[cur.status])
+      frameMarkers.set(g.npcKey, g);
+  }
   // depth: entities interleaved with foreground occluders by feet y,
   // so standing behind a tree/stall/building/gate is covered by it
   for (const item of drawOrder(curMap, [...entities.values()]))
     if (item.kind === "fg") drawForeground(item.f);
     else drawEntity(item.e);
-  drawQuestMarkers();
   ctx.textAlign = "center";
   for (const f of floaters) {
     const [sx, sy] = camera.toScreen(f.x, f.y);

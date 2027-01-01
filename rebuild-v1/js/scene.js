@@ -103,16 +103,18 @@ export const MAPS = {
                  [700, 1660]]),              // wall top W of arch
       P("wall", [[1660, 1400], [2400, 1460], [2400, 1660],
                  [1660, 1660]]),             // wall top E of arch
-      // v1.12.0 small-object inventory: every painted bench/table/
+      // v1.12.0 small-object inventory, v1.13.0 bench polys shrunk to the
+      // seat footprint + lamp bases only (over-blocking trapped players
+      // in the bench/lamp rows; channels now > player diameter):
       // hedge/planter/workbench aligned to the art (old bench rect
       // sat north of the bench = invisible block + standable bench)
-      P("bench", [[950,755],[1040,725],[1070,755],[980,790]]),
-      P("bench", [[1040,700],[1130,675],[1160,700],[1070,730]]),
-      P("bench", [[1140,655],[1230,635],[1255,660],[1170,685]]),
-      P("bench", [[1680,650],[1770,635],[1795,660],[1710,685]]),
-      P("bench", [[2050,755],[2140,735],[2170,765],[2080,795]]),
-      P("bench", [[1100,1110],[1190,1090],[1215,1120],[1130,1150]]),
-      P("bench", [[1850,1105],[1950,1085],[1975,1120],[1880,1150]]),
+      P("bench", [[973,756],[1029,739],[1047,756],[991,775]]),
+      P("bench", [[1063,701],[1119,687],[1137,701],[1081,717]]),
+      P("bench", [[1162,657],[1218,646],[1234,659],[1181,673]]),
+      P("bench", [[1702,653],[1758,645],[1774,659],[1721,673]]),
+      P("bench", [[2073,758],[2129,747],[2147,764],[2091,780]]),
+      P("bench", [[1122,1113],[1178,1102],[1194,1119],[1141,1135]]),
+      P("bench", [[1874,1110],[1936,1098],[1952,1118],[1893,1134]]),
       E("gazebo", 960, 625, 95, 42),
       R("workbench", 540, 1060, 695, 1125),  // forge benches/anvil row
       P("crate", [[300,1290],[460,1270],[480,1360],[320,1390]]), // forge cart
@@ -127,11 +129,11 @@ export const MAPS = {
     ellipses: [
       E("tree", 875, 960, 34, 18), E("tree", 1000, 1080, 34, 18),
       E("tree", 2280, 970, 34, 18), E("tree", 820, 760, 30, 16),
-      E("lamp", 1090, 985, 16, 10), E("lamp", 1245, 625, 16, 10),
-      E("lamp", 1895, 640, 16, 10), E("lamp", 1455, 1135, 16, 10),
-      E("lamp", 1690, 1135, 16, 10), E("lamp", 855, 1090, 16, 10),
-      E("lamp", 720, 905, 16, 10),
-      E("lamp", 1010, 760, 16, 10), E("lamp", 2050, 760, 16, 10),
+      E("lamp", 1090, 985, 9, 6), E("lamp", 1245, 625, 9, 6),
+      E("lamp", 1895, 640, 9, 6), E("lamp", 1455, 1135, 9, 6),
+      E("lamp", 1690, 1135, 9, 6), E("lamp", 855, 1090, 9, 6),
+      E("lamp", 720, 905, 9, 6),
+      E("lamp", 1010, 760, 9, 6), E("lamp", 2050, 760, 9, 6),
       E("table", 2520, 1145, 50, 26), E("table", 2620, 1250, 46, 24),
       E("anvil", 505, 1265, 48, 24),
     ],
@@ -211,8 +213,8 @@ export const MAPS = {
       E("tree", 1980, 600, 50, 26), E("tree", 620, 320, 24, 14),
       E("tree", 1680, 300, 22, 13), E("tree", 1620, 520, 26, 15),
       E("bush", 1010, 560, 42, 24),
-      E("lamp", 1105, 300, 16, 10), E("lamp", 1245, 550, 16, 10),
-      E("lamp", 1490, 885, 16, 10), E("tree", 1585, 435, 26, 14),
+      E("lamp", 1105, 300, 9, 6), E("lamp", 1245, 550, 9, 6),
+      E("lamp", 1490, 885, 9, 6), E("tree", 1585, 435, 26, 14),
       E("tree", 1665, 385, 24, 13), E("bush", 480, 330, 40, 22),
     ],
     foreground: [
@@ -286,9 +288,9 @@ export const MAPS = {
       E("tree", 170, 760, 34, 18), E("tree", 1860, 300, 30, 16),
       E("tree", 350, 900, 30, 16),
       E("rock", 1370, 265, 30, 15), E("rock", 1480, 760, 62, 30),
-      E("lamp", 965, 505, 15, 9), E("lamp", 1075, 705, 15, 9),
-      E("lamp", 1290, 295, 15, 9), E("lamp", 1090, 945, 15, 9),
-      E("lamp", 800, 565, 15, 9),
+      E("lamp", 965, 505, 9, 6), E("lamp", 1075, 705, 9, 6),
+      E("lamp", 1290, 295, 9, 6), E("lamp", 1090, 945, 9, 6),
+      E("lamp", 800, 565, 9, 6),
     ],
     foreground: [
       fgTree(650, 360), fgTree(1510, 540), fgTree(1960, 430),
@@ -536,12 +538,17 @@ export function drawOrder(map, ents) {
   return items.sort((a, b) => a.y - b.y ||
     (a.kind === b.kind ? 0 : a.kind === "fg" ? -1 : 1));
 }
-// Nameplate occlusion (v1.12.0): an entity whose body/plate point is
-// inside a foreground occluder that stands in FRONT of it (baseY > e.y)
-// is behind that object; its nameplate/HP bar must fade with the body
-// instead of floating over the canopy/roof. In front = full plate.
+// Nameplate occlusion (v1.12.0 fade was not enough - v1.13.0 return:
+// plate still floated visibly over roofs/canopies). An entity behind a
+// foreground occluder (baseY > e.y) whose plate segment / head / body
+// sample points fall inside that occluder is truly occluded: main.js
+// does not draw its nameplate/HP at all (same depth order as the body,
+// foreground redraw covers it). In front of the object = full plate.
 export function plateOccluded(map, e, headOff = 168) {
-  const pts = [[e.x, e.y - 70], [e.x, e.y - headOff - 26]];
+  const plateY = e.y - headOff - 26;
+  const pts = [];
+  for (const dx of [-52, -26, 0, 26, 52]) pts.push([e.x + dx, plateY]);
+  pts.push([e.x, e.y - headOff], [e.x, e.y - 90], [e.x, e.y - 40]);
   return (map.foreground || []).some((f) => f.baseY > e.y &&
     pts.some(([x, y]) => pointInPolygon(f.poly, x, y)));
 }
@@ -556,8 +563,10 @@ export function nearestWalkable(map, x, y, opts = {}) {
   return { ...map.spawn };
 }
 export function sanitizePos(map, x, y) {
-  // old saves standing on a roof/in water land on the nearest ground
-  return nearestWalkable(map, x, y, { radius: 18 });
+  // old saves standing on a roof/in water/bench land on the nearest
+  // ground clear for the full player footprint (v1.13.0: radius 18
+  // could settle where movement radius 26 was still stuck)
+  return nearestWalkable(map, x, y, { radius: PLAYER_R });
 }
 // Axis-separated substep movement: each substep moves at most 8 units
 // and an axis is only applied when the footprint stays unblocked, so

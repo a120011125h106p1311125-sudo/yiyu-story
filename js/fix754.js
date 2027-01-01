@@ -927,7 +927,12 @@
     el.innerHTML = '<div style="font-size:26px;letter-spacing:6px">奕語物語</div>' +
       '<div id="loadMaskTxt758" style="font-size:13px;color:#b9c8e2">正在載入普隆德拉…</div>' +
       '<div style="width:min(300px,62vw);height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden">' +
-      '<div id="loadMaskBar760" style="height:100%;width:0%;background:linear-gradient(90deg,#f0cf85,#fff6d8);transition:width .25s"></div></div>';
+      '<div id="loadMaskBar760" style="height:100%;width:0%;background:linear-gradient(90deg,#f0cf85,#fff6d8);transition:width .25s"></div></div>' +
+      '<button id="loadMaskRetry337" style="display:none;cursor:pointer;padding:10px 22px;border-radius:8px;border:1px solid #d8b46a;background:linear-gradient(#f6d78d,#e0b562);color:#3b2a08;font-weight:700;font-size:14px">重新載入</button>';
+    /* v70.337 世界沒建起來(0/0)逾時不藏遮罩露空白,給可點重試出口 */
+    el.querySelector('#loadMaskRetry337').addEventListener('click', function () {
+      location.href = location.pathname + '?r=' + Date.now();
+    });
     document.body.appendChild(el);
     loadMask758 = el;
     return el;
@@ -1009,6 +1014,15 @@
     if (el.style.display === 'flex') {
       if (!loadMaskShown333) loadMaskShown333 = Date.now();
       else if (Date.now() - loadMaskShown333 > 22000) {
+        if (!window.__RO3__) {
+          /* v70.337 0/0=世界未建立,藏遮罩只露空白/凍結大廳且無出口;
+             留遮罩+顯示重試按鈕,文字講清卡在哪。 */
+          var rt337 = document.getElementById('loadMaskRetry337');
+          if (rt337) rt337.style.display = '';
+          var tx337 = document.getElementById('loadMaskTxt758');
+          if (tx337) tx337.textContent = '場景建立逾時（等待建立場景）';
+          return;
+        }
         loadMaskShown333 = 0;
         if (loadMaskEpisode760) loadMaskEpisode760.released = true;
         el.style.display = 'none';
@@ -1063,7 +1077,7 @@
     var waited = Date.now() - ep.since;
     // 給足等待：地圖+玩家真圖到才保底放行，硬上限20s不卡死
     // (進度條/文字全程顯示在等什麼,逾時進場地面保底色不黑)。
-    if ((waited > 2500 && d.fallbackOk) || waited > 20000) { // v70.334 地圖+玩家真圖到2.5s放行;硬上限20s逾時進場(保底色地面/真圖後補),不無限等也不先露黑圖
+    if ((waited > 2500 && d.fallbackOk) || (waited > 20000 && d.total > 0)) { // v70.334 地圖+玩家真圖到2.5s放行;硬上限20s逾時進場。v70.337 d.total=0(世界未建立)不放行,由22s連續保底顯示重試按鈕
       ep.released = true;
       if (el.style.display !== 'none') el.style.display = 'none';
       return;

@@ -4,7 +4,7 @@
    CacheStorage；之後每次開啟 js/css/貼圖直接本機讀，不再走 CDN。 */
 'use strict';
 
-var VER = '1036'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
+var VER = '1037'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
 var CACHE = 'ro3-cache-v' + VER;
 var HTML_CACHE = 'ro3-html-v' + VER;
 
@@ -124,7 +124,9 @@ self.addEventListener('fetch', function (e) {
     e.respondWith((async function () {
       var c = await caches.open(CACHE);
       var hit0 = await c.match(req, { ignoreSearch: true });
-      var net = fetch(req, { cache: 'no-cache' }).then(function (r) {
+      /* v70.337 336版無快取路徑先發一次fetch(net)又用fetchT335發第二次,
+         48支script冷開全下載兩份互搶頻寬。改單一fetch+30s abort共用。 */
+      var net = fetchT335(req, { cache: 'no-cache' }, 30000).then(function (r) {
         if (r && r.ok) c.put(req, r.clone());
         return r;
       });
@@ -136,8 +138,8 @@ self.addEventListener('fetch', function (e) {
         return (raced && raced.ok) ? raced : hit0;
       }
       try {
-        var resN = await fetchT335(req, { cache: 'no-cache' }, 30000);
-        if (resN && resN.ok) { c.put(req, resN.clone()); return resN; }
+        var resN = await net;
+        if (resN && resN.ok) return resN;
         var hitN = await c.match(req, { ignoreSearch: true });
         return hitN || resN;
       } catch (err) {
@@ -154,9 +156,12 @@ self.addEventListener('fetch', function (e) {
       var c = await caches.open(CACHE);
       var hit = await c.match(req);
       if (hit) {
-        fetch(req).then(function (res) {
-          if (res && res.ok) c.put(req, res.clone());
-        }).catch(function () {});
+        /* v70.337 帶版號URL視為不可變,不再每張圖背景重抓一次搶冷開頻寬 */
+        if (!/[?&]v=/.test(u.search)) {
+          fetch(req).then(function (res) {
+            if (res && res.ok) c.put(req, res.clone());
+          }).catch(function () {});
+        }
         return hit;
       }
       try {

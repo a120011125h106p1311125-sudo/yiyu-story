@@ -70,6 +70,9 @@
   // 舊 ?v=747 預載了另一份、進場仍冷載=既有存檔只剩名牌
   // v70.60 南門近距怪種 idle/walk 全幀高優先(與 mobart 登記 ?v=722
   // 同 URL)：冷進場切幀不落到未載幀；寵物 poring 同批。
+  /* v70.337 模組執行期就抓40張怪圖+職業表,與後段script搶冷開頻寬;
+     延到DOMContentLoaded後才開始,大廳階段仍暖得完 */
+  function start337() {
   ['poring','mush','dewbug','mossling','worm'].forEach(function(k){
     ['idle0','idle1','idle2','idle3','walk0','walk1','walk2','walk3'].forEach(function(f,i){
       load('assets/mob/'+k+'/'+f+'.webp?v=722', i<2);
@@ -92,6 +95,9 @@
   // 1) 目前職業+三槽職業立刻高優先預載（進遊戲前通常已載完）
   load('assets/char/' + sheetKey(cur) + '_sheet.webp' + suffix(cur), true);
   slotJobs().forEach(function (j) { load('assets/char/' + sheetKey(j) + '_sheet.webp' + suffix(j), true); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start337, { once: true });
+  else start337();
   // 2) 其餘職業閒置逐張預載
   var rest = JOBS.filter(function (j) { return j !== cur; });
   function idleNext() {

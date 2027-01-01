@@ -5,7 +5,7 @@ html,body{height:100%;overflow:hidden;background:#1a2b4a;font-family:"PingFang T
 #loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#7db8e8,#cfe8f7 55%,#8fce7a);z-index:10}
 .load-title{font-size:44px;font-weight:900;color:#fff;text-shadow:0 3px 0 #2b5ea7,0 6px 14px rgba(0,0,0,.35);letter-spacing:.2em}
 .load-bar{width:min(420px,76vw);height:18px;border:3px solid #fff;border-radius:10px;background:rgba(0,0,0,.25);overflow:hidden}
-#loadFill{height:100%;width:0;background:linear-gradient(90deg,#ffd34d,#ff9d3c);transition:width .15s}
+#loadFill{height:100%;width:0;background:linear-gradient(90deg,#ffd34d,#ff9d3c)} /* no transition: bar must match % text exactly */
 #loadText{color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 #hud{position:absolute;inset:0;pointer-events:none;z-index:5}
 #playerCard{position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));background:rgba(255,252,240,.92);border:2px solid #b08a4f;border-radius:12px;padding:8px 12px;width:212px;box-shadow:0 3px 10px rgba(0,0,0,.25)}

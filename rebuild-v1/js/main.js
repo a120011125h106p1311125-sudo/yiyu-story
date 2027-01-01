@@ -1,7 +1,7 @@
 import { VERSION } from "./version.js";
 import { loadImage, loadPriority } from "./asset.js";
-import { createEntity, setSheet, playerRows, playAct, tickAnim, entities } from "./entity.js";
-import { WORLD, collide, makeCamera } from "./scene.js";
+import { createEntity, setSheet, playerRows, playAct, tickAnim, entities, headOffset } from "./entity.js";
+import { WORLD, collide, makeCamera, SPAWN, PORING_HOME, AGGRO_R, inSafeZone } from "./scene.js";
 import { input, initInput } from "./ui.js";
 
 const cv = document.getElementById("cv");
@@ -21,16 +21,16 @@ resize();
 
 // --- entities (single factory, single state source) ---
 const player = createEntity("player", {
-  name: "初心者", x: 1024, y: 905, hp: 120, sp: 60,
+  name: "初心者", x: SPAWN.x, y: SPAWN.y, hp: 120, sp: 60,
   cellW: 320, cellH: 256, foot: 239, displayH: 168, rows: playerRows(),
 });
 const guard = createEntity("npc", {
-  name: "普隆德拉守衛", x: 640, y: 640, hp: 999,
+  name: "普隆德拉守衛", x: 720, y: 820, hp: 999,
   cellW: 256, cellH: 256, foot: 239, displayH: 168,
   rows: { down: { idle: [0, 4, 3] } },
 });
 const poring = createEntity("monster", {
-  name: "波利", x: 1300, y: 920, hp: 60,
+  name: "波利", x: PORING_HOME.x, y: PORING_HOME.y, hp: 60,
   cellW: 256, cellH: 192, foot: 175, displayH: 96,
   rows: { down: { idle: [0, 2, 2.2] } },
 });
@@ -99,7 +99,8 @@ $("btnAtk").addEventListener("click", doAttack);
 $("btnCast").addEventListener("click", doCast);
 $("btnRevive").addEventListener("click", () => {
   player.hp = player.hpMax; player.sp = player.spMax;
-  player.x = 1024; player.y = 905; player.dead = false; player.dir = "down";
+  player.x = SPAWN.x; player.y = SPAWN.y; player.dead = false; player.dir = "down";
+  poring.x = PORING_HOME.x; poring.y = PORING_HOME.y; poring.aggroT = 3;
   playAct(player, "idle"); $("revive").hidden = true; syncHud();
 });
 if (DEBUG) {
@@ -147,19 +148,31 @@ function update(dt) {
     poring.respawnT -= dt;
     if (poring.respawnT <= 0) {
       poring.dead = false; poring.hp = poring.hpMax;
-      poring.x = 1300; poring.y = 920;
+      poring.x = PORING_HOME.x; poring.y = PORING_HOME.y; poring.aggroT = 3;
     }
   } else {
     poring.hopT += dt;
+    poring.aggroT = Math.max(0, poring.aggroT - dt);
     const dx = player.x - poring.x, dy = player.y - poring.y;
     const d = Math.hypot(dx, dy);
-    if (d < 430 && d > 78 && !player.dead) {
-      const hop = Math.max(0, Math.sin(poring.hopT * 4.4)) ;
+    const safe = inSafeZone(player.x, player.y);
+    const hop = Math.max(0, Math.sin(poring.hopT * 4.4));
+    if (!player.dead && !safe && poring.aggroT <= 0 && d < AGGRO_R && d > 78) {
       poring.x += (dx / d) * 95 * hop * dt;
       poring.y += (dy / d) * 95 * hop * dt;
       collide(poring);
+    } else if (safe || player.dead) {
+      // player in safe zone / dead: hop back home, never camp the spawn
+      const hx = PORING_HOME.x - poring.x, hy = PORING_HOME.y - poring.y;
+      const hd = Math.hypot(hx, hy);
+      if (hd > 12) {
+        poring.x += (hx / hd) * 95 * hop * dt;
+        poring.y += (hy / hd) * 95 * hop * dt;
+        collide(poring);
+      }
     }
-    if (d <= 82 && !player.dead) hurtPlayer(6 + Math.floor(Math.random() * 5));
+    if (d <= 82 && !player.dead && !safe && poring.aggroT <= 0)
+      hurtPlayer(6 + Math.floor(Math.random() * 5));
   }
   for (const e of entities.values()) {
     tickAnim(e, dt);
@@ -181,23 +194,25 @@ function drawEntity(e) {
   const scale = (e.displayH / e.cellH) * s;
   const w = e.cellW * scale, h = e.cellH * scale;
   // soft shadow ellipse at feet
-  ctx.fillStyle = "rgba(0,0,0,.28)";
+  ctx.fillStyle = "rgba(0,0,0,.32)";
   ctx.beginPath();
-  ctx.ellipse(sx, sy + 4 * s, w * 0.21, 9 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(sx, sy + 4 * s, (e.kind === "monster" ? 30 : 36) * s, 9 * s, 0, 0, Math.PI * 2);
   ctx.fill();
   const spec = e.rows[e.dir]?.[e.act] || e.rows.down.idle;
   const row = spec[0];
   let hopY = 0;
-  if (e.kind === "monster") hopY = -Math.abs(Math.sin(e.hopT * 4.4)) * 26 * s;
+  if (e.kind === "monster") hopY = -Math.abs(Math.sin(e.hopT * 4.4)) * 16 * s;
   ctx.save();
   if (e.flashT > 0) ctx.filter = "brightness(2.2) saturate(.4)";
-  if (e.kind === "player" && e.invulnT > 0 && !e.dead)
-    ctx.globalAlpha = 0.65 + 0.35 * Math.sin(performance.now() / 45);
+  if (e.kind === "player" && e.act === "hurt" && !e.dead)
+    ctx.filter = "brightness(1.45) saturate(1.5)";
+  else if (e.kind === "player" && e.invulnT > 0 && !e.dead)
+    ctx.globalAlpha = 0.82 + 0.18 * Math.sin(performance.now() / 45);
   ctx.drawImage(e.sheet, e.frame * e.cellW, row * e.cellH, e.cellW, e.cellH,
                 sx - w / 2, sy - e.foot * scale + hopY, w, h);
   ctx.restore();
   // nameplate, centered above head
-  const headY = sy - e.displayH * s + hopY;
+  const headY = sy - headOffset(e) * s + hopY;
   ctx.font = `800 ${Math.round(17 * s)}px "PingFang TC","Microsoft JhengHei",sans-serif`;
   ctx.textAlign = "center";
   ctx.lineWidth = 4 * s; ctx.strokeStyle = "rgba(0,0,0,.55)";
@@ -247,10 +262,15 @@ function loop(now) {
 (async () => {
   const fill = $("loadFill"), text = $("loadText");
   try {
+    let shown = 0;
     const imgs = await loadPriority(["assets/town.webp", "assets/novice.webp"], (p) => {
-      fill.style.width = `${Math.round(p * 100)}%`;
-      text.textContent = `載入中 ${Math.round(p * 100)}%`;
+      shown = Math.max(shown, Math.min(1, p));
+      fill.style.width = `${Math.round(shown * 100)}%`;
+      text.textContent = `載入中 ${Math.round(shown * 100)}%`;
     });
+    fill.style.width = "100%";
+    text.textContent = "載入中 100%";
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 120)));
     townImg = imgs["assets/town.webp"];
     setSheet(player, imgs["assets/novice.webp"]);
     $("loading").hidden = true;
@@ -260,6 +280,7 @@ function loop(now) {
     camera.follow(player);
     requestAnimationFrame(loop);
     loadImage("assets/guard.webp").then((img) => setSheet(guard, img)).catch(() => {});
+    poring.aggroT = 4;
     loadImage("assets/poring.webp").then((img) => setSheet(poring, img)).catch(() => {});
   } catch (err) {
     text.textContent = "載入失敗，請重新整理";

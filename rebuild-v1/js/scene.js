@@ -1,6 +1,15 @@
 // World = the painted town image (2048x1152). Screen y is depth (z):
 // moving up/down changes y only, left/right changes x only.
 export const WORLD = { w: 2048, h: 1152 };
+// Spawn / revive point is a safe zone: monsters never chase or hurt the
+// player inside it, so standing at spawn can never get you killed.
+export const SPAWN = { x: 1024, y: 905 };
+export const SAFE_R = 240;
+export const PORING_HOME = { x: 1420, y: 960 }; // 404 from spawn
+export const AGGRO_R = 340;                      // < spawn distance
+export function inSafeZone(x, y) {
+  return Math.hypot(x - SPAWN.x, y - SPAWN.y) <= SAFE_R;
+}
 const BOUNDS = { x0: 110, x1: 1938, y0: 455, y1: 1095 };
 const FOUNTAIN = { x: 1024, y: 655, rx: 345, ry: 158 };
 const BLOCKS = [ // market stalls / benches / bridge rail approximations

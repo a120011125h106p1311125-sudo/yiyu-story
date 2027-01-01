@@ -14,7 +14,7 @@ export function createEntity(kind, opts) {
     displayH: opts.displayH,         // world units tall (cell scaled uniformly)
     rows: opts.rows,                 // {dir: {act: [row, count, fps]}}
     visible: !!opts.sheet,           // hidden until real art, never a placeholder
-    dead: false, flashT: 0, invulnT: 0, hopT: Math.random() * 2,
+    dead: false, flashT: 0, invulnT: 0, hopT: Math.random() * 2, aggroT: 0,
   };
   entities.set(e.id, e);
   return e;
@@ -27,7 +27,7 @@ export function setSheet(e, img) { e.sheet = img; e.visible = true; }
 export function playerRows() {
   const dirs = ["down", "left", "right", "up"];
   const acts = [["idle", 4, 6], ["walk", 8, 10], ["attack", 4, 12],
-                ["cast", 6, 10], ["hurt", 2, 8], ["death", 6, 7]];
+                ["cast", 6, 10], ["hurt", 2, 3.5], ["death", 6, 7]];
   const rows = {};
   dirs.forEach((d, di) => {
     rows[d] = {};
@@ -53,4 +53,14 @@ export function tickAnim(e, dt) {
   } else {
     e.frame = f % count;
   }
+}
+
+// Nameplate anchor (world units above feet, before camera scale).
+// Death frames lie down, so the plate follows the body down instead of
+// hovering at standing height; poring squash frame is shorter too.
+export const DEATH_HEAD_OFF = [168, 168, 145, 119, 77, 77];
+export function headOffset(e) {
+  if (e.kind === "monster") return e.frame === 1 ? 72 : 88;
+  if (e.act === "death") return DEATH_HEAD_OFF[Math.min(e.frame, 5)];
+  return e.displayH;
 }

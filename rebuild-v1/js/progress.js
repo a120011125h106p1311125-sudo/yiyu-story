@@ -13,7 +13,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 45; // v1.14.0: Lv cap 40 -> 45 (old saves clamp up)
+export const MAX_LEVEL = 50; // v1.15.0: Lv cap 45 -> 50 (old saves clamp up)
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -32,35 +32,35 @@ export function gainExp(prog, amount) {
   return gained;
 }
 
-export const SKILL = { name: "旋風斬", sp: 18, cd: 4, radius: 230, dmg: [30, 44] };
+export const SKILL = { name: "旋風斬", sp: 18, cd: 4, radius: 230, dmg: [30, 44] , fx: "slash" };
 // Mage skill (v1.7.0): fireball, stronger magic damage, same radius rule
 // (never hits far monsters), auto lock-on unaffected (basic attack only).
-export const MAGE_SKILL = { name: "火球術", sp: 22, cd: 3, radius: 230, dmg: [42, 58] };
+export const MAGE_SKILL = { name: "火球術", sp: 22, cd: 3, radius: 230, dmg: [42, 58] , fx: "fire" };
 // Archer skill (v1.8.0): 散射箭, wider radius but still capped - never
 // hits monsters beyond its radius; auto lock-on is basic-attack only.
-export const ARCHER_SKILL = { name: "散射箭", sp: 20, cd: 3.5, radius: 300, dmg: [34, 48] };
+export const ARCHER_SKILL = { name: "散射箭", sp: 20, cd: 3.5, radius: 300, dmg: [34, 48] , fx: "arrow" };
 // v1.9.0 first-job skills: acolyte heal (self, never wasted at full HP),
 // thief double strike (single-target burst, radius-capped like the rest),
 // brawler palm strike (short radius, heavy hit).
-export const ACOLYTE_SKILL = { name: "治癒術", sp: 16, cd: 3, radius: 0, dmg: [0, 0], heal: 90 };
-export const THIEF_SKILL = { name: "二連擊", sp: 14, cd: 2.5, radius: 215, dmg: [38, 52] };
-export const BRAWLER_SKILL = { name: "崩拳", sp: 18, cd: 3.5, radius: 200, dmg: [46, 62] };
+export const ACOLYTE_SKILL = { name: "治癒術", sp: 16, cd: 3, radius: 0, dmg: [0, 0], heal: 90 , fx: "holy" };
+export const THIEF_SKILL = { name: "二連擊", sp: 14, cd: 2.5, radius: 215, dmg: [38, 52] , fx: "shadow" };
+export const BRAWLER_SKILL = { name: "崩拳", sp: 18, cd: 3.5, radius: 200, dmg: [46, 62] , fx: "fist" };
 // v1.11.0 second-job skills. single = lock/nearest target only (never
 // AoE); archbishop holy light heals AND damages (see doCast rules).
-export const KNIGHT_SKILL = { name: "衝鋒斬", sp: 24, cd: 5, radius: 240, dmg: [58, 76] };
-export const WIZARD_SKILL = { name: "隕石術", sp: 30, cd: 6, radius: 300, dmg: [70, 95] };
-export const HUNTER_SKILL = { name: "鷹眼射擊", sp: 24, cd: 4, radius: 420, dmg: [62, 84], single: true };
-export const ARCHBISHOP_SKILL = { name: "聖光術", sp: 26, cd: 5, radius: 260, dmg: [36, 52], heal: 160 };
-export const ASSASSIN_SKILL = { name: "背刺", sp: 22, cd: 4, radius: 260, dmg: [85, 115], single: true };
-export const MONK_SKILL = { name: "金剛拳", sp: 26, cd: 5, radius: 210, dmg: [72, 96] };
+export const KNIGHT_SKILL = { name: "衝鋒斬", sp: 24, cd: 5, radius: 240, dmg: [58, 76] , fx: "slash" };
+export const WIZARD_SKILL = { name: "隕石術", sp: 30, cd: 6, radius: 300, dmg: [70, 95] , fx: "meteor" };
+export const HUNTER_SKILL = { name: "鷹眼射擊", sp: 24, cd: 4, radius: 420, dmg: [62, 84], single: true , fx: "arrow" };
+export const ARCHBISHOP_SKILL = { name: "聖光術", sp: 26, cd: 5, radius: 260, dmg: [36, 52], heal: 160 , fx: "holy" };
+export const ASSASSIN_SKILL = { name: "背刺", sp: 22, cd: 4, radius: 260, dmg: [85, 115], single: true , fx: "shadow" };
+export const MONK_SKILL = { name: "金剛拳", sp: 26, cd: 5, radius: 210, dmg: [72, 96] , fx: "fist" };
 // v1.13.0 third-job skills (original names; single = lock target only,
 // cardinal heal+damage like archbishop, never wasted at full HP alone).
-export const LORDKNIGHT_SKILL = { name: "蒼穹裂斬", sp: 32, cd: 6, radius: 260, dmg: [88, 116] };
-export const WARLOCK_SKILL = { name: "星墜秘法", sp: 38, cd: 7, radius: 320, dmg: [104, 138] };
-export const SNIPER_SKILL = { name: "穿雲狙擊", sp: 30, cd: 5, radius: 460, dmg: [96, 128], single: true };
-export const CARDINAL_SKILL = { name: "晨曦聖諭", sp: 34, cd: 6, radius: 280, dmg: [54, 76], heal: 220 };
-export const CROSSASSASSIN_SKILL = { name: "影襲絕殺", sp: 30, cd: 5, radius: 280, dmg: [124, 164], single: true };
-export const CHAMPION_SKILL = { name: "崩山連環掌", sp: 34, cd: 6, radius: 220, dmg: [104, 140] };
+export const LORDKNIGHT_SKILL = { name: "蒼穹裂斬", sp: 32, cd: 6, radius: 260, dmg: [88, 116] , fx: "slash" };
+export const WARLOCK_SKILL = { name: "星墜秘法", sp: 38, cd: 7, radius: 320, dmg: [104, 138] , fx: "star" };
+export const SNIPER_SKILL = { name: "穿雲狙擊", sp: 30, cd: 5, radius: 460, dmg: [96, 128], single: true , fx: "arrow" };
+export const CARDINAL_SKILL = { name: "晨曦聖諭", sp: 34, cd: 6, radius: 280, dmg: [54, 76], heal: 220 , fx: "holy" };
+export const CROSSASSASSIN_SKILL = { name: "影襲絕殺", sp: 30, cd: 5, radius: 280, dmg: [124, 164], single: true , fx: "shadow" };
+export const CHAMPION_SKILL = { name: "崩山連環掌", sp: 34, cd: 6, radius: 220, dmg: [104, 140] , fx: "fist" };
 export function skillForJob(job) {
   return job === "mage" ? MAGE_SKILL : job === "archer" ? ARCHER_SKILL
        : job === "acolyte" ? ACOLYTE_SKILL : job === "thief" ? THIEF_SKILL
@@ -276,6 +276,11 @@ export const QUEST13 = { name: "礁岩巨龜討伐", need: 1, mapId: "eastbank",
                         rewardGold: 1500, rewardItem: "紅藥水", rewardCount: 20 };
 export const QUEST14 = { name: "蘆葦穗收集", need: 8, item: "蘆葦穗",
                         rewardGold: 1000, rewardItem: "紅藥水", rewardCount: 12 };
+// v1.15.0 new quests (one-time, save-persisted, old saves default none)
+export const QUEST15 = { name: "東岸深巡委託", need: 20, mapId: "eastbank",
+                        rewardGold: 1400, rewardItem: "紅藥水", rewardCount: 18 };
+export const QUEST16 = { name: "霧燈芯收集", need: 8, item: "霧燈芯",
+                        rewardGold: 1300, rewardItem: "紅藥水", rewardCount: 15 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -362,6 +367,12 @@ export const QUEST_GUIDES = [
   { id: "quest14", def: QUEST14, npcKey: "lanxi:resident", npcName: "漁家小汀",
     mapId: "lanxi", mapName: "嵐溪鎮",
     route: "嵐溪鎮往東→嵐溪東岸蘆葦小妖掉蘆葦穗，再回嵐溪鎮溪邊找小汀" },
+  { id: "quest15", def: QUEST15, npcKey: "lanxi:guard", npcName: "嵐溪守衛小嵐",
+    mapId: "lanxi", mapName: "嵐溪鎮",
+    route: "嵐溪鎮往東→嵐溪東岸打怪，再回嵐溪鎮廣場找小嵐" },
+  { id: "quest16", def: QUEST16, npcKey: "lanxi:merchant", npcName: "商人老周",
+    mapId: "lanxi", mapName: "嵐溪鎮",
+    route: "嵐溪鎮往東→嵐溪東岸霧燈水母掉霧燈芯，再回嵐溪鎮市集找老周" },
 ];
 export function questGuideState(states, bag) {
   return QUEST_GUIDES.map((g) => {
@@ -529,7 +540,9 @@ export function serializeSave(s) {
     quest11: s.quest11 || { status: "none", kills: 0 },
     quest12: s.quest12 || { status: "none", kills: 0 },
     quest13: s.quest13 || { status: "none", kills: 0 },
-    quest14: s.quest14 || { status: "none", kills: 0 } });
+    quest14: s.quest14 || { status: "none", kills: 0 },
+    quest15: s.quest15 || { status: "none", kills: 0 },
+    quest16: s.quest16 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -573,9 +586,11 @@ export function parseSave(raw) {
   const quest12 = parseQuest(o.quest12, QUEST12);
   const quest13 = parseQuest(o.quest13, QUEST13);
   const quest14 = parseQuest(o.quest14, QUEST14);
+  const quest15 = parseQuest(o.quest15, QUEST15);
+  const quest16 = parseQuest(o.quest16, QUEST16);
   return {
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
-    quest9, quest10, quest11, quest12, quest13, quest14,
+    quest9, quest10, quest11, quest12, quest13, quest14, quest15, quest16,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),

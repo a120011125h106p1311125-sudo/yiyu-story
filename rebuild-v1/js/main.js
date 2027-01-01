@@ -1,20 +1,20 @@
-import { VERSION } from "./version.js?v=v1.14.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.14.0";
+import { VERSION } from "./version.js?v=v1.15.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.15.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.14.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.15.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath, drawOrder, plateOccluded } from "./scene.js?v=v1.14.0";
-import { input, initInput } from "./ui.js?v=v1.14.0";
+         sanitizePos, findPath, drawOrder, plateOccluded, inMonsterZone } from "./scene.js?v=v1.15.0";
+import { input, initInput } from "./ui.js?v=v1.15.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
          QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, QUEST8, QUEST9,
-         QUEST10, QUEST11, QUEST12, QUEST13, QUEST14, acceptQuest, questKill, questKillType,
+         QUEST10, QUEST11, QUEST12, QUEST13, QUEST14, QUEST15, QUEST16, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest, questGuideState,
          JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR,
          THIRD_JOB_LEVEL, THIRD_JOB_FOR, THIRD_JOB_PREVIEWS,
@@ -22,7 +22,7 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          mergeJobForSave, verifySavedJob,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.14.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.15.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -69,9 +69,12 @@ const quest11 = { status: "none", kills: 0 }; // 蟹殼精收集 (v1.13.0)
 const quest12 = { status: "none", kills: 0 }; // 東岸清剿 (v1.14.0)
 const quest13 = { status: "none", kills: 0 }; // 礁岩巨龜討伐 (v1.14.0)
 const quest14 = { status: "none", kills: 0 }; // 蘆葦穗收集 (v1.14.0)
+const quest15 = { status: "none", kills: 0 }; // 東岸深巡 (v1.15.0)
+const quest16 = { status: "none", kills: 0 }; // 霧燈芯收集 (v1.15.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
-                             quest6, quest7, quest8, quest9, quest10, quest11, quest12, quest13, quest14 });
+                             quest6, quest7, quest8, quest9, quest10, quest11, quest12, quest13, quest14,
+                             quest15, quest16 });
 const questGuides = () => questGuideState(questStates(), bag);
 function guideNpcPos(g) {
   const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
@@ -117,7 +120,16 @@ const lockTarget = () => lockKey
 // auto-walk: A* waypoints around collision (v1.4.0), recomputed when the
 // click target changes; stuck detection repaths once, then gives up.
 let walkPath = [], walkTargetKey = null, stuckT = 0, stuckX = 0, stuckY = 0, repathed = false;
-const effects = []; // skill ring visuals
+const effects = []; // skill FX visuals (v1.15.0 per-kind, drawn behind
+// entities/plates so they never cover the body or float over roofs)
+const FX_COLORS = { slash: "#bfe8ff", fire: "#ff8a3d", arrow: "#ffe27a",
+  holy: "#fff3b0", shadow: "#b48cff", fist: "#ffb36b",
+  meteor: "#ff6b4a", star: "#9fd8ff" };
+function pushFx(kind, x, y, tx, ty, radius) {
+  if (effects.length > 60) effects.splice(0, effects.length - 60);
+  effects.push({ kind, x, y, tx, ty, radius, t: 0, dur: 0.55,
+                 seed: Math.random() * 6.28 });
+}
 let saved = null;
 try { saved = parseSave(localStorage.getItem(SAVE_KEY)); } catch { saved = null; }
 if (saved) {
@@ -133,6 +145,8 @@ if (saved) {
   Object.assign(quest12, saved.quest12);
   Object.assign(quest13, saved.quest13);
   Object.assign(quest14, saved.quest14);
+  Object.assign(quest15, saved.quest15);
+  Object.assign(quest16, saved.quest16);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -152,7 +166,7 @@ function saveGame() {
     localStorage.setItem(SAVE_KEY, serializeSave({
       level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip,
       quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8, quest9,
-      quest10, quest11, quest12, quest13, quest14, job,
+      quest10, quest11, quest12, quest13, quest14, quest15, quest16, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     return verifySavedJob(localStorage.getItem(SAVE_KEY), job);
   } catch { return false; /* storage unavailable: game continues unsaved */ }
@@ -234,6 +248,12 @@ function syncHud() {
       : `📜 ${QUEST13.name} ${quest13.kills} / ${QUEST13.need}`);
   if (quest14.status === "active")
     chips.push(`📜 ${QUEST14.name} ${Math.min(bag.get(QUEST14.item) || 0, QUEST14.need)} / ${QUEST14.need}（找小汀）`);
+  if (quest15.status === "active")
+    chips.push(quest15.kills >= QUEST15.need
+      ? `📜 ${QUEST15.name}完成！找嵐溪守衛小嵐回報`
+      : `📜 ${QUEST15.name} ${quest15.kills} / ${QUEST15.need}`);
+  if (quest16.status === "active")
+    chips.push(`📜 ${QUEST16.name} ${Math.min(bag.get(QUEST16.item) || 0, QUEST16.need)} / ${QUEST16.need}（找老周）`);
   chip.hidden = !chips.length;
   if (chips.length) setText("questChip", chips.join("　｜　"));
   const skill = skillForJob(prog.job);
@@ -405,15 +425,20 @@ function killMonster(m) {
   const qp13 = questKillType(quest13, curMap.id, m.type, QUEST13);
   if (qp13) toast(qp13.complete ? `${QUEST13.name}完成！回嵐溪鎮找小嵐回報`
                                : `${QUEST13.name} ${qp13.kills} / ${QUEST13.need}`);
+  const qp15 = questKill(quest15, curMap.id, QUEST15);
+  if (qp15) toast(qp15.complete ? `${QUEST15.name}完成！回嵐溪鎮找小嵐回報`
+                               : `${QUEST15.name} ${qp15.kills} / ${QUEST15.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
   syncHud(); saveGame();
 }
-function hitMonster(m, dmg) {
+function hitMonster(m, dmg, big = false) {
   if (!m || m.dead || !entities.has(m.id)) return;
   m.hp -= dmg; m.flashT = 0.15;
-  floaters.push({ x: m.x, y: m.y - 110, text: String(dmg), t: 0, color: "#fff" });
+  // hit numbers: skill hits bigger + warm color (v1.15.0)
+  floaters.push({ x: m.x, y: m.y - 110, text: String(dmg), t: 0,
+                  color: big ? "#ffd34d" : "#fff", size: big ? 32 : 24 });
   if (m.hp <= 0) killMonster(m);
 }
 // Auto lock-on (v1.6.0, mobile-simple): attack locks the nearest monster
@@ -464,18 +489,29 @@ function doCast() { // job skill: AoE / single-target / heal(+damage)
   playAct(player, "cast");
   setTimeout(() => {
     if (skill.heal) {
+      pushFx("holy", player.x, player.y, player.x, player.y, 90);
       const healed = applyHeal(player, skill);
       if (healed > 0)
         floaters.push({ x: player.x, y: player.y - 195, text: `+${healed}`, t: 0, color: "#7dff8a" });
     }
     if (skill.dmg[1] > 0) {
-      effects.push({ x: player.x, y: player.y, t: 0 });
       const hit = skill.single ? targets
         : skillTargets(player.x, player.y, monsters(), skill);
-      for (const t of hit)
+      // RO-style per-kind FX: ground ring at the caster (AoE radius) +
+      // a burst/projectile per target; heal-only skills get holy above.
+      pushFx(skill.fx || "slash", player.x, player.y,
+             hit[0] ? hit[0].x : player.x, hit[0] ? hit[0].y : player.y,
+             skill.single ? 80 : skill.radius);
+      for (const t of hit) {
+        if (skill.fx === "arrow" || skill.fx === "shadow" ||
+            skill.fx === "fire" || skill.fx === "meteor" ||
+            skill.fx === "star")
+          pushFx(skill.fx, player.x, player.y, t.x, t.y, 70);
         hitMonster(t, skill.dmg[0] + statsForLevel(prog.level).atkBonus +
                       JOBS[prog.job].skillBonus + equipStats(equip).atk +
-                      Math.floor(Math.random() * (skill.dmg[1] - skill.dmg[0] + 1)));
+                      Math.floor(Math.random() * (skill.dmg[1] - skill.dmg[0] + 1)),
+                      true);
+      }
     }
     syncHud(); saveGame();
   }, 420);
@@ -697,6 +733,8 @@ function renderDlgExtra(npc) {
         }, (bag.get(QUEST11.item) || 0) < QUEST11.need);
     else
       row(`<span class="grow">精收集已完成，謝謝你！</span>`, "已完成", () => {}, true);
+    collectQuestRows(box, row, npc, quest16, QUEST16,
+      "委託接受！嵐溪東岸的霧燈水母會掉霧燈芯。", "霧燈芯收集已完成，謝謝你！");
     const eqHead = document.createElement("div");
     eqHead.innerHTML = '<div class="eq-sub">東岸新裝備販售（買了在「裝備」面板穿上）</div>';
     box.append(eqHead);
@@ -773,6 +811,8 @@ function renderDlgExtra(npc) {
       "委託接受！往東去嵐溪東岸，小心渡口的礁岩巨龜。", "東岸清剿已完成，東岸安靜多了，謝謝你！");
     killQuestRows(box, row, npc, quest13, QUEST13,
       "委託接受！礁岩巨龜在東岸渡口，血很厚，帶足紅藥水。", "巨龜討伐已完成，渡口安全了，謝謝你！");
+    killQuestRows(box, row, npc, quest15, QUEST15,
+      "委託接受！東岸深處怪變多了，巡一圈再回來。", "東岸深巡已完成，謝謝你！");
   } else if (npc.type === "guard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST.name}：去洛德拉南郊打倒 ${QUEST.need} 隻怪，獎勵 ${QUEST.rewardGold} 金幣＋${QUEST.rewardItem}×${QUEST.rewardCount}</div>`;
     if (quest.status === "none")
@@ -1198,7 +1238,7 @@ function update(dt) {
   }
   for (let i = effects.length - 1; i >= 0; i--) {
     effects[i].t += dt;
-    if (effects[i].t > 0.45) effects.splice(i, 1);
+    if (effects[i].t > effects[i].dur) effects.splice(i, 1); // no residue
   }
   syncHud();
 
@@ -1226,6 +1266,9 @@ function update(dt) {
     const d = Math.hypot(dx, dy);
     const hop = poringHop(m.hopT);
     const leash = Math.hypot(m.home.x - m.x, m.home.y - m.y) > 560;
+    // v1.15.0 land clamp: chase/return never leaves the monster zone
+    // (east-bank pier deck / water edge); revert the step if it would.
+    const bx = m.x, by = m.y;
     if (!player.dead && !safe && !leash && m.aggroT <= 0 && d < AGGRO_R && d > 78) {
       tryMove(m, curMap, (dx / d) * t.speed * hop * dt,
               (dy / d) * t.speed * hop * dt, { radius: MONSTER_R });
@@ -1237,6 +1280,7 @@ function update(dt) {
                 (hy / hd) * t.speed * hop * dt, { radius: MONSTER_R });
       }
     }
+    if (!inMonsterZone(curMap, m.x, m.y)) { m.x = bx; m.y = by; }
     if (d <= 82 && !player.dead && !safe && m.aggroT <= 0)
       hurtPlayer(t.dmg[0] + Math.floor(Math.random() * (t.dmg[1] - t.dmg[0] + 1)));
   }
@@ -1387,6 +1431,80 @@ function drawForeground(f) {
                 curMap.h * camera.scale);
   ctx.restore();
 }
+// Skill FX drawing (v1.15.0): behind entities/plates, alpha fades to
+// zero at dur, no residue. Kinds: slash arcs, fist shockwave, holy
+// pillar+sparkles, arrow projectile trail, shadow X-slash, fire /
+// meteor / star falling orbs + burst.
+function drawFx(fx, s) {
+  const p = Math.min(1, fx.t / fx.dur), a = 0.9 * (1 - p);
+  const col = FX_COLORS[fx.kind] || "#bfe8ff";
+  const [x, y] = camera.toScreen(fx.x, fx.y);
+  const [tx, ty] = camera.toScreen(fx.tx, fx.ty);
+  ctx.save();
+  ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.fillStyle = col;
+  ctx.lineCap = "round";
+  const ring = (cx, cy, r, w) => { ctx.lineWidth = w * s;
+    ctx.beginPath(); ctx.ellipse(cx, cy, r * s, r * 0.42 * s, 0, 0, 6.29);
+    ctx.stroke(); };
+  if (fx.kind === "slash") {
+    ring(x, y, fx.radius * Math.min(1, p * 1.6), 6);
+    for (let i = 0; i < 3; i++) {
+      const r0 = (70 + i * 34) * s, a0 = fx.seed + p * 5 + i * 2.1;
+      ctx.lineWidth = 9 * s; ctx.beginPath();
+      ctx.arc(x, y - 80 * s, r0, a0, a0 + 1.5); ctx.stroke();
+    }
+  } else if (fx.kind === "fist") {
+    ring(x, y, fx.radius * Math.min(1, p * 1.8), 10);
+    ring(x, y, fx.radius * 0.6 * Math.min(1, p * 2.2), 6);
+    for (let i = 0; i < 8; i++) {
+      const ang = i / 8 * 6.28 + fx.seed, r0 = fx.radius * p * s;
+      ctx.lineWidth = 5 * s; ctx.beginPath();
+      ctx.moveTo(x + Math.cos(ang) * r0 * 0.7, y + Math.sin(ang) * r0 * 0.3);
+      ctx.lineTo(x + Math.cos(ang) * r0, y + Math.sin(ang) * r0 * 0.42);
+      ctx.stroke();
+    }
+  } else if (fx.kind === "holy") {
+    const w = 46 * s, h = 240 * s;
+    const g = ctx.createLinearGradient(x, y - h, x, y);
+    g.addColorStop(0, "rgba(255,243,176,0)"); g.addColorStop(1, col);
+    ctx.fillStyle = g; ctx.fillRect(x - w / 2, y - h, w, h);
+    ring(x, y, 90 * Math.min(1, p * 1.6), 5);
+    for (let i = 0; i < 6; i++) {
+      const sx2 = x + Math.sin(fx.seed + i * 2.4) * 60 * s;
+      const sy2 = y - ((p * 200 + i * 37) % 200) * s;
+      ctx.beginPath(); ctx.arc(sx2, sy2, 4 * s, 0, 6.29); ctx.fill();
+    }
+  } else if (fx.kind === "arrow") {
+    const hx = x + (tx - x) * p, hy = (y - 90 * s) + (ty - 70 * s - (y - 90 * s)) * p
+      - Math.sin(p * 3.14) * 60 * s;
+    ctx.lineWidth = 4 * s; ctx.beginPath();
+    ctx.moveTo(x, y - 90 * s); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hx, hy, 7 * s, 0, 6.29); ctx.fill();
+    if (p > 0.8) ring(tx, ty, 60 * (p - 0.8) * 5, 5);
+  } else if (fx.kind === "shadow") {
+    const r0 = 62 * s;
+    ctx.lineWidth = 10 * s;
+    for (const d of [-1, 1]) { ctx.beginPath();
+      ctx.moveTo(tx - r0, ty - 130 * s + d * r0 * 0.4);
+      ctx.lineTo(tx + r0, ty - 40 * s - d * r0 * 0.4); ctx.stroke(); }
+    ring(x, y, 70 * Math.min(1, p * 1.6), 5);
+  } else { // fire / meteor / star: falling orb(s) + burst at target
+    const n = fx.kind === "fire" ? 1 : 3;
+    for (let i = 0; i < n; i++) {
+      const ox = Math.sin(fx.seed + i * 2.1) * 55, oy = Math.cos(fx.seed + i * 1.7) * 26;
+      const [gx, gy] = camera.toScreen(fx.tx + ox, fx.ty + oy);
+      const fall = Math.min(1, p * 1.5);
+      const oy2 = gy - 40 * s - (1 - fall) * 250 * s;
+      ctx.beginPath(); ctx.arc(gx, oy2, (fx.kind === "fire" ? 17 : 13) * s, 0, 6.29);
+      ctx.fill();
+      ctx.lineWidth = 5 * s; ctx.beginPath();
+      ctx.moveTo(gx + 26 * s, oy2 - 70 * s); ctx.lineTo(gx, oy2); ctx.stroke();
+      if (p > 0.55) ring(gx, gy, 66 * (p - 0.55) * 2.2, 6);
+    }
+    if (fx.radius > 80) ring(x, y, fx.radius * Math.min(1, p * 1.6), 5);
+  }
+  ctx.restore();
+}
 function draw() {
   // full-frame clear + state reset every frame: no clip/filter/alpha
   // can leak into the next frame (right-top ghost, v1.13.0)
@@ -1414,13 +1532,7 @@ function draw() {
     ctx.fillStyle = "#dff2ff"; ctx.fillText(dest, px, py - p.r * 0.42 * s - 10 * s);
   }
 
-  for (const fx of effects) {
-    const [fx2, fy2] = camera.toScreen(fx.x, fx.y);
-    const r = skillForJob(prog.job).radius * s * Math.min(1, fx.t / 0.3);
-    ctx.strokeStyle = `rgba(140,220,255,${0.85 * (1 - fx.t / 0.45)})`;
-    ctx.lineWidth = 7 * s;
-    ctx.beginPath(); ctx.ellipse(fx2, fy2, r, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
-  }
+  for (const fx of effects) drawFx(fx, s);
   for (const d of dropsByMap[curMap.id]) drawDrop(d);
   frameMarkers = new Map();
   const markerRank = { ready: 3, available: 2, active: 1 };
@@ -1438,7 +1550,7 @@ function draw() {
   ctx.textAlign = "center";
   for (const f of floaters) {
     const [sx, sy] = camera.toScreen(f.x, f.y);
-    ctx.font = `900 ${Math.round(24 * camera.scale)}px sans-serif`;
+    ctx.font = `900 ${Math.round((f.size || 24) * camera.scale)}px sans-serif`;
     ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.6)";
     ctx.strokeText(f.text, sx, sy);
     ctx.fillStyle = f.color; ctx.fillText(f.text, sx, sy);

@@ -44,6 +44,18 @@ const fgTree = (x, y, r = 95, h = 210) => FG("tree", y,
   [[x - r, y - h * 0.55], [x - r * 0.55, y - h], [x + r * 0.55, y - h],
    [x + r, y - h * 0.55], [x + r * 0.35, y - 18], [x + 16, y],
    [x - 16, y], [x - r * 0.35, y - 18]]);
+// v1.15.0 pier rails: a diagonal rail as ONE foreground item has one
+// baseY (its south end), so it redrew over a player standing anywhere
+// on the deck and cut the sprite horizontally (v1.14.0 return). Split
+// the rail strip into segments along its length; each segment sorts
+// by its own base line, so the north rail stays behind a player on
+// the deck and the south rail only covers feet when hugging it.
+// top/bottom = the strip's two long edges (same point count), lift =
+// painted rail height above the base line included in the clip.
+const fgRail = (name, top, bottom, lift = 58) => top.slice(0, -1).map((_, i) =>
+  FG(name, (bottom[i][1] + bottom[i + 1][1]) / 2,
+     [[top[i][0], top[i][1] - lift], [top[i + 1][0], top[i + 1][1] - lift],
+      bottom[i + 1], bottom[i]]));
 
 // Map names are original (similar feel, not RO names) per owner decision.
 // Coordinates are world units = painted image scaled to map w/h
@@ -446,8 +458,15 @@ export const MAPS = {
       P("fence", [[400, 350], [575, 315], [580, 345], [410, 385]]),
       P("fence", [[415, 400], [575, 360], [580, 390], [425, 435]]),
       P("fence", [[440, 510], [560, 585], [545, 615], [430, 545]]),
-      P("fence", [[270, 730], [385, 815], [370, 845], [260, 765]]),
+      P("fence", [[443, 686], [295, 826], [265, 794], [413, 654]]), // SW fence main run (painted NE-SW line, perp. band)
       P("fence", [[855, 250], [985, 235], [988, 262], [858, 278]]),
+      // v1.15.0 fence inventory (v1.14.0 return: fences walkable-through;
+      // only some painted segments had blocks). Missing segments
+      // re-measured on the art: hut west fence, path fence upper run,
+      // SW fence upper run + south stub. Gaps at path crossings kept.
+      P("fence", [[425, 212], [508, 242], [502, 270], [420, 242]]),
+      P("fence", [[435, 452], [528, 518], [512, 548], [422, 484]]),
+      P("fence", [[318, 815], [365, 875], [340, 892], [295, 835]]),
       E("crate", 1400, 585, 52, 28),         // dock crates
       E("crate", 1490, 640, 40, 22),         // dock barrels
       E("crate", 985, 295, 34, 18),          // signpost crates
@@ -469,8 +488,16 @@ export const MAPS = {
       fgTree(345, 395), fgTree(675, 555), fgTree(165, 715),
       fgTree(875, 215), fgTree(1275, 255, 85, 190),
       fgTree(150, 1010, 130, 260),
-      FG("pierRailN", 905, [[800, 880], [1190, 645], [1305, 582],
-        [1325, 605], [1210, 675], [825, 905]]),
+      // v1.15.0 segmented rails (see fgRail): north rail behind the
+      // deck player, south rail in front only at the feet.
+      ...fgRail("pierRailN",
+        [[800, 880], [900, 820], [1000, 762], [1100, 702], [1190, 645],
+         [1305, 582]],
+        [[825, 905], [922, 845], [1022, 787], [1122, 727], [1210, 675],
+         [1325, 605]]),
+      ...fgRail("pierRailS",
+        [[890, 955], [1010, 902], [1130, 845], [1210, 800], [1280, 735]],
+        [[905, 990], [1025, 935], [1145, 878], [1225, 832], [1295, 762]]),
       FG("dockCrates", 665, [[1340, 540], [1460, 530], [1470, 630],
         [1350, 650]]),
       FG("boat", 765, [[1450, 640], [1620, 635], [1610, 730],
@@ -484,16 +511,26 @@ export const MAPS = {
       { x: 140, y: 450, r: 66, to: "lanxi", arrive: { x: 1700, y: 760 } },
     ],
     npcs: [],
+    // v1.15.0 monster land zone (v1.14.0 return: monsters walked onto
+    // the pier / water edge - several homes were ON the pier deck).
+    // Homes moved onto grass/sand; chase/return movement is clamped
+    // to this land polygon (the meadow/shore walk poly), never the
+    // pier deck or water. Boss included.
+    monsterZone: [[80, 360], [300, 320], [470, 340], [560, 300],
+      [820, 290], [1050, 270], [1220, 310], [1330, 380], [1460, 470],
+      [1400, 540], [1320, 570], [1200, 620], [1040, 700], [920, 800],
+      [840, 900], [860, 980], [1020, 1030], [1240, 1080], [1240, 1095],
+      [80, 1095]],
     monsters: [
       { key: "eastbank:reed1", type: "reed", x: 1020, y: 520 },
       { key: "eastbank:reed2", type: "reed", x: 880, y: 660 },
-      { key: "eastbank:reed3", type: "reed", x: 1080, y: 640 },
-      { key: "eastbank:tidecrab1", type: "tidecrab", x: 1300, y: 640 },
-      { key: "eastbank:tidecrab2", type: "tidecrab", x: 1080, y: 820 },
+      { key: "eastbank:reed3", type: "reed", x: 1060, y: 635 },
+      { key: "eastbank:tidecrab1", type: "tidecrab", x: 1050, y: 600 },
+      { key: "eastbank:tidecrab2", type: "tidecrab", x: 745, y: 845 },
       { key: "eastbank:tidecrab3", type: "tidecrab", x: 700, y: 760 },
-      { key: "eastbank:jelly1", type: "jelly", x: 1120, y: 745 },
-      { key: "eastbank:jelly2", type: "jelly", x: 1330, y: 680 },
-      { key: "eastbank:turtle1", type: "turtle", x: 1440, y: 695 },
+      { key: "eastbank:jelly1", type: "jelly", x: 975, y: 705 },
+      { key: "eastbank:jelly2", type: "jelly", x: 840, y: 640 },
+      { key: "eastbank:turtle1", type: "turtle", x: 800, y: 925 },
     ],
   },
 };
@@ -656,6 +693,11 @@ export function plateOccluded(map, e, headOff = 168) {
   pts.push([e.x, e.y - headOff], [e.x, e.y - 90], [e.x, e.y - 40]);
   return (map.foreground || []).some((f) => f.baseY > e.y &&
     pts.some(([x, y]) => pointInPolygon(f.poly, x, y)));
+}
+// Monster land clamp (v1.15.0): maps may define monsterZone (land
+// only); monsters never chase/return outside it (pier deck, water).
+export function inMonsterZone(map, x, y) {
+  return !map.monsterZone || pointInPolygon(map.monsterZone, x, y);
 }
 export function nearestWalkable(map, x, y, opts = {}) {
   if (!isBlocked(map, x, y, opts)) return { x, y };

@@ -31,7 +31,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 70; // v1.19.0: Lv cap 65 -> 70 (old saves clamp up)
+export const MAX_LEVEL = 75; // v1.20.0: Lv cap 70 -> 75 (old saves clamp up)
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -164,7 +164,14 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "雪松長弓": 1660, "晨雪權杖": 1620,
                              "冰龍雙匕": 1780, "霜龍拳套": 1720,
                              "冰龍鱗甲": 1440, "雪嶺法袍": 1360,
-                             "霜鋼板甲": 1760 };
+                             "霜鋼板甲": 1760,
+                             "星砂狐尾毛": 88, "隕石蛾翼": 106,
+                             "原石星晶片": 116, "星龍鱗": 640,
+                             "星晶長劍": 2880, "星霧法杖": 3040,
+                             "星木長弓": 2780, "星光權杖": 2680,
+                             "星霧雙匕": 2940, "星晶拳套": 2880,
+                             "星龍鱗甲": 2420, "星霧法袍": 2280,
+                             "星鋼板甲": 2940 };
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -256,6 +263,16 @@ export const EQUIPMENT = [
   { name: "炎龍鱗甲", slot: "armor", icon: 50, atk: 0, def: 42, price: 4700 },
   { name: "熔谷法袍", slot: "armor", icon: 51, atk: 0, def: 40, price: 4400 },
   { name: "黑鋼板甲", slot: "armor", icon: 52, atk: 0, def: 44, price: 5700 },
+  // starplain tier (v1.20.0, Lv65-75): sold by 鐵匠老星岩
+  { name: "星晶長劍", slot: "weapon", icon: 53, atk: 87, def: 0, price: 7200 },
+  { name: "星霧法杖", slot: "weapon", icon: 54, atk: 89, def: 0, price: 7600 },
+  { name: "星木長弓", slot: "weapon", icon: 55, atk: 86, def: 0, price: 6950 },
+  { name: "星光權杖", slot: "weapon", icon: 56, atk: 85, def: 0, price: 6700 },
+  { name: "星霧雙匕", slot: "weapon", icon: 57, atk: 88, def: 0, price: 7350 },
+  { name: "星晶拳套", slot: "weapon", icon: 58, atk: 87, def: 0, price: 7200 },
+  { name: "星龍鱗甲", slot: "armor", icon: 59, atk: 0, def: 48, price: 6050 },
+  { name: "星霧法袍", slot: "armor", icon: 60, atk: 0, def: 46, price: 5700 },
+  { name: "星鋼板甲", slot: "armor", icon: 61, atk: 0, def: 50, price: 7350 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
@@ -278,6 +295,9 @@ export const CRAFT_RECIPES = [
   { name: "冰龍鱗甲", gold: 1100, materials: { "嶺石晶片": 3, "冰蛾翼": 2 } },
   { name: "熔晶長劍", gold: 1600, materials: { "熔蜥燼鱗": 4, "谷石晶片": 3 } },
   { name: "炎龍鱗甲", gold: 1450, materials: { "谷石晶片": 3, "硫磺蛾翼": 2 } },
+  // starplain mid tier crafted by 老星岩 from 星霧原 drops (v1.20.0)
+  { name: "星晶長劍", gold: 2050, materials: { "星砂狐尾毛": 4, "原石星晶片": 3 } },
+  { name: "星龍鱗甲", gold: 1850, materials: { "原石星晶片": 3, "隕石蛾翼": 2 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -409,6 +429,14 @@ export const QUEST27 = { name: "熔谷炎龍討伐", need: 1, minLevel: 60, mapI
                         rewardGold: 5400, rewardItem: "紅藥水", rewardCount: 50 };
 export const QUEST28 = { name: "硫磺蛾翼收集", need: 8, minLevel: 60, item: "硫磺蛾翼",
                         rewardGold: 3800, rewardItem: "紅藥水", rewardCount: 38 };
+// v1.20.0 starplain quests (one-time, save-persisted, old saves none)
+export const QUEST29 = { name: "星原清剿委託", need: 26, minLevel: 65, mapId: "starplain",
+                        rewardGold: 5000, rewardItem: "紅藥水", rewardCount: 55 };
+export const QUEST30 = { name: "星霧巨龍討伐", need: 1, minLevel: 65, mapId: "starplain",
+                        monsterType: "stardragon",
+                        rewardGold: 6800, rewardItem: "紅藥水", rewardCount: 60 };
+export const QUEST31 = { name: "隕石蛾翼收集", need: 8, minLevel: 65, item: "隕石蛾翼",
+                        rewardGold: 4700, rewardItem: "紅藥水", rewardCount: 45 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -539,6 +567,15 @@ export const QUEST_GUIDES = [
   { id: "quest28", def: QUEST28, npcKey: "lavapost:innkeeper", npcName: "驛站老闆小焰",
     mapId: "lavapost", mapName: "熔谷驛",
     route: "熔霧谷硫磺蛾掉硫磺蛾翼，再回熔谷驛驛站找小焰" },
+  { id: "quest29", def: QUEST29, npcKey: "starpost:resident", npcName: "居民小原",
+    mapId: "starpost", mapName: "星霧驛",
+    route: "熔谷驛往北→星霧原往北→星霧驛廣場找小原接清剿，再回星霧原" },
+  { id: "quest30", def: QUEST30, npcKey: "starpost:resident", npcName: "居民小原",
+    mapId: "starpost", mapName: "星霧驛",
+    route: "星霧驛往南→星霧原打星霧巨龍，再回星霧驛找小原" },
+  { id: "quest31", def: QUEST31, npcKey: "starpost:innkeeper", npcName: "驛站老闆小星",
+    mapId: "starpost", mapName: "星霧驛",
+    route: "星霧原隕石蛾掉隕石蛾翼，再回星霧驛驛站找小星" },
 ];
 export function questGuideState(states, bag, level = MAX_LEVEL) {
   return QUEST_GUIDES.filter((g) => {
@@ -745,7 +782,10 @@ export function serializeSave(s) {
     quest25: s.quest25 || { status: "none", kills: 0 },
     quest26: s.quest26 || { status: "none", kills: 0 },
     quest27: s.quest27 || { status: "none", kills: 0 },
-    quest28: s.quest28 || { status: "none", kills: 0 } });
+    quest28: s.quest28 || { status: "none", kills: 0 },
+    quest29: s.quest29 || { status: "none", kills: 0 },
+    quest30: s.quest30 || { status: "none", kills: 0 },
+    quest31: s.quest31 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -803,18 +843,23 @@ export function parseSave(raw) {
   const quest26 = parseQuest(o.quest26, QUEST26);
   const quest27 = parseQuest(o.quest27, QUEST27);
   const quest28 = parseQuest(o.quest28, QUEST28);
+  const quest29 = parseQuest(o.quest29, QUEST29);
+  const quest30 = parseQuest(o.quest30, QUEST30);
+  const quest31 = parseQuest(o.quest31, QUEST31);
   return {
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
     quest9, quest10, quest11, quest12, quest13, quest14, quest15, quest16,
     quest17, quest18, quest19, quest20, quest21, quest22,
     quest23, quest24, quest25, quest26, quest27, quest28,
+    quest29, quest30, quest31,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),
     bag,
     mapId: ["field", "forest", "lanxi", "eastbank", "highland",
-            "mistfall", "northfoot", "snowridge", "snowpost", "lavavalley", "lavapost"].includes(o.mapId)
+            "mistfall", "northfoot", "snowridge", "snowpost", "lavavalley", "lavapost",
+            "starplain", "starpost"].includes(o.mapId)
       ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
     y: clamp(o.y, 250, 1660, 1120),

@@ -13,7 +13,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 50; // v1.15.0: Lv cap 45 -> 50 (old saves clamp up)
+export const MAX_LEVEL = 55; // v1.16.0: Lv cap 50 -> 55 (old saves clamp up)
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -121,7 +121,14 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "翠羽長弓": 540, "晨光權杖": 520,
                              "影襲雙匕": 580, "烈焰拳套": 560,
                              "潮鱗甲": 440, "深藍法袍": 420,
-                             "鋼紋板甲": 560 };
+                             "鋼紋板甲": 560,
+                             "霧松尾毛": 24, "澗蟹鉗": 36, "松螢粉": 42,
+                             "霧瀑猿毛": 160,
+                             "霧松長劍": 920, "瀑晶法杖": 980,
+                             "松羽長弓": 900, "晨霧權杖": 880,
+                             "霧影雙匕": 960, "巨猿拳套": 920,
+                             "松鱗甲": 760, "霧溪法袍": 720,
+                             "高地板甲": 940 };
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -170,6 +177,17 @@ export const EQUIPMENT = [
   { name: "潮鱗甲", slot: "armor", icon: 14, atk: 0, def: 17, price: 1100 },
   { name: "深藍法袍", slot: "armor", icon: 15, atk: 0, def: 16, price: 1050 },
   { name: "鋼紋板甲", slot: "armor", icon: 16, atk: 0, def: 20, price: 1400 },
+  // highland tier (v1.16.0, Lv40-55): 6 weapons (one per job line) +
+  // 3 armors; sold by 獵戶小霧/阿金, mid pieces crafted by 巴魯.
+  { name: "霧松長劍", slot: "weapon", icon: 17, atk: 43, def: 0, price: 2300 },
+  { name: "瀑晶法杖", slot: "weapon", icon: 18, atk: 45, def: 0, price: 2450 },
+  { name: "松羽長弓", slot: "weapon", icon: 19, atk: 42, def: 0, price: 2250 },
+  { name: "晨霧權杖", slot: "weapon", icon: 20, atk: 41, def: 0, price: 2200 },
+  { name: "霧影雙匕", slot: "weapon", icon: 21, atk: 44, def: 0, price: 2400 },
+  { name: "巨猿拳套", slot: "weapon", icon: 22, atk: 43, def: 0, price: 2300 },
+  { name: "松鱗甲", slot: "armor", icon: 23, atk: 0, def: 23, price: 1900 },
+  { name: "霧溪法袍", slot: "armor", icon: 24, atk: 0, def: 22, price: 1800 },
+  { name: "高地板甲", slot: "armor", icon: 25, atk: 0, def: 26, price: 2350 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
@@ -181,6 +199,9 @@ export const CRAFT_RECIPES = [
   // east-bank mid tier crafted by 巴魯 from 東岸 drops (v1.14.0)
   { name: "潮汐長劍", gold: 450, materials: { "潮汐鉗": 4, "蘆葦穗": 3 } },
   { name: "潮鱗甲", gold: 380, materials: { "潮汐鉗": 3, "霧燈芯": 2 } },
+  // highland mid tier crafted by 巴魯 from 高地 drops (v1.16.0)
+  { name: "霧松長劍", gold: 700, materials: { "霧松尾毛": 4, "澗蟹鉗": 3 } },
+  { name: "松鱗甲", gold: 620, materials: { "澗蟹鉗": 3, "松螢粉": 2 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -281,6 +302,14 @@ export const QUEST15 = { name: "東岸深巡委託", need: 20, mapId: "eastbank"
                         rewardGold: 1400, rewardItem: "紅藥水", rewardCount: 18 };
 export const QUEST16 = { name: "霧燈芯收集", need: 8, item: "霧燈芯",
                         rewardGold: 1300, rewardItem: "紅藥水", rewardCount: 15 };
+// v1.16.0 highland quests (one-time, save-persisted, old saves none)
+export const QUEST17 = { name: "高地清剿委託", need: 18, mapId: "highland",
+                        rewardGold: 1800, rewardItem: "紅藥水", rewardCount: 20 };
+export const QUEST18 = { name: "霧瀑巨猿討伐", need: 1, mapId: "highland",
+                        monsterType: "ape",
+                        rewardGold: 2400, rewardItem: "紅藥水", rewardCount: 25 };
+export const QUEST19 = { name: "松螢粉收集", need: 8, item: "松螢粉",
+                        rewardGold: 1700, rewardItem: "紅藥水", rewardCount: 18 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -373,6 +402,15 @@ export const QUEST_GUIDES = [
   { id: "quest16", def: QUEST16, npcKey: "lanxi:merchant", npcName: "商人老周",
     mapId: "lanxi", mapName: "嵐溪鎮",
     route: "嵐溪鎮往東→嵐溪東岸霧燈水母掉霧燈芯，再回嵐溪鎮市集找老周" },
+  { id: "quest17", def: QUEST17, npcKey: "highland:guide", npcName: "嚮導阿嵐",
+    mapId: "highland", mapName: "霧溪高地",
+    route: "嵐溪東岸往北→霧溪高地營地找嚮導阿嵐接清剿" },
+  { id: "quest18", def: QUEST18, npcKey: "highland:guide", npcName: "嚮導阿嵐",
+    mapId: "highland", mapName: "霧溪高地",
+    route: "霧溪高地過木橋到東岸打霧瀑巨猿，再回營地找嚮導阿嵐" },
+  { id: "quest19", def: QUEST19, npcKey: "highland:hunter", npcName: "獵戶小霧",
+    mapId: "highland", mapName: "霧溪高地",
+    route: "霧溪高地松螢蛾掉松螢粉，再回營地找獵戶小霧" },
 ];
 export function questGuideState(states, bag) {
   return QUEST_GUIDES.map((g) => {
@@ -542,7 +580,10 @@ export function serializeSave(s) {
     quest13: s.quest13 || { status: "none", kills: 0 },
     quest14: s.quest14 || { status: "none", kills: 0 },
     quest15: s.quest15 || { status: "none", kills: 0 },
-    quest16: s.quest16 || { status: "none", kills: 0 } });
+    quest16: s.quest16 || { status: "none", kills: 0 },
+    quest17: s.quest17 || { status: "none", kills: 0 },
+    quest18: s.quest18 || { status: "none", kills: 0 },
+    quest19: s.quest19 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -588,15 +629,19 @@ export function parseSave(raw) {
   const quest14 = parseQuest(o.quest14, QUEST14);
   const quest15 = parseQuest(o.quest15, QUEST15);
   const quest16 = parseQuest(o.quest16, QUEST16);
+  const quest17 = parseQuest(o.quest17, QUEST17);
+  const quest18 = parseQuest(o.quest18, QUEST18);
+  const quest19 = parseQuest(o.quest19, QUEST19);
   return {
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
     quest9, quest10, quest11, quest12, quest13, quest14, quest15, quest16,
+    quest17, quest18, quest19,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
     gold: Math.floor(clamp(o.gold, 0, 999999, 0)),
     bag,
-    mapId: ["field", "forest", "lanxi", "eastbank"].includes(o.mapId)
+    mapId: ["field", "forest", "lanxi", "eastbank", "highland"].includes(o.mapId)
       ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
     y: clamp(o.y, 250, 1660, 1120),

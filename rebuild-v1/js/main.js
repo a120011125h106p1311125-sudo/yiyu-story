@@ -1,20 +1,21 @@
-import { VERSION } from "./version.js?v=v1.15.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.15.0";
+import { VERSION } from "./version.js?v=v1.16.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.16.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.15.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.16.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath, drawOrder, plateOccluded, inMonsterZone } from "./scene.js?v=v1.15.0";
-import { input, initInput } from "./ui.js?v=v1.15.0";
+         sanitizePos, findPath, drawOrder, plateOccluded, inMonsterZone } from "./scene.js?v=v1.16.0";
+import { input, initInput } from "./ui.js?v=v1.16.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
          QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, QUEST8, QUEST9,
-         QUEST10, QUEST11, QUEST12, QUEST13, QUEST14, QUEST15, QUEST16, acceptQuest, questKill, questKillType,
+         QUEST10, QUEST11, QUEST12, QUEST13, QUEST14, QUEST15, QUEST16,
+         QUEST17, QUEST18, QUEST19, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest, questGuideState,
          JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR,
          THIRD_JOB_LEVEL, THIRD_JOB_FOR, THIRD_JOB_PREVIEWS,
@@ -22,7 +23,7 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          mergeJobForSave, verifySavedJob,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.15.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.16.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -51,7 +52,7 @@ let switching = false, portalCd = 0, portalArmed = true; // anti-bounce v1.8.0
 const sheetCache = new Map(); // img name -> ImageBitmap (loaded once)
 const floaters = [];
 const bag = new Map();        // item name -> count
-const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [] }; // rare drops stay on their map
+const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [], highland: [] }; // rare drops stay on their map
 let dropSeq = 1, dropsImg = null;
 const prog = { level: 1, exp: 0, gold: 0, job: "novice" };
 const equip = { weapon: null, armor: null };
@@ -71,10 +72,13 @@ const quest13 = { status: "none", kills: 0 }; // 礁岩巨龜討伐 (v1.14.0)
 const quest14 = { status: "none", kills: 0 }; // 蘆葦穗收集 (v1.14.0)
 const quest15 = { status: "none", kills: 0 }; // 東岸深巡 (v1.15.0)
 const quest16 = { status: "none", kills: 0 }; // 霧燈芯收集 (v1.15.0)
+const quest17 = { status: "none", kills: 0 }; // 高地清剿 (v1.16.0)
+const quest18 = { status: "none", kills: 0 }; // 霧瀑巨猿討伐 (v1.16.0)
+const quest19 = { status: "none", kills: 0 }; // 松螢粉收集 (v1.16.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
                              quest6, quest7, quest8, quest9, quest10, quest11, quest12, quest13, quest14,
-                             quest15, quest16 });
+                             quest15, quest16, quest17, quest18, quest19 });
 const questGuides = () => questGuideState(questStates(), bag);
 function guideNpcPos(g) {
   const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
@@ -147,6 +151,9 @@ if (saved) {
   Object.assign(quest14, saved.quest14);
   Object.assign(quest15, saved.quest15);
   Object.assign(quest16, saved.quest16);
+  Object.assign(quest17, saved.quest17);
+  Object.assign(quest18, saved.quest18);
+  Object.assign(quest19, saved.quest19);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -166,7 +173,8 @@ function saveGame() {
     localStorage.setItem(SAVE_KEY, serializeSave({
       level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip,
       quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8, quest9,
-      quest10, quest11, quest12, quest13, quest14, quest15, quest16, job,
+      quest10, quest11, quest12, quest13, quest14, quest15, quest16,
+      quest17, quest18, quest19, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     return verifySavedJob(localStorage.getItem(SAVE_KEY), job);
   } catch { return false; /* storage unavailable: game continues unsaved */ }
@@ -254,6 +262,16 @@ function syncHud() {
       : `📜 ${QUEST15.name} ${quest15.kills} / ${QUEST15.need}`);
   if (quest16.status === "active")
     chips.push(`📜 ${QUEST16.name} ${Math.min(bag.get(QUEST16.item) || 0, QUEST16.need)} / ${QUEST16.need}（找老周）`);
+  if (quest17.status === "active")
+    chips.push(quest17.kills >= QUEST17.need
+      ? `📜 ${QUEST17.name}完成！找嚮導阿嵐回報`
+      : `📜 ${QUEST17.name} ${quest17.kills} / ${QUEST17.need}`);
+  if (quest18.status === "active")
+    chips.push(quest18.kills >= QUEST18.need
+      ? `📜 ${QUEST18.name}完成！找嚮導阿嵐回報`
+      : `📜 ${QUEST18.name} ${quest18.kills} / ${QUEST18.need}`);
+  if (quest19.status === "active")
+    chips.push(`📜 ${QUEST19.name} ${Math.min(bag.get(QUEST19.item) || 0, QUEST19.need)} / ${QUEST19.need}（找獵戶小霧）`);
   chip.hidden = !chips.length;
   if (chips.length) setText("questChip", chips.join("　｜　"));
   const skill = skillForJob(prog.job);
@@ -428,6 +446,12 @@ function killMonster(m) {
   const qp15 = questKill(quest15, curMap.id, QUEST15);
   if (qp15) toast(qp15.complete ? `${QUEST15.name}完成！回嵐溪鎮找小嵐回報`
                                : `${QUEST15.name} ${qp15.kills} / ${QUEST15.need}`);
+  const qp17 = questKill(quest17, curMap.id, QUEST17);
+  if (qp17) toast(qp17.complete ? `${QUEST17.name}完成！回營地找嚮導阿嵐回報`
+                               : `${QUEST17.name} ${qp17.kills} / ${QUEST17.need}`);
+  const qp18 = questKillType(quest18, curMap.id, m.type, QUEST18);
+  if (qp18) toast(qp18.complete ? `${QUEST18.name}完成！回營地找嚮導阿嵐回報`
+                               : `${QUEST18.name} ${qp18.kills} / ${QUEST18.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -536,14 +560,16 @@ $("btnPotion").addEventListener("click", () => {
 const NPC_LINES = {
   guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南是洛德拉南林，南林再往南還有嵐溪鎮。記得帶紅藥水、被圍就跑出來。我這裡有巡邏與南林委託；另外 Lv.5 以上可以找我轉職，劍士、法師、弓箭手、服事、盜賊、拳師六選一；一轉 Lv.15 以上還能二轉騎士、巫師、獵人、大主教、刺客、武僧；二轉 Lv.25 以上還能三轉領主騎士、超魔導士、狙擊手、樞機主教、十字刺客、武術宗師（都照自己的職業線）。溪邊的溪石蟹最近很兇，我這裡也有討伐委託。",
   resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復 60 HP），打怪掉的東西也能賣給我換金幣喔。",
-  merchant: "我是商人阿金！紅藥水和裝備都有賣，南林和東岸的新裝備也進貨了。背包裡的掉落物我也收，星輝卡片高價收購；另外我在收集菇傘片，幫我留意一下。",
-  blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料能打造森紋長劍和苔紋法袍，東岸的潮汐鉗還能打造潮汐長劍和潮鱗甲。",
+  merchant: "我是商人阿金！紅藥水和裝備都有賣，南林、東岸和高地的新裝備也進貨了。背包裡的掉落物我也收，星輝卡片高價收購；另外我在收集菇傘片，幫我留意一下。",
+  blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料能打造森紋長劍和苔紋法袍，東岸的潮汐鉗能打造潮汐長劍和潮鱗甲，高地的霧松尾毛還能打造霧松長劍和松鱗甲。",
   residentMale: "中央廣場變大了，教堂、旅店、市場、鍛造坊都在周邊，慢慢逛吧。",
-  lanxiGuard: "歡迎來到嵐溪鎮！我是守衛小嵐。鎮上很安全；往東就是嵐溪東岸，蘆葦小妖、潮汐蟹將、霧燈水母都在那邊，渡口還有一隻礁岩巨龜，我這裡有東岸清剿和巨龜討伐委託。往北回洛德拉南林的路怪也有點多，巡守委託也拜託了。",
+  lanxiGuard: "歡迎來到嵐溪鎮！我是守衛小嵐。鎮上很安全；往東就是嵐溪東岸，蘆葦小妖、潮汐蟹將、霧燈水母都在那邊，渡口還有一隻礁岩巨龜，我這裡有東岸清剿和巨龜討伐委託。東岸往北還能去霧溪高地，營地有獵戶和嚮導。往北回洛德拉南林的路怪也有點多，巡守委託也拜託了。",
   lanxiMerchant: "我是商人老周，嵐溪鎮的雜貨都找我。紅藥水和東岸新裝備都有賣，打怪掉的東西我也收，星輝卡片高價收購喔。最近我在收蟹殼片，南林溪石蟹身上就有。",
   lanxiResident: "我是漁家小汀，溪裡的魚最肥了！往東的嵐溪東岸蘆葦很多，蘆葦小妖身上的蘆葦穗幫我收集一下好嗎？南林溪邊的溪石蟹也越來越兇，幫我清一清吧。",
+  highlandHunter: "我是獵戶小霧，霧溪高地營地就我跟嚮導阿嵐。紅藥水和高地新裝備都有賣，打怪掉的東西我也收，星輝卡片高價收購。松螢蛾身上的松螢粉幫我收集一下，過木橋東岸的霧瀑巨猿可別一個人硬上。",
+  highlandGuide: "我是嚮導阿嵐，霧溪高地的路我最熟。往南回嵐溪東岸；松林草地有霧松狸、溪澗蟹和松螢蛾，過木橋的東岸還有一隻霧瀑巨猿。我這裡有高地清剿和巨猿討伐委託，營地裡很安全，怪不會進來。",
 };
-const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant"]);
+const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant", "highlandHunter"]);
 let pendingSell = null; // item name awaiting sell confirmation
 let pendingJobConfirm = null; // job id awaiting confirmation (v1.7.0)
 function renderSellList() {
@@ -738,7 +764,7 @@ function renderDlgExtra(npc) {
     const eqHead = document.createElement("div");
     eqHead.innerHTML = '<div class="eq-sub">東岸新裝備販售（買了在「裝備」面板穿上）</div>';
     box.append(eqHead);
-    for (const e of EQUIPMENT.slice(8))
+    for (const e of EQUIPMENT.slice(8, 17))
       row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
         "購買", () => {
           const st = gearState(); const r = buyEquipment(st, e.name);
@@ -813,6 +839,27 @@ function renderDlgExtra(npc) {
       "委託接受！礁岩巨龜在東岸渡口，血很厚，帶足紅藥水。", "巨龜討伐已完成，渡口安全了，謝謝你！");
     killQuestRows(box, row, npc, quest15, QUEST15,
       "委託接受！東岸深處怪變多了，巡一圈再回來。", "東岸深巡已完成，謝謝你！");
+  } else if (npc.type === "highlandHunter") {
+    collectQuestRows(box, row, npc, quest19, QUEST19,
+      "委託接受！霧溪高地的松螢蛾會掉松螢粉，草地和東岸都有。", "松螢粉收集已完成，謝謝你！");
+    const eqHead = document.createElement("div");
+    eqHead.innerHTML = '<div class="eq-sub">高地新裝備販售（買了在「裝備」面板穿上）</div>';
+    box.append(eqHead);
+    for (const e of EQUIPMENT.slice(17))
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
+        "購買", () => {
+          const st = gearState(); const r = buyEquipment(st, e.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `買到${e.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）`
+            : `${r.reason}（${e.name} ${e.price} 金幣，你有 ${prog.gold}）`;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !canAfford(prog.gold, e.price));
+  } else if (npc.type === "highlandGuide") {
+    killQuestRows(box, row, npc, quest17, QUEST17,
+      "委託接受！松林草地的怪清一清，營地裡不會有怪進來。", "高地清剿已完成，高地安靜多了，謝謝你！");
+    killQuestRows(box, row, npc, quest18, QUEST18,
+      "委託接受！霧瀑巨猿在木橋東岸，血很厚，帶足紅藥水。", "巨猿討伐已完成，東岸安全了，謝謝你！");
   } else if (npc.type === "guard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST.name}：去洛德拉南郊打倒 ${QUEST.need} 隻怪，獎勵 ${QUEST.rewardGold} 金幣＋${QUEST.rewardItem}×${QUEST.rewardCount}</div>`;
     if (quest.status === "none")

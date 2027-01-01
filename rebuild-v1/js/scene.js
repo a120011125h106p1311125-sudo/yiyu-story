@@ -509,6 +509,8 @@ export const MAPS = {
     safe: { x: 330, y: 470, r: 240 },
     portals: [
       { x: 140, y: 450, r: 66, to: "lanxi", arrive: { x: 1700, y: 760 } },
+      // v1.16.0 north path to 霧溪高地 (meadow north, clear of fence/tree)
+      { x: 900, y: 320, r: 66, to: "highland", arrive: { x: 980, y: 920 } },
     ],
     npcs: [],
     // v1.15.0 monster land zone (v1.14.0 return: monsters walked onto
@@ -531,6 +533,128 @@ export const MAPS = {
       { key: "eastbank:jelly1", type: "jelly", x: 975, y: 705 },
       { key: "eastbank:jelly2", type: "jelly", x: 840, y: 640 },
       { key: "eastbank:turtle1", type: "turtle", x: 800, y: 925 },
+    ],
+  },
+  highland: {
+    id: "highland", name: "霧溪高地", img: "highland.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 250, y1: 1095 },
+    fountain: null,
+    // v1.16.0 new highland north of 嵐溪東岸: pine meadow + stone path
+    // + hunter camp dirt + bridge deck + east bank grass only. Cliffs,
+    // waterfall, stream, tents, north forest excluded by construction;
+    // blocks re-measured on the art (overlay-checked).
+    walk: [
+      // west/center meadow + camp + south stone path
+      [[180, 560], [360, 470], [520, 430], [700, 360], [900, 300],
+       [1120, 280], [1280, 320], [1380, 400], [1440, 470], [1400, 540],
+       [1280, 600], [1380, 730], [1440, 900], [1360, 1030], [1180, 1095],
+       [1050, 1095],
+       [700, 1095], [520, 1020], [380, 960], [260, 900], [180, 760]],
+      // wooden bridge deck between the rails (rails blocked below)
+      [[1360, 520], [1685, 510], [1690, 585], [1370, 605]],
+      // east bank grass across the bridge
+      [[1670, 500], [1850, 450], [2048, 430], [2048, 720], [1900, 760],
+       [1750, 700], [1680, 610]],
+    ],
+    blocks: [
+      P("cliff", [[1260, 180], [1450, 220], [1470, 360], [1380, 410],
+                  [1280, 360], [1240, 260]]),       // rock ledge W of falls
+      P("water", [[1450, 380], [1800, 365], [1870, 450], [1760, 500],
+                  [1685, 512], [1440, 528], [1425, 460]]), // pool N of bridge
+      P("water", [[1445, 595], [1680, 580], [1720, 670], [1880, 790],
+                  [2048, 870], [2048, 1152], [1880, 1152], [1760, 970],
+                  [1600, 790], [1490, 670]]),       // stream S of bridge
+      P("bridgeRail", [[1440, 495], [1680, 482], [1685, 500],
+                       [1445, 522]]),               // bridge rail N
+      P("bridgeRail", [[1445, 578], [1685, 575], [1690, 602],
+                       [1450, 615]]),               // bridge rail S
+      P("tent", [[415, 700], [500, 635], [610, 665], [645, 770],
+                 [540, 815], [440, 800]]),          // camp tent W
+      P("tent", [[725, 705], [800, 640], [875, 675], [895, 775],
+                 [800, 805], [735, 780]]),          // camp tent E
+      P("fence", [[700, 650], [850, 680], [990, 745], [985, 770],
+                  [840, 705], [705, 675]]),         // camp fence N/E curve
+      P("fence", [[605, 945], [825, 905], [830, 930],
+                  [610, 972]]),                     // camp fence S
+      P("fence", [[1005, 365], [1155, 360], [1158, 385],
+                  [1008, 390]]),                    // meadow fence N
+      P("fence", [[1105, 540], [1195, 525], [1200, 550],
+                  [1110, 565]]),                    // path fence by bridge
+      E("campfire", 665, 830, 55, 30), E("crate", 685, 745, 42, 55), // lantern gap between tents
+      E("crate", 405, 800, 45, 25), E("crate", 480, 905, 55, 28),
+      E("crate", 905, 775, 48, 26),                 // barrels by tent E
+      E("crate", 650, 660, 45, 24),                 // woodpile
+      E("log", 565, 845, 48, 20),
+      E("rock", 300, 505, 70, 35), E("rock", 680, 425, 45, 22),
+      E("rock", 660, 605, 60, 30), E("rock", 255, 885, 65, 32),
+      E("rock", 620, 1035, 55, 28), E("rock", 280, 1070, 90, 45), E("rock", 1295, 705, 40, 20),
+      E("rock", 1320, 875, 35, 18), E("crate", 1015, 600, 45, 22),
+      E("signpost", 965, 365, 20, 11), E("signpost", 1285, 650, 20, 11),
+      E("signpost", 1220, 960, 20, 11),
+    ],
+    ellipses: [
+      E("tree", 445, 465, 36, 19), E("tree", 595, 400, 30, 16),
+      E("tree", 850, 215, 34, 18), E("tree", 1135, 300, 32, 17),
+      E("tree", 1215, 275, 30, 16), E("tree", 1385, 245, 28, 15),
+      E("tree", 575, 665, 26, 14), E("tree", 385, 655, 28, 15),
+      E("tree", 345, 935, 30, 16), E("tree", 1965, 560, 34, 18),
+      E("tree", 1395, 470, 24, 13), E("tree", 180, 620, 50, 26),
+      E("lamp", 680, 715, 9, 6),
+    ],
+    foreground: [
+      FG("cliffLedge", 410, [[1260, 180], [1450, 220], [1470, 360],
+        [1380, 410], [1280, 360], [1240, 260]]),
+      FG("waterfall", 385, [[1580, 60], [1850, 60], [1880, 300],
+        [1800, 385], [1620, 385], [1560, 220]]),
+      fgTree(445, 465, 105, 250), fgTree(595, 400, 85, 200),
+      fgTree(850, 215, 95, 230), fgTree(1135, 300, 90, 215),
+      fgTree(1215, 275, 85, 200), fgTree(1965, 560, 95, 230),
+      fgTree(345, 935, 85, 200), fgTree(180, 620, 130, 300),
+      FG("tentW", 815, [[415, 700], [500, 635], [610, 665], [645, 770],
+        [540, 815], [440, 800]]),
+      FG("tentE", 805, [[725, 705], [800, 640], [875, 675], [895, 775],
+        [800, 805], [735, 780]]),
+      FG("campFence", 770, [[700, 650], [850, 680], [990, 745],
+        [985, 770], [840, 705], [705, 675]]),
+      // segmented bridge rails (v1.15.0 fgRail): north rail behind the
+      // deck player, south rail only covers feet when hugging it.
+      ...fgRail("bridgeRailN",
+        [[1440, 512], [1520, 505], [1600, 498], [1680, 492]],
+        [[1445, 532], [1525, 525], [1605, 518], [1685, 512]], 30),
+      ...fgRail("bridgeRailS",
+        [[1445, 568], [1525, 562], [1605, 556], [1685, 550]],
+        [[1450, 598], [1530, 592], [1610, 586], [1690, 580]], 30),
+    ],
+    spawn: { x: 980, y: 920 },
+    safe: { x: 980, y: 920, r: 240 },
+    portals: [
+      { x: 880, y: 1075, r: 66, to: "eastbank", arrive: { x: 900, y: 500 } },
+    ],
+    npcs: [
+      { key: "highland:hunter", type: "highlandHunter", name: "獵戶小霧", x: 960, y: 860 },
+      { key: "highland:guide", type: "highlandGuide", name: "嚮導阿嵐", x: 760, y: 885 },
+    ],
+    // v1.16.0 monster land zones (two disjoint land areas: west meadow
+    // north of camp + east bank; bridge deck/stream/camp excluded, so
+    // chase never enters water, stands on the bridge, or invades camp).
+    monsterZone: [
+      [[200, 560], [380, 460], [560, 420], [760, 340], [980, 290],
+       [1200, 300], [1360, 390], [1430, 470], [1380, 545], [1330, 650],
+       [1360, 800], [1280, 880], [1150, 860], [1020, 800], [930, 740],
+       [840, 770], [720, 710], [580, 660], [440, 630], [280, 640]],
+      [[1690, 510], [1860, 460], [2030, 450], [2030, 680], [1900, 710],
+       [1760, 660], [1695, 600]],
+    ],
+    monsters: [
+      { key: "highland:tanuki1", type: "tanuki", x: 620, y: 500 },
+      { key: "highland:tanuki2", type: "tanuki", x: 820, y: 430 },
+      { key: "highland:tanuki3", type: "tanuki", x: 480, y: 580 },
+      { key: "highland:tanuki4", type: "tanuki", x: 700, y: 520 },
+      { key: "highland:streamcrab1", type: "streamcrab", x: 1240, y: 660 },
+      { key: "highland:streamcrab2", type: "streamcrab", x: 1280, y: 780 },
+      { key: "highland:moth1", type: "moth", x: 1050, y: 420 },
+      { key: "highland:moth2", type: "moth", x: 1800, y: 545 },
+      { key: "highland:ape1", type: "ape", x: 1880, y: 615 },
     ],
   },
 };
@@ -569,6 +693,21 @@ export const MONSTER_TYPES = {
           speed: 60, hopAmp: 8, exp: 600, gold: [220, 340],
           drop: { icon: 7, name: "礁岩甲片" }, displayH: 132,
           rareChance: 1, headOffs: [107.5, 113, 96.5, 111.6] },
+  // v1.16.0 highland monsters (Lv40-55 field; boss = thick HP, bigger
+  // display, guaranteed rare card on the ground near-label pickup)
+  tanuki: { name: "霧松狸", img: "tanuki.webp", hp: 380, dmg: [14, 14],
+          speed: 110, hopAmp: 16, exp: 130, gold: [34, 54],
+          drop: { icon: 8, name: "霧松尾毛" }, headOffs: [67, 66, 58, 71.5] },
+  streamcrab: { name: "溪澗蟹", img: "streamcrab.webp", hp: 520, dmg: [17, 17],
+          speed: 85, hopAmp: 10, exp: 165, gold: [44, 68],
+          drop: { icon: 9, name: "澗蟹鉗" }, headOffs: [62, 62.5, 58.5, 62.5] },
+  moth: { name: "松螢蛾", img: "moth.webp", hp: 440, dmg: [16, 16],
+          speed: 95, hopAmp: 18, exp: 150, gold: [40, 62],
+          drop: { icon: 10, name: "松螢粉" }, headOffs: [68, 68, 64.5, 72] },
+  ape: { name: "霧瀑巨猿", img: "ape.webp", hp: 2600, dmg: [26, 26],
+          speed: 65, hopAmp: 8, exp: 1100, gold: [380, 560],
+          drop: { icon: 11, name: "霧瀑猿毛" }, displayH: 140,
+          rareChance: 1, headOffs: [116, 117.4, 118.1, 119.6] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {
@@ -578,6 +717,8 @@ export const NPC_TYPES = {
   lanxiGuard: { img: "lanxi-guard.webp" },
   lanxiMerchant: { img: "lanxi-merchant.webp" },
   lanxiResident: { img: "lanxi-resident.webp" },
+  highlandHunter: { img: "highland-hunter.webp" },
+  highlandGuide: { img: "highland-guide.webp" },
 };
 
 export const SPAWN = MAPS.town.spawn;
@@ -697,7 +838,11 @@ export function plateOccluded(map, e, headOff = 168) {
 // Monster land clamp (v1.15.0): maps may define monsterZone (land
 // only); monsters never chase/return outside it (pier deck, water).
 export function inMonsterZone(map, x, y) {
-  return !map.monsterZone || pointInPolygon(map.monsterZone, x, y);
+  if (!map.monsterZone) return true;
+  // one polygon, or a list of disjoint land polygons (v1.16.0 highland)
+  const zones = Array.isArray(map.monsterZone[0][0])
+    ? map.monsterZone : [map.monsterZone];
+  return zones.some((poly) => pointInPolygon(poly, x, y));
 }
 export function nearestWalkable(map, x, y, opts = {}) {
   if (!isBlocked(map, x, y, opts)) return { x, y };

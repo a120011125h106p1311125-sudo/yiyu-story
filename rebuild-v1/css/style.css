@@ -78,3 +78,6 @@ html,body{height:100%;overflow:hidden;background:#1a2b4a;font-family:"PingFang T
 #btnQuestClose{float:right;font-weight:900;border-radius:16px;border:2px solid #b08a4f;background:#fff;color:#5b3a1a;padding:4px 14px;cursor:pointer}
 #questChip{pointer-events:auto;cursor:pointer}
 .quest-done{opacity:.55}
+/* v1.12.0: version pill (no smear-looking shadow text top-right), debug wraps */
+#version{background:rgba(20,40,70,.55);border:1.5px solid rgba(255,255,255,.6);border-radius:14px;padding:4px 12px}
+#debug{flex-wrap:wrap;max-width:92vw;justify-content:flex-end}

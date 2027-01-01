@@ -13,7 +13,7 @@ export function canMove(act, actT, dead, switching) {
   return true;
 }
 
-export const MAX_LEVEL = 30; // v1.11.0: Lv cap 25 -> 30
+export const MAX_LEVEL = 35; // v1.12.0: Lv cap 30 -> 35 (old saves clamp up)
 export function expNeed(lv) { return Math.round(40 * Math.pow(lv, 1.5)); }
 export function statsForLevel(lv) {
   return { hpMax: 120 + (lv - 1) * 18, spMax: 60 + (lv - 1) * 6,
@@ -223,6 +223,11 @@ export const QUEST6 = { name: "蟹殼片收集", need: 6, item: "蟹殼片",
 export const QUEST7 = { name: "溪邊清剿委託", need: 10, mapId: "forest",
                         monsterType: "crab",
                         rewardGold: 600, rewardItem: "紅藥水", rewardCount: 10 };
+// v1.12.0 new quests (one-time, save-persisted, old saves default none)
+export const QUEST8 = { name: "南林深巡委託", need: 15, mapId: "forest",
+                        rewardGold: 750, rewardItem: "紅藥水", rewardCount: 12 };
+export const QUEST9 = { name: "苔芽葉收集", need: 6, item: "苔芽葉",
+                        rewardGold: 650, rewardItem: "紅藥水", rewardCount: 8 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -290,6 +295,11 @@ export const QUEST_GUIDES = [
   { id: "quest7", def: QUEST7, npcKey: "lanxi:resident", npcName: "漁家小汀",
     mapId: "lanxi", mapName: "嵐溪鎮",
     route: "洛德拉城往南→洛德拉南郊往南→洛德拉南林往南→嵐溪鎮溪邊找小汀" },
+  { id: "quest8", def: QUEST8, npcKey: "town:guard", npcName: "洛德拉守衛",
+    mapId: "town", mapName: "洛德拉城", route: "洛德拉城中央廣場找守衛" },
+  { id: "quest9", def: QUEST9, npcKey: "lanxi:resident", npcName: "漁家小汀",
+    mapId: "lanxi", mapName: "嵐溪鎮",
+    route: "洛德拉城往南→洛德拉南郊往南→洛德拉南林往南→嵐溪鎮溪邊找小汀" },
 ];
 export function questGuideState(states, bag) {
   return QUEST_GUIDES.map((g) => {
@@ -329,6 +339,16 @@ export const JOBS = {
   monk: { name: "武僧", img: "monk.webp", atkBonus: 12, skillBonus: 18, tier: 2, from: "brawler" },
 };
 export const SECOND_JOB_LEVEL = 15;
+// v1.12.0 third-job SAMPLE sheets: debug preview only, lazy-loaded,
+// never written to the save job and not a formal job change yet.
+export const THIRD_JOB_PREVIEWS = [
+  { id: "lordknight", name: "領主騎士", img: "lordknight.webp", from: "knight" },
+  { id: "warlock", name: "超魔導士", img: "warlock.webp", from: "wizard" },
+  { id: "sniper", name: "狙擊手", img: "sniper.webp", from: "hunter" },
+  { id: "cardinal", name: "樞機主教", img: "cardinal.webp", from: "archbishop" },
+  { id: "crossassassin", name: "十字刺客", img: "crossassassin.webp", from: "assassin" },
+  { id: "champion", name: "武術宗師", img: "champion.webp", from: "monk" },
+];
 export const SECOND_JOB_FOR = { swordsman: "knight", mage: "wizard",
   archer: "hunter", acolyte: "archbishop", thief: "assassin",
   brawler: "monk" };
@@ -422,7 +442,9 @@ export function serializeSave(s) {
     quest4: s.quest4 || { status: "none", kills: 0 },
     quest5: s.quest5 || { status: "none", kills: 0 },
     quest6: s.quest6 || { status: "none", kills: 0 },
-    quest7: s.quest7 || { status: "none", kills: 0 } });
+    quest7: s.quest7 || { status: "none", kills: 0 },
+    quest8: s.quest8 || { status: "none", kills: 0 },
+    quest9: s.quest9 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -459,8 +481,10 @@ export function parseSave(raw) {
   const quest5 = parseQuest(o.quest5, QUEST5);
   const quest6 = parseQuest(o.quest6, QUEST6);
   const quest7 = parseQuest(o.quest7, QUEST7);
+  const quest8 = parseQuest(o.quest8, QUEST8);
+  const quest9 = parseQuest(o.quest9, QUEST9);
   return {
-    equip, quest, quest2, quest3, quest4, quest5, quest6, quest7,
+    equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8, quest9,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),

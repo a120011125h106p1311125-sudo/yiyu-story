@@ -1,26 +1,26 @@
-import { VERSION } from "./version.js?v=v1.11.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.11.0";
+import { VERSION } from "./version.js?v=v1.12.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.12.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.11.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.12.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath, drawOrder } from "./scene.js?v=v1.11.0";
-import { input, initInput } from "./ui.js?v=v1.11.0";
+         sanitizePos, findPath, drawOrder, plateOccluded } from "./scene.js?v=v1.12.0";
+import { input, initInput } from "./ui.js?v=v1.12.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
-         QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, acceptQuest, questKill, questKillType,
+         QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, QUEST8, QUEST9, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest, questGuideState,
-         JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR,
+         JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR, THIRD_JOB_PREVIEWS,
          jobChange, sanitizeJob,
          mergeJobForSave, verifySavedJob,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.11.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.12.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -58,11 +58,13 @@ const quest2 = { status: "none", kills: 0 }; // 南林清剿 (v1.7.0)
 const quest3 = { status: "none", kills: 0 }; // 菇傘片收集 (v1.7.0)
 const quest4 = { status: "none", kills: 0 }; // 溪石蟹討伐 (v1.8.0)
 const quest5 = { status: "none", kills: 0 }; // 嵐溪鎮巡守 (v1.9.0)
-const quest6 = { status: "none", kills: 0 }; // 蟹殼片收集 (v1.11.0)
-const quest7 = { status: "none", kills: 0 }; // 溪邊清剿 (v1.11.0)
+const quest6 = { status: "none", kills: 0 }; // 蟹殼片收集 (v1.12.0)
+const quest7 = { status: "none", kills: 0 }; // 溪邊清剿
+const quest8 = { status: "none", kills: 0 }; // 南林深巡 (v1.12.0)
+const quest9 = { status: "none", kills: 0 }; // 苔芽葉收集 (v1.12.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
-                             quest6, quest7 });
+                             quest6, quest7, quest8, quest9 });
 const questGuides = () => questGuideState(questStates(), bag);
 function guideNpcPos(g) {
   const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
@@ -102,7 +104,7 @@ function renderQuestPanel() {
 }
 let skillCd = 0, sinceHurt = 99, saveT = 0, pendingTalk = null, dlgNpc = null;
 let lockKey = null, pendingAttack = false; // auto lock-on (v1.6.0)
-let trackedGuideId = null; // quest tracking (v1.11.0)
+let trackedGuideId = null; // quest tracking (v1.12.0)
 const lockTarget = () => lockKey
   ? [...entities.values()].find((e) => e.key === lockKey) || null : null;
 // auto-walk: A* waypoints around collision (v1.4.0), recomputed when the
@@ -119,6 +121,7 @@ if (saved) {
   Object.assign(quest2, saved.quest2); Object.assign(quest3, saved.quest3);
   Object.assign(quest4, saved.quest4); Object.assign(quest5, saved.quest5);
   Object.assign(quest6, saved.quest6); Object.assign(quest7, saved.quest7);
+  Object.assign(quest8, saved.quest8); Object.assign(quest9, saved.quest9);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -137,7 +140,7 @@ function saveGame() {
     const job = mergeJobForSave(localStorage.getItem(SAVE_KEY), prog.job);
     localStorage.setItem(SAVE_KEY, serializeSave({
       level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip,
-      quest, quest2, quest3, quest4, quest5, quest6, quest7, job,
+      quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8, quest9, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     return verifySavedJob(localStorage.getItem(SAVE_KEY), job);
   } catch { return false; /* storage unavailable: game continues unsaved */ }
@@ -148,19 +151,29 @@ function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.hidden = false;
   clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 1800);
 }
+const hudCache = new Map();
+function setText(id, v) {
+  if (hudCache.get(id) === v) return;
+  hudCache.set(id, v); $(id).textContent = v;
+}
+function setTransform(id, v) {
+  const k = id + ":t";
+  if (hudCache.get(k) === v) return;
+  hudCache.set(k, v); $(id).style.transform = v;
+}
 function syncHud() {
-  $("hpFill").style.transform = `scaleX(${Math.max(0, player.hp) / player.hpMax})`;
-  $("spFill").style.transform = `scaleX(${Math.max(0, player.sp) / player.spMax})`;
-  $("hpText").textContent = `${Math.max(0, Math.ceil(player.hp))} / ${player.hpMax}`;
-  $("spText").textContent = `${Math.floor(player.sp)} / ${player.spMax}`;
-  $("mapName").textContent = curMap.name;
-  $("lvText").textContent = `Lv.${prog.level}`;
+  setTransform("hpFill", `scaleX(${(Math.max(0, player.hp) / player.hpMax).toFixed(3)})`);
+  setTransform("spFill", `scaleX(${(Math.max(0, player.sp) / player.spMax).toFixed(3)})`);
+  setText("hpText", `${Math.max(0, Math.ceil(player.hp))} / ${player.hpMax}`);
+  setText("spText", `${Math.floor(player.sp)} / ${player.spMax}`);
+  setText("mapName", curMap.name);
+  setText("lvText", `Lv.${prog.level}`);
   const need = prog.level >= MAX_LEVEL ? 0 : expNeed(prog.level);
-  $("expFill").style.transform = `scaleX(${need ? prog.exp / need : 1})`;
-  $("expText").textContent = need ? `EXP ${prog.exp} / ${need}` : "EXP MAX";
+  setTransform("expFill", `scaleX(${(need ? prog.exp / need : 1).toFixed(3)})`);
+  setText("expText", need ? `EXP ${prog.exp} / ${need}` : "EXP MAX");
   const items = [...bag.entries()].map(([n, c]) => `${n}×${c}`).join("　");
-  $("bag").textContent = `🪙 ${prog.gold}　🎒 ${items || "背包是空的"}`;
-  $("potionCount").textContent = `×${bag.get(POTION.name) || 0}`;
+  setText("bag", `🪙 ${prog.gold}　🎒 ${items || "背包是空的"}`);
+  setText("potionCount", `×${bag.get(POTION.name) || 0}`);
   const chip = $("questChip");
   const chips = [];
   if (quest.status === "active")
@@ -187,8 +200,14 @@ function syncHud() {
     chips.push(quest7.kills >= QUEST7.need
       ? `📜 ${QUEST7.name}完成！找小汀回報`
       : `📜 ${QUEST7.name} ${quest7.kills} / ${QUEST7.need}`);
+  if (quest8.status === "active")
+    chips.push(quest8.kills >= QUEST8.need
+      ? `📜 ${QUEST8.name}完成！找守衛回報`
+      : `📜 ${QUEST8.name} ${quest8.kills} / ${QUEST8.need}`);
+  if (quest9.status === "active")
+    chips.push(`📜 ${QUEST9.name} ${Math.min(bag.get(QUEST9.item) || 0, QUEST9.need)} / ${QUEST9.need}（找小汀）`);
   chip.hidden = !chips.length;
-  if (chips.length) chip.textContent = chips.join("　｜　");
+  if (chips.length) setText("questChip", chips.join("　｜　"));
   const skill = skillForJob(prog.job);
   const cd = Math.ceil(skillCd);
   const btn = $("btnCast");
@@ -271,7 +290,7 @@ async function switchMap(toId, arrive) {
       $("loading").hidden = true;
     }
     removeMapEntities(curMap.id);
-    floaters.length = 0;
+    floaters.length = 0; effects.length = 0;
     lockKey = null; pendingAttack = false;
     curMap = target;
     mapImg = sheetCache.get(target.img);
@@ -346,6 +365,9 @@ function killMonster(m) {
   const qp7 = questKillType(quest7, curMap.id, m.type, QUEST7);
   if (qp7) toast(qp7.complete ? `${QUEST7.name}完成！回嵐溪鎮找小汀回報`
                                : `${QUEST7.name} ${qp7.kills} / ${QUEST7.need}`);
+  const qp8 = questKill(quest8, curMap.id, QUEST8);
+  if (qp8) toast(qp8.complete ? `${QUEST8.name}完成！回城找守衛回報`
+                               : `${QUEST8.name} ${qp8.kills} / ${QUEST8.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -593,6 +615,25 @@ function renderDlgExtra(npc) {
       });
     else
       row(`<span class="grow">溪邊清剿已完成，謝謝你！</span>`, "已完成", () => {}, true);
+    const q9 = document.createElement("div");
+    q9.innerHTML = `<div class="eq-sub">📜 ${QUEST9.name}：南林苔芽獸掉的${QUEST9.item}收集 ${QUEST9.need} 個，獎勵 ${QUEST9.rewardGold} 金幣＋${QUEST9.rewardItem}×${QUEST9.rewardCount}</div>`;
+    box.append(q9);
+    if (quest9.status === "none")
+      row(`<span class="grow">接下後收集${QUEST9.item}，湊滿回來找我。</span>`, "接受委託", () => {
+        acceptQuest(quest9); syncHud(); saveGame(); renderDlgExtra(npc);
+        $("dlgInfo").textContent = "委託接受！洛德拉南林的苔芽獸會掉苔芽葉。";
+      });
+    else if (quest9.status === "active")
+      row(`<span class="grow">已收集 ${bag.get(QUEST9.item) || 0} / ${QUEST9.need} 個${QUEST9.item}</span>`,
+        "繳交領獎", () => {
+          const st = gearState(); const r = claimCollectQuest(st, quest9, QUEST9);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, (bag.get(QUEST9.item) || 0) < QUEST9.need);
+    else
+      row(`<span class="grow">收集委託已完成，謝謝你！</span>`, "已完成", () => {}, true);
   } else if (npc.type === "lanxiGuard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST5.name}：去洛德拉南林打倒 ${QUEST5.need} 隻怪，獎勵 ${QUEST5.rewardGold} 金幣＋${QUEST5.rewardItem}×${QUEST5.rewardCount}</div>`;
     if (quest5.status === "none")
@@ -671,8 +712,28 @@ function renderDlgExtra(npc) {
       });
     else
       row(`<span class="grow">溪石蟹討伐已完成，溪邊安靜多了！</span>`, "已完成", () => {}, true);
+    const q8 = document.createElement("div");
+    q8.innerHTML = `<div class="eq-sub">📜 ${QUEST8.name}：去洛德拉南林打倒 ${QUEST8.need} 隻怪，獎勵 ${QUEST8.rewardGold} 金幣＋${QUEST8.rewardItem}×${QUEST8.rewardCount}</div>`;
+    box.append(q8);
+    if (quest8.status === "none")
+      row(`<span class="grow">接下委託後，在南林打倒的怪才會計數。</span>`, "接受委託", () => {
+        acceptQuest(quest8); syncHud(); saveGame(); renderDlgExtra(npc);
+        $("dlgInfo").textContent = "委託接受！南林深處小心一點。";
+      });
+    else if (quest8.status === "active" && quest8.kills < QUEST8.need)
+      row(`<span class="grow">進行中：已打倒 ${quest8.kills} / ${QUEST8.need} 隻</span>`, "進行中", () => {}, true);
+    else if (quest8.status === "active")
+      row(`<span class="grow">已打倒 ${quest8.kills} / ${QUEST8.need} 隻，深巡辛苦了！</span>`, "領取獎勵", () => {
+        const st = gearState(); const r = claimQuest(st, quest8, QUEST8);
+        prog.gold = st.gold;
+        $("dlgInfo").textContent = r.ok
+          ? `獎勵：金幣 +${r.gold}、${r.item}×${r.count}（你有 ${prog.gold} 金幣）` : r.reason;
+        if (r.ok) { syncHud(); saveGame(); renderDlgExtra(npc); }
+      });
+    else
+      row(`<span class="grow">深巡委託已完成，謝謝你！</span>`, "已完成", () => {}, true);
     // Job change: novice Lv5 -> first job six-way; first job Lv15 ->
-    // its own second job only (v1.11.0). Confirm first, one-way, no
+    // its own second job only (v1.12.0). Confirm first, one-way, no
     // line jumping. Target sheet PRELOADED, only then committed:
     // job state + sheet swap + save read-back in the same step.
     const jobBox = document.createElement("div");
@@ -838,6 +899,17 @@ if (DEBUG) {
         applyLevelUps(gainExp(prog, expNeed(prog.level) - prog.exp));
         syncHud(); saveGame();
       }
+      else if (b.dataset.preview) {
+        // third-job sample preview: lazy load, sheet+label only,
+        // prog.job/save untouched; restore reloads the real job sheet
+        const pv = THIRD_JOB_PREVIEWS.find((x) => x.id === b.dataset.preview);
+        if (pv) loadSheetAsync(pv.img).then((img) => {
+          applyPlayerSheet(pv.img, img, `${pv.name}（樣張）`);
+          toast(`三轉樣張預覽：${pv.name}（未轉職）`);
+        }).catch(() => toast("樣張載入失敗"));
+        else loadSheetAsync(JOBS[prog.job].img).then((img) =>
+          applyPlayerSheet(JOBS[prog.job].img, img, JOBS[prog.job].name));
+      }
       else if (a === "clearsave") {
         try { localStorage.removeItem(SAVE_KEY); } catch {}
         toast("存檔已清除（重新整理生效）");
@@ -958,7 +1030,7 @@ function update(dt) {
   }
   if (mx || my) {
     // footprint + NPC bodies + substeps: no tunnelling through rails,
-    // no walking through NPCs, slides along walls (v1.11.0)
+    // no walking through NPCs, slides along walls (v1.12.0)
     tryMove(player, curMap, mx * 265 * dt, my * 265 * dt,
             { radius: PLAYER_R, extra: npcObstacles(curMap) });
     player.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "right" : "left")
@@ -1028,7 +1100,7 @@ function update(dt) {
   }
   camera.follow(player, curMap);
   if (DEBUG) $("dbgInfo").textContent =
-    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length} atk+${equipStats(equip).atk} def${equipStats(equip).def} quest=${quest.status}${quest.kills}/${quest2.status}${quest2.kills}/${quest3.status}/${quest4.status}${quest4.kills}/${quest5.status}${quest5.kills}/${quest6.status}/${quest7.status}${quest7.kills} job=${prog.job} sheet=${player.sheetName || "?"}`;
+    `${curMap.id} x=${player.x.toFixed(0)} y=${player.y.toFixed(0)} dir=${player.dir} act=${player.act} f=${player.frame} npc=${countEntities("npc")} mon=${countEntities("monster")} drops=${dropsByMap[curMap.id].length} atk+${equipStats(equip).atk} def${equipStats(equip).def} quest=${quest.status}${quest.kills}/${quest2.status}${quest2.kills}/${quest3.status}/${quest4.status}${quest4.kills}/${quest5.status}${quest5.kills}/${quest6.status}/${quest7.status}${quest7.kills}/${quest8.status}${quest8.kills}/${quest9.status} job=${prog.job} sheet=${player.sheetName || "?"}`;
 }
 
 function softShadow(sx, sy, rx, ry) {
@@ -1071,6 +1143,10 @@ function drawEntity(e) {
                 sx - w / 2 + shakeX, sy - e.foot * scale + hopY, w, h);
   ctx.restore();
   const headY = sy - headOffset(e) * s + hopY;
+  // nameplate/HP share the body's depth: behind a foreground object
+  // they fade with it instead of floating over the canopy (v1.12.0)
+  const plateAlpha = plateOccluded(curMap, e, headOffset(e)) ? 0.18 : 1;
+  ctx.save(); ctx.globalAlpha = plateAlpha;
   ctx.font = `800 ${Math.round(17 * s)}px "PingFang TC","Microsoft JhengHei",sans-serif`;
   ctx.textAlign = "center";
   ctx.lineWidth = 4 * s; ctx.strokeStyle = "rgba(0,0,0,.55)";
@@ -1091,6 +1167,7 @@ function drawEntity(e) {
     ctx.moveTo(sx - 9 * s, cy); ctx.lineTo(sx + 9 * s, cy);
     ctx.lineTo(sx, cy + 12 * s); ctx.closePath(); ctx.fill();
   }
+  ctx.restore();
 }
 
 function drawDrop(d) {
@@ -1130,7 +1207,7 @@ function drawForeground(f) {
                 curMap.h * camera.scale);
   ctx.restore();
 }
-// Quest markers over NPCs (v1.11.0): ! available, ? ready to report,
+// Quest markers over NPCs (v1.12.0): ! available, ? ready to report,
 // … in progress. Drawn after foreground so they stay findable.
 function drawQuestMarkers() {
   const guides = questGuides();
@@ -1145,6 +1222,8 @@ function drawQuestMarkers() {
     const bob = Math.sin(performance.now() / 280) * 4 * s;
     const cy = sy - 205 * s + bob;
     ctx.save();
+    // quest marker fades behind foreground but never disappears
+    ctx.globalAlpha = plateOccluded(curMap, e, 168) ? 0.35 : 1;
     ctx.beginPath();
     ctx.arc(sx, cy, 15 * s, 0, Math.PI * 2);
     ctx.fillStyle = g.status === "ready" ? "#3fae4a"
@@ -1159,6 +1238,11 @@ function drawQuestMarkers() {
   }
 }
 function draw() {
+  // full-frame clear + state reset every frame: no clip/filter/alpha
+  // can leak into the next frame (right-top ghost, v1.12.0)
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.filter = "none";
+  ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.fillStyle = "#79a85e";
   ctx.fillRect(0, 0, cv.width, cv.height);
   if (mapImg) {

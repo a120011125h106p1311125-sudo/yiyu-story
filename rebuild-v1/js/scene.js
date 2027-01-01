@@ -52,7 +52,7 @@ export const MAPS = {
   town: {
     id: "town", name: "洛德拉城", img: "town.webp", w: 3072, h: 1728,
     bounds: { x0: 420, x1: 3020, y0: 470, y1: 1660 },
-    fountain: { x: 1560, y: 860, rx: 335, ry: 145 },
+    fountain: { x: 1520, y: 858, rx: 362, ry: 152 }, // v1.12.0 pool-rim aligned
     // painted ground only: plaza + streets + market + forge yard +
     // bridge/gate corridor. Church/tower/houses/walls/river excluded.
     walk: [
@@ -81,13 +81,14 @@ export const MAPS = {
       R("building", 2300, 360, 2940, 780),   // inn NE
       R("building", 2760, 680, 3072, 1080),  // house E
       R("building", 0, 820, 540, 1280),      // forge W
-      R("stall", 2130, 1010, 2380, 1220),
-      R("stall", 2330, 960, 2550, 1150),
-      R("stall", 2440, 920, 2650, 1080),
-      R("stall", 2640, 950, 2870, 1130),
-      R("stall", 2820, 1030, 3072, 1210),
-      R("stall", 2620, 1210, 2880, 1420),
-      R("stall", 2860, 1180, 3072, 1370),
+      P("stall", [[2200,1060],[2340,1010],[2390,1080],[2340,1200],[2220,1210]]),
+      P("stall", [[2300,1040],[2460,990],[2520,1060],[2460,1160],[2320,1150]]),
+      P("stall", [[2400,980],[2560,940],[2620,1010],[2550,1090],[2420,1080]]),
+      P("stall", [[2600,1010],[2780,980],[2840,1060],[2760,1140],[2620,1120]]),
+      P("stall", [[2780,1080],[2940,1040],[3000,1120],[2920,1210],[2800,1190]]),
+      P("stall", [[2380,1280],[2580,1240],[2640,1330],[2560,1420],[2400,1400]]), // green stall W (was shifted E)
+      P("stall", [[2740,1260],[2920,1220],[2980,1310],[2900,1400],[2760,1380]]),
+      P("stall", [[2860,1140],[3020,1110],[3072,1180],[3000,1260],[2880,1240]]),
       R("water", 0, 1330, 1280, 1728),       // river + SW wall
       P("water", [[1840, 1260], [2050, 1360], [2200, 1500], [2320, 1500],
                   [2320, 1728], [1840, 1728]]), // river bend E of bridge
@@ -102,20 +103,37 @@ export const MAPS = {
                  [700, 1660]]),              // wall top W of arch
       P("wall", [[1660, 1400], [2400, 1460], [2400, 1660],
                  [1660, 1660]]),             // wall top E of arch
-      R("stall", 2880, 1370, 3072, 1450),    // SE market pocket (no trap)
-      R("bench", 980, 700, 1080, 740),
-      R("bench", 2050, 700, 2150, 740),
-      R("bench", 1840, 1040, 1940, 1080),
-      R("crate", 470, 1180, 560, 1240),      // coal pile W of yard
+      // v1.12.0 small-object inventory: every painted bench/table/
+      // hedge/planter/workbench aligned to the art (old bench rect
+      // sat north of the bench = invisible block + standable bench)
+      P("bench", [[950,755],[1040,725],[1070,755],[980,790]]),
+      P("bench", [[1040,700],[1130,675],[1160,700],[1070,730]]),
+      P("bench", [[1140,655],[1230,635],[1255,660],[1170,685]]),
+      P("bench", [[1680,650],[1770,635],[1795,660],[1710,685]]),
+      P("bench", [[2050,755],[2140,735],[2170,765],[2080,795]]),
+      P("bench", [[1100,1110],[1190,1090],[1215,1120],[1130,1150]]),
+      P("bench", [[1850,1105],[1950,1085],[1975,1120],[1880,1150]]),
+      E("gazebo", 960, 625, 95, 42),
+      R("workbench", 540, 1060, 695, 1125),  // forge benches/anvil row
+      P("crate", [[300,1290],[460,1270],[480,1360],[320,1390]]), // forge cart
+      E("crate", 620, 1220, 46, 24),         // coal pile
+      P("hedge", [[720,1095],[980,1065],[1000,1145],[750,1185]]), // SW planter
+      P("hedge", [[1990,1045],[2060,1038],[2065,1085],[2010,1110]]), // SE planter (market gap kept)
+      P("hedge", [[2020,655],[2300,635],[2320,715],[2050,735]]), // inn terrace fence/hedge
+      E("table", 2280, 645, 52, 26), E("table", 2390, 685, 52, 26),
+      E("table", 2510, 760, 56, 28), E("table", 2600, 725, 52, 26),
+      E("crate", 2340, 1340, 42, 22),
     ],
     ellipses: [
       E("tree", 875, 960, 34, 18), E("tree", 1000, 1080, 34, 18),
       E("tree", 2280, 970, 34, 18), E("tree", 820, 760, 30, 16),
-      E("lamp", 1090, 980, 16, 10), E("lamp", 1245, 620, 16, 10),
-      E("lamp", 1890, 720, 16, 10), E("lamp", 1460, 1155, 16, 10),
-      E("lamp", 1705, 1155, 16, 10), E("lamp", 855, 1085, 16, 10),
-      E("table", 2520, 1150, 58, 30), E("table", 2700, 1280, 58, 30),
-      E("anvil", 660, 1260, 42, 22),
+      E("lamp", 1090, 985, 16, 10), E("lamp", 1245, 625, 16, 10),
+      E("lamp", 1895, 640, 16, 10), E("lamp", 1455, 1135, 16, 10),
+      E("lamp", 1690, 1135, 16, 10), E("lamp", 855, 1090, 16, 10),
+      E("lamp", 720, 905, 16, 10),
+      E("lamp", 1010, 760, 16, 10), E("lamp", 2050, 760, 16, 10),
+      E("table", 2520, 1145, 50, 26), E("table", 2620, 1250, 46, 24),
+      E("anvil", 505, 1265, 48, 24),
     ],
     foreground: [
       fgRect("church", 1380, 60, 2080, 545),
@@ -150,6 +168,8 @@ export const MAPS = {
         [1505, 1430], [1415, 1430]]),
       FG("bridgeRailE", 1430, [[1675, 1080], [1760, 1080],
         [1695, 1430], [1605, 1430]]),
+      FG("gazebo", 667, [[865,560],[960,500],[1055,560],[1040,640],
+        [960,667],[880,640]]),
     ],
     spawn: { x: 1536, y: 1080 },
     safe: { x: 1536, y: 1080, r: 260 },
@@ -180,7 +200,10 @@ export const MAPS = {
       R("bridgeRail", 1270, 545, 1670, 580),
       P("fence", [[430, 590], [800, 460], [820, 495], [460, 625]]),
       P("fence", [[1160, 720], [1430, 630], [1450, 665], [1190, 755]]),
-      P("fence", [[1440, 880], [1720, 820], [1730, 855], [1460, 915]]),
+      P("fence", [[1540,875],[1740,925],[1745,960],[1550,915]]), // SE fence aligned
+      E("signpost", 960, 245, 18, 10), E("signpost", 1145, 655, 20, 11),
+      E("signpost", 1400, 835, 20, 11), E("bush", 1685, 990, 58, 32),
+      E("rock", 925, 655, 42, 20), E("crate", 1180, 430, 34, 18),
     ],
     ellipses: [
       E("tree", 110, 610, 55, 28), E("tree", 340, 540, 34, 18),
@@ -188,8 +211,9 @@ export const MAPS = {
       E("tree", 1980, 600, 50, 26), E("tree", 620, 320, 24, 14),
       E("tree", 1680, 300, 22, 13), E("tree", 1620, 520, 26, 15),
       E("bush", 1010, 560, 42, 24),
-      E("lamp", 1110, 300, 16, 10), E("lamp", 1245, 480, 16, 10),
-      E("lamp", 1545, 790, 16, 10),
+      E("lamp", 1105, 300, 16, 10), E("lamp", 1245, 550, 16, 10),
+      E("lamp", 1490, 885, 16, 10), E("tree", 1585, 435, 26, 14),
+      E("tree", 1665, 385, 24, 13), E("bush", 480, 330, 40, 22),
     ],
     foreground: [
       fgTree(110, 610, 110, 240), fgTree(340, 540), fgTree(700, 430),
@@ -201,8 +225,7 @@ export const MAPS = {
         [460, 625]]),
       FG("fence", 755, [[1160, 720], [1430, 630], [1450, 665],
         [1190, 755]]),
-      FG("fence", 915, [[1440, 880], [1720, 820], [1730, 855],
-        [1460, 915]]),
+      FG("fence", 960, [[1540,875],[1740,925],[1745,960],[1550,915]]),
     ],
     spawn: { x: 1024, y: 450 },
     safe: { x: 1024, y: 450, r: 240 },
@@ -249,16 +272,23 @@ export const MAPS = {
       P("bridgeRail", [[1090, 465], [1145, 475], [1120, 675], [1065, 665]]),
       P("fence", [[820, 430], [960, 455], [955, 485], [825, 460]]),
       P("fence", [[1150, 470], [1330, 430], [1340, 460], [1160, 500]]),
-      P("fence", [[1120, 850], [1260, 920], [1240, 950], [1100, 880]]),
-      P("fence", [[280, 828], [500, 855], [500, 885], [280, 858]]),
+      P("fence", [[1105,885],[1180,845],[1200,870],[1130,915]]),
+      P("fence", [[1125,960],[1245,1010],[1235,1045],[1115,1000]]),
+      P("fence", [[280,828],[500,855],[500,885],[280,858]]),
+      E("signpost", 1050, 435, 20, 11), E("signpost", 765, 695, 20, 11),
+      E("signpost", 970, 765, 20, 11), E("rock", 395, 745, 52, 26),
+      E("rock", 615, 725, 56, 28), E("rock", 315, 1065, 60, 30),
+      E("log", 430, 885, 85, 30), E("bush", 270, 945, 44, 24),
     ],
     ellipses: [
       E("tree", 650, 360, 32, 17), E("tree", 1510, 540, 36, 19),
       E("tree", 1960, 430, 36, 19), E("tree", 640, 1020, 34, 18),
       E("tree", 170, 760, 34, 18), E("tree", 1860, 300, 30, 16),
       E("tree", 350, 900, 30, 16),
-      E("rock", 560, 720, 40, 20), E("rock", 1370, 265, 30, 15),
-      E("lamp", 920, 430, 15, 9), E("lamp", 1070, 850, 15, 9),
+      E("rock", 1370, 265, 30, 15), E("rock", 1480, 760, 62, 30),
+      E("lamp", 965, 505, 15, 9), E("lamp", 1075, 705, 15, 9),
+      E("lamp", 1290, 295, 15, 9), E("lamp", 1090, 945, 15, 9),
+      E("lamp", 800, 565, 15, 9),
     ],
     foreground: [
       fgTree(650, 360), fgTree(1510, 540), fgTree(1960, 430),
@@ -296,7 +326,7 @@ export const MAPS = {
   lanxi: {
     id: "lanxi", name: "嵐溪鎮", img: "lanxi.webp", w: 2048, h: 1152,
     bounds: { x0: 90, x1: 1938, y0: 250, y1: 1095 },
-    fountain: { x: 1145, y: 665, rx: 72, ry: 46 }, // plaza well pavilion
+    fountain: { x: 1120, y: 662, rx: 74, ry: 44 }, // plaza well pavilion
     // plaza/streets/grass + bridge & stairs; roofs/stream excluded
     walk: [
       [[620, 700], [760, 560], [900, 470], [980, 340], [1080, 300],
@@ -330,13 +360,14 @@ export const MAPS = {
       P("fence", [[460, 650], [700, 700], [695, 730], [465, 680]]),
       P("fence", [[1500, 845], [1740, 785], [1750, 810], [1510, 870]]),
       P("fence", [[1240, 300], [1620, 270], [1625, 300], [1245, 330]]),
+      E("signboard", 345, 565, 42, 20), E("crate", 1210, 800, 26, 14),
+
     ],
     ellipses: [
       E("tree", 480, 330, 30, 16), E("tree", 1560, 360, 30, 16),
       E("tree", 1750, 460, 34, 18), E("tree", 1900, 790, 36, 19),
       E("tree", 1470, 950, 30, 16),
-      E("lamp", 700, 660, 15, 9),
-      E("lamp", 1380, 580, 15, 9),
+      E("tree", 1750, 620, 34, 18),
     ],
     foreground: [
       fgRect("chapel", 140, 120, 470, 360),
@@ -350,8 +381,8 @@ export const MAPS = {
       fgRect("stall", 900, 480, 1020, 575),
       fgRect("stall", 1240, 660, 1420, 830),
       fgRect("stall", 1380, 600, 1520, 720),
-      FG("well", 711, [[1073, 619], [1145, 600], [1217, 619],
-        [1217, 690], [1145, 711], [1073, 690]]),
+      FG("well", 706, [[1046,618],[1120,565],[1194,618],[1194,685],
+        [1120,706],[1046,685]]),
       fgTree(480, 330, 80, 180), fgTree(1560, 360, 80, 180),
       fgTree(1750, 460), fgTree(1900, 790),
       FG("bridgeRailS", 1060, [[610, 1025], [800, 905], [960, 855],
@@ -466,7 +497,9 @@ function pointBlocked(map, x, y, extra) {
     if (dx * dx + dy * dy < 1) return true;
   }
   for (const bl of map.blocks) {
-    if (bl.poly) { if (pointInPolygon(bl.poly, x, y)) return true; }
+    if (bl.rx) { const dx = (x - bl.x) / bl.rx, dy = (y - bl.y) / bl.ry;
+      if (dx * dx + dy * dy < 1) return true; }
+    else if (bl.poly) { if (pointInPolygon(bl.poly, x, y)) return true; }
     else if (x > bl.x0 && x < bl.x1 && y > bl.y0 && y < bl.y1) return true;
   }
   return false;
@@ -502,6 +535,15 @@ export function drawOrder(map, ents) {
   ];
   return items.sort((a, b) => a.y - b.y ||
     (a.kind === b.kind ? 0 : a.kind === "fg" ? -1 : 1));
+}
+// Nameplate occlusion (v1.12.0): an entity whose body/plate point is
+// inside a foreground occluder that stands in FRONT of it (baseY > e.y)
+// is behind that object; its nameplate/HP bar must fade with the body
+// instead of floating over the canopy/roof. In front = full plate.
+export function plateOccluded(map, e, headOff = 168) {
+  const pts = [[e.x, e.y - 70], [e.x, e.y - headOff - 26]];
+  return (map.foreground || []).some((f) => f.baseY > e.y &&
+    pts.some(([x, y]) => pointInPolygon(f.poly, x, y)));
 }
 export function nearestWalkable(map, x, y, opts = {}) {
   if (!isBlocked(map, x, y, opts)) return { x, y };

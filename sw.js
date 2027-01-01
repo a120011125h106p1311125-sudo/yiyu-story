@@ -4,7 +4,7 @@
    CacheStorage；之後每次開啟 js/css/貼圖直接本機讀，不再走 CDN。 */
 'use strict';
 
-var VER = '1035'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
+var VER = '1036'; // v70.146 由 js/version.js __CACHE_VER__ 同步(打包 assert 對齊),舊快取activate清除
 var CACHE = 'ro3-cache-v' + VER;
 var HTML_CACHE = 'ro3-html-v' + VER;
 
@@ -12,14 +12,10 @@ var CORE = [
   'css/game.css?v=' + VER,
   'js/three.min.js?v=' + VER,
   'js/app.min.js?v=' + VER,
-  'js/townplus.js?v=' + VER,
-  'js/atmos.js?v=' + VER,
-  'js/townart.js?v=' + VER,
-  'js/wildart.js?v=' + VER,
-  'js/bundle.min.js?v=' + VER,
-  'js/central/npc.js?v=' + VER,
-  'js/art132.js?v=' + VER
-]; /* v70.330 NPC保底圖全清未重生,停預熱不存在檔案 */
+  'js/worldplus.min.js?v=' + VER,
+  'js/fix754.js?v=' + VER,
+  'js/central/npc.js?v=' + VER
+]; /* v70.336 預熱清單改現行關鍵檔:舊清單townplus/atmos/bundle等不存在,白打404 */
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function () { return self.skipWaiting(); }).catch(function () { return self.skipWaiting(); }));
@@ -107,18 +103,40 @@ self.addEventListener('fetch', function (e) {
       } catch (err) {
         var hit2 = await hc.match(req);
         if (hit2) return hit2;
+        /* v70.336 無HTML快取時9s abort直接回離線頁=慢CDN登入不了;
+           改再等網路一次(25s),真的失敗才離線頁 */
+        try {
+          var res3 = await fetchT335(req, { cache: 'no-store' }, 25000);
+          if (res3 && res3.ok) { hc.put(req, res3.clone()); return res3; }
+          if (res3) return res3;
+        } catch (err3) {}
         return new Response('<meta charset="utf-8"><body style="background:#0e1621;color:#cfe6ff;font:16px/1.7 sans-serif;padding:28px">離線，且尚無本機快取。請連上網路後重新整理。</body>', { headers: { 'content-type': 'text/html;charset=utf-8' } });
       }
     })());
     return;
   }
 
-  // 2) js/css：network-first（v70.156 冷載入必跑新版,不吃舊快取）,離線才吃快取
+  // 2) js/css：network-first保新版;v70.336 改競速不短abort:
+  // 335的6s abort在CDN冷邊緣TTFB 20s+時把登入必需js打掉,
+  // VER換版又清舊快取=無快取可吃、throw後腳本永遠不執行=登入不了。
+  // 有快取:2.5s網路未回先吃快取(背景續更新);無快取:等網路到30s不放棄。
   if (/\.(js|css)$/i.test(u.pathname)) {
     e.respondWith((async function () {
       var c = await caches.open(CACHE);
+      var hit0 = await c.match(req, { ignoreSearch: true });
+      var net = fetch(req, { cache: 'no-cache' }).then(function (r) {
+        if (r && r.ok) c.put(req, r.clone());
+        return r;
+      });
+      if (hit0) {
+        var raced = await Promise.race([
+          net.catch(function () { return null; }),
+          new Promise(function (res) { setTimeout(function () { res(null); }, 2500); })
+        ]);
+        return (raced && raced.ok) ? raced : hit0;
+      }
       try {
-        var resN = await fetchT335(req, { cache: 'no-cache' }, 6000); /* v70.335 6s無回應吃快取,不掛重載 */
+        var resN = await fetchT335(req, { cache: 'no-cache' }, 30000);
         if (resN && resN.ok) { c.put(req, resN.clone()); return resN; }
         var hitN = await c.match(req, { ignoreSearch: true });
         return hitN || resN;
@@ -142,7 +160,7 @@ self.addEventListener('fetch', function (e) {
         return hit;
       }
       try {
-        var res2 = await fetchT335(req, {}, 8000); /* v70.335 非關鍵圖8s逾時保底,不佔連線擋冷開 */
+        var res2 = await fetchT335(req, {}, 25000); /* v70.336 8s太短:慢網4.4MB職業表/地圖被abort回404,重試再abort=本體永遠不到;非關鍵圖已低優先+重試上限,不靠SW短abort */
         if (res2 && res2.ok) c.put(req, res2.clone());
         return res2;
       } catch (err) {

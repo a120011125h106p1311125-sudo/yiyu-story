@@ -1051,6 +1051,8 @@
     if (!loadMaskEpisode760 || (d.zone && loadMaskEpisode760.zone && loadMaskEpisode760.zone !== d.zone)) {
       loadMaskEpisode760 = { zone: d.zone, since: Date.now(), released: false };
       loadMaskSince758 = loadMaskEpisode760.since;
+    } else if (d.zone && !loadMaskEpisode760.zone) {
+      loadMaskEpisode760.zone = d.zone; /* v70.336 zone由null變已知不重置計時,免遮罩雙倍等 */
     }
     var ep = loadMaskEpisode760;
     if (d.ok || ep.released) {

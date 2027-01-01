@@ -1,13 +1,13 @@
-import { VERSION } from "./version.js?v=v1.21.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.21.0";
+import { VERSION } from "./version.js?v=v1.22.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.22.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.21.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.22.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
          AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath, drawOrder, plateOccluded, inMonsterZone } from "./scene.js?v=v1.21.0";
-import { input, initInput } from "./ui.js?v=v1.21.0";
+         sanitizePos, findPath, drawOrder, plateOccluded, inMonsterZone } from "./scene.js?v=v1.22.0";
+import { input, initInput } from "./ui.js?v=v1.22.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
          canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
@@ -18,6 +18,7 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          QUEST17, QUEST18, QUEST19, QUEST20, QUEST21, QUEST22,
          QUEST23, QUEST24, QUEST25, QUEST26, QUEST27, QUEST28,
          QUEST29, QUEST30, QUEST31, QUEST32, QUEST33, QUEST34,
+         QUEST35, QUEST36, QUEST37,
          respawnTimeFor, dialogBlocked,
          DIALOG_COOLDOWN_MS, DIALOG_LEAVE_R, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest, questGuideState,
@@ -28,7 +29,7 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          verifySavedProgress,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.21.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.22.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -57,7 +58,7 @@ let switching = false, portalCd = 0, portalArmed = true; // anti-bounce v1.8.0
 const sheetCache = new Map(); // img name -> ImageBitmap (loaded once)
 const floaters = [];
 const bag = new Map();        // item name -> count
-const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [], highland: [], mistfall: [], northfoot: [], snowridge: [], snowpost: [], lavavalley: [], lavapost: [], starplain: [], starpost: [], mistplain: [], mistpost: [] }; // rare drops stay on their map
+const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [], highland: [], mistfall: [], northfoot: [], snowridge: [], snowpost: [], lavavalley: [], lavapost: [], starplain: [], starpost: [], mistplain: [], mistpost: [], cloudplain: [], cloudpost: [] }; // rare drops stay on their map
 let dropSeq = 1, dropsImg = null;
 const prog = { level: 1, exp: 0, gold: 0, job: "novice" };
 const equip = { weapon: null, armor: null };
@@ -95,12 +96,16 @@ const quest31 = { status: "none", kills: 0 }; // 隕石蛾翼收集 (v1.20.0)
 const quest32 = { status: "none", kills: 0 }; // 霧海清剿 (v1.21.0)
 const quest33 = { status: "none", kills: 0 }; // 霧海巨龍討伐 (v1.21.0)
 const quest34 = { status: "none", kills: 0 }; // 雲霧蛾翼收集 (v1.21.0)
+const quest35 = { status: "none", kills: 0 }; // 雲海清剿 (v1.22.0)
+const quest36 = { status: "none", kills: 0 }; // 雲海巨龍討伐 (v1.22.0)
+const quest37 = { status: "none", kills: 0 }; // 霧雲蛾翼收集 (v1.22.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
                              quest6, quest7, quest8, quest9, quest10, quest11, quest12, quest13, quest14,
                              quest15, quest16, quest17, quest18, quest19, quest20, quest21, quest22,
                              quest23, quest24, quest25, quest26, quest27, quest28,
-                             quest29, quest30, quest31, quest32, quest33, quest34 });
+                             quest29, quest30, quest31, quest32, quest33, quest34,
+                             quest35, quest36, quest37 });
 const questGuides = () => questGuideState(questStates(), bag, prog.level);
 function guideNpcPos(g) {
   const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
@@ -192,6 +197,9 @@ if (saved) {
   Object.assign(quest32, saved.quest32);
   Object.assign(quest33, saved.quest33);
   Object.assign(quest34, saved.quest34);
+  Object.assign(quest35, saved.quest35);
+  Object.assign(quest36, saved.quest36);
+  Object.assign(quest37, saved.quest37);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -223,7 +231,8 @@ function saveGame() {
       quest10, quest11, quest12, quest13, quest14, quest15, quest16,
       quest17, quest18, quest19, quest20, quest21, quest22,
       quest23, quest24, quest25, quest26, quest27, quest28,
-      quest29, quest30, quest31, quest32, quest33, quest34, job,
+      quest29, quest30, quest31, quest32, quest33, quest34,
+      quest35, quest36, quest37, job,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     const written = localStorage.getItem(SAVE_KEY);
     return verifySavedJob(written, job) &&
@@ -373,6 +382,16 @@ function syncHud() {
       : `📜 ${QUEST33.name} ${quest33.kills} / ${QUEST33.need}`);
   if (quest34.status === "active")
     chips.push(`📜 ${QUEST34.name} ${Math.min(bag.get(QUEST34.item) || 0, QUEST34.need)} / ${QUEST34.need}（找驛站小海）`);
+  if (quest35.status === "active")
+    chips.push(quest35.kills >= QUEST35.need
+      ? `📜 ${QUEST35.name}完成！找小朵回報`
+      : `📜 ${QUEST35.name} ${quest35.kills} / ${QUEST35.need}`);
+  if (quest36.status === "active")
+    chips.push(quest36.kills >= QUEST36.need
+      ? `📜 ${QUEST36.name}完成！找小朵回報`
+      : `📜 ${QUEST36.name} ${quest36.kills} / ${QUEST36.need}`);
+  if (quest37.status === "active")
+    chips.push(`📜 ${QUEST37.name} ${Math.min(bag.get(QUEST37.item) || 0, QUEST37.need)} / ${QUEST37.need}（找驛站小雲）`);
   chip.hidden = !chips.length;
   if (chips.length) setText("questChip", chips.join("　｜　"));
   const skill = skillForJob(prog.job);
@@ -588,6 +607,12 @@ function killMonster(m) {
   const qp33 = questKillType(quest33, curMap.id, m.type, QUEST33);
   if (qp33) toast(qp33.complete ? `${QUEST33.name}完成！回霧海驛找小霧嵐回報`
                                : `${QUEST33.name} ${qp33.kills} / ${QUEST33.need}`);
+  const qp35 = questKill(quest35, curMap.id, QUEST35);
+  if (qp35) toast(qp35.complete ? `${QUEST35.name}完成！回雲海驛找小朵回報`
+                               : `${QUEST35.name} ${qp35.kills} / ${QUEST35.need}`);
+  const qp36 = questKillType(quest36, curMap.id, m.type, QUEST36);
+  if (qp36) toast(qp36.complete ? `${QUEST36.name}完成！回雲海驛找小朵回報`
+                               : `${QUEST36.name} ${qp36.kills} / ${QUEST36.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -718,9 +743,12 @@ const NPC_LINES = {
   starpostResident: "我是小原，住在星霧驛。驛站很安全，市集和觀星塔都在廣場邊。往南的星霧原最近怪變多了，星砂狐、隕石蛾、原石靈都有，隕石坑邊還有一隻星霧巨龍，我這裡有清剿和討伐委託，拜託了。往北過星霧北路還能去霧海原和霧海驛，溪橋那邊小心一點。",
   mistpostInnkeeper: "歡迎來到霧海驛！我是驛站老闆小海。休息可以補滿 HP/SP 並存檔，紅藥水也有賣，打怪掉的東西我也收，星輝卡片高價收購。霧海原雲霧蛾的雲霧蛾翼幫我收集一下好嗎？往南就是霧海原，雲霧溪和古樹祭壇那邊小心一點。",
   mistpostSmith: "我是鐵匠老海岩，霧海驛的鍛造找我。霧海新裝備都有賣，帶霧海原的材料和金幣來，我還能打造霧海長劍和霧龍鱗甲。往南去霧海原打霧海狐、雲霧蛾和古樹靈，霧海巨龍可別一個人硬上。",
-  mistpostResident: "我是小霧嵐，住在霧海驛。驛站很安全，市集和古樹都在廣場邊。往南的霧海原最近怪變多了，霧海狐、雲霧蛾、古樹靈都有，古樹祭壇前還有一隻霧海巨龍，我這裡有清剿和討伐委託，拜託了。",
+  mistpostResident: "我是小霧嵐，住在霧海驛。驛站很安全，市集和古樹都在廣場邊。往南的霧海原最近怪變多了，霧海狐、雲霧蛾、古樹靈都有，古樹祭壇前還有一隻霧海巨龍，我這裡有清剿和討伐委託，拜託了。往北過霧海北路還能去雲海原和雲海驛，霧溪石橋那邊小心一點。",
+  cloudpostInnkeeper: "歡迎來到雲海驛！我是驛站老闆小雲。休息可以補滿 HP/SP 並存檔，紅藥水也有賣，打怪掉的東西我也收，星輝卡片高價收購。雲海原霧雲蛾的霧雲蛾翼幫我收集一下好嗎？往南就是雲海原，霧溪和觀雲台那邊小心一點。",
+  cloudpostSmith: "我是鐵匠老雲岩，雲海驛的鍛造找我。雲海新裝備都有賣，帶雲海原的材料和金幣來，我還能打造雲海長劍和雲龍鱗甲。往南去雲海原打雲海狐、霧雲蛾和觀雲靈，雲海巨龍可別一個人硬上。",
+  cloudpostResident: "我是小朵，住在雲海驛。驛站很安全，市集和古樹都在廣場邊。往南的雲海原最近怪變多了，雲海狐、霧雲蛾、觀雲靈都有，觀雲台前還有一隻雲海巨龍，我這裡有清剿和討伐委託，拜託了。",
 };
-const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant", "highlandHunter", "mistfallInnkeeper", "snowpostInnkeeper", "lavapostInnkeeper", "starpostInnkeeper", "mistpostInnkeeper"]);
+const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant", "highlandHunter", "mistfallInnkeeper", "snowpostInnkeeper", "lavapostInnkeeper", "starpostInnkeeper", "mistpostInnkeeper", "cloudpostInnkeeper"]);
 let pendingSell = null; // item name awaiting sell confirmation
 let pendingJobConfirm = null; // job id awaiting confirmation (v1.7.0)
 function renderSellList() {
@@ -1259,6 +1287,54 @@ function renderDlgExtra(npc) {
       "委託接受！往南去霧海原，原徑邊的怪清一清。", "霧海清剿已完成，霧海原安靜多了，謝謝你！");
     killQuestRows(box, row, npc, quest33, QUEST33,
       "委託接受！霧海巨龍在霧海原古樹祭壇前，血很厚，帶足紅藥水。", "巨龍討伐已完成，霧海原安全了，謝謝你！");
+  } else if (npc.type === "cloudpostInnkeeper") {
+    row(`<span class="grow">🛏 休息：補滿 HP/SP 並存檔（免費）</span>`, "休息存檔", () => {
+      player.hp = player.hpMax; player.sp = player.spMax;
+      const okSave = saveGame();
+      $("dlgInfo").textContent = okSave
+        ? `休息好了，HP/SP 全回復並已存檔（HP ${player.hp} / ${player.hpMax}）`
+        : "休息好了，HP/SP 全回復（存檔寫入失敗，先不要關閉遊戲）";
+      syncHud(); renderDlgExtra(npc);
+    });
+    collectQuestRows(box, row, npc, quest37, QUEST37,
+      "委託接受！雲海原的霧雲蛾會掉霧雲蛾翼，原徑邊都有。", "霧雲蛾翼收集已完成，謝謝你！");
+  } else if (npc.type === "cloudpostSmith") {
+    const eqHead = document.createElement("div");
+    eqHead.innerHTML = '<div class="eq-sub">雲海新裝備販售（買了在「裝備」面板穿上）</div>';
+    box.append(eqHead);
+    for (const e of EQUIPMENT.slice(71, 80)) // mistplain only
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
+        "購買", () => {
+          const st = gearState(); const r = buyEquipment(st, e.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `買到${e.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）`
+            : `${r.reason}（${e.name} ${e.price} 金幣，你有 ${prog.gold}）`;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !canAfford(prog.gold, e.price));
+    const craftHead = document.createElement("div");
+    craftHead.innerHTML = '<div class="eq-sub">打造雲海裝備（雲海原材料＋金幣）</div>';
+    box.append(craftHead);
+    for (const r of CRAFT_RECIPES.slice(18, 20)) { // mistplain crafts only
+      const e = EQUIPMENT.find((x) => x.name === r.name);
+      const mats = Object.entries(r.materials)
+        .map(([m, n]) => `${m}×${n}（有 ${bag.get(m) || 0}）`).join("、");
+      const can = canAfford(prog.gold, r.gold) &&
+        Object.entries(r.materials).every(([m, n]) => (bag.get(m) || 0) >= n);
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}｜${mats}</small></span><span class="sell-price">${r.gold} 金幣</span>`,
+        "打造", () => {
+          const st = gearState(); const res = craftEquipment(st, r.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = res.ok
+            ? `打造完成：${r.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）` : res.reason;
+          if (res.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !can);
+    }
+  } else if (npc.type === "cloudpostResident") {
+    killQuestRows(box, row, npc, quest35, QUEST35,
+      "委託接受！往南去雲海原，原徑邊的怪清一清。", "雲海清剿已完成，雲海原安靜多了，謝謝你！");
+    killQuestRows(box, row, npc, quest36, QUEST36,
+      "委託接受！雲海巨龍在雲海原觀雲台前，血很厚，帶足紅藥水。", "巨龍討伐已完成，雲海原安全了，謝謝你！");
   } else if (npc.type === "guard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST.name}：去洛德拉南郊打倒 ${QUEST.need} 隻怪，獎勵 ${QUEST.rewardGold} 金幣＋${QUEST.rewardItem}×${QUEST.rewardCount}</div>`;
     if (quest.status === "none")

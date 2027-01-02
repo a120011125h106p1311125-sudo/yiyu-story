@@ -2862,11 +2862,232 @@ export const MAPS = {
     safe: { x: 1008, y: 784, r: 260 },
     portals: [
       { x: 1024, y: 1090, r: 45, to: "surgepeak", arrive: { x: 960, y: 360 } },
+      { x: 1024, y: 170, r: 55, to: "surgesky", arrive: { x: 1024, y: 900 } },
     ],
     npcs: [
       { key: "surgepeakpost:innkeeper", type: "surgepeakpostInnkeeper", name: "驛站老闆小環", x: 1520, y: 460 },
       { key: "surgepeakpost:smith", type: "surgepeakpostSmith", name: "鐵匠老環岩", x: 1150, y: 1050 },
       { key: "surgepeakpost:resident", type: "surgepeakpostResident", name: "居民小漪", x: 880, y: 1050 },
+    ],
+    monsters: [],
+  },
+  // v1.28.0 surgesky/surgeskypost: whole-map paintings, walk =
+  // painted ground only (sky meadow/path/arch-bridge deck; three
+  // terrace streets + central/side stairs), creek/cliffs/waterfall/
+  // observatory/sky-gate pillars/houses/stalls/fountain/sky-tower
+  // blocked, segmented foreground depth.
+  surgesky: {
+    id: "surgesky", name: "瀾海天原", img: "surgesky.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 80, y1: 1095 },
+    fountain: null,
+    walk: [
+      // south meadow + south path
+      [[620, 1152], [640, 900], [760, 760], [900, 700],
+       [1150, 700], [1350, 800], [1500, 950], [1520, 1152]],
+      // south-west meadow (below the creek, east of the cliff)
+      [[460, 700], [620, 620], [820, 640], [900, 760],
+       [760, 900], [560, 900], [460, 820]],
+      // west meadow (waterfall foot, north of the creek bend)
+      [[430, 560], [500, 340], [680, 320], [800, 400],
+       [760, 620], [620, 700], [470, 660]],
+      // central arch-bridge deck over the creek
+      [[900, 740], [930, 540], [1024, 420], [1120, 540],
+       [1150, 740], [1024, 780]],
+      // north meadow
+      [[700, 520], [760, 300], [880, 190], [1170, 190],
+       [1330, 260], [1400, 430], [1250, 540], [1120, 500],
+       [930, 500], [820, 560]],
+      // sky-gate plaza (north centre)
+      [[900, 320], [940, 110], [1110, 110], [1150, 320],
+       [1024, 360]],
+      // east meadow (observatory approach, north of the creek)
+      [[1200, 560], [1350, 420], [1850, 430], [2048, 520],
+       [2048, 760], [1700, 800], [1400, 700]],
+      // south-east meadow (west of the creek pool)
+      [[1150, 760], [1400, 760], [1500, 900], [1400, 1050],
+       [1180, 1020]],
+    ],
+    blocks: [
+      // creek, NW -> centre -> SE, split around the bridge deck
+      P("water", [[0, 170], [380, 280], [700, 410], [930, 500],
+                  [900, 600], [620, 520], [300, 410], [0, 340]]),
+      P("water", [[1120, 560], [1450, 660], [1800, 780],
+                  [2048, 860], [2048, 1020], [1750, 940],
+                  [1400, 820], [1150, 700]]),
+      E("water", 1680, 950, 300, 130),
+      // west cliff + waterfall
+      P("cliff", [[0, 300], [300, 360], [430, 520], [450, 780],
+                  [360, 1152], [0, 1152]]),
+      P("water", [[150, 80], [330, 120], [380, 360], [300, 520],
+                  [180, 430], [130, 240]]),
+      // arch-bridge rails
+      P("bridgeRail", [[900, 740], [930, 540], [975, 445],
+                       [995, 462], [955, 550], [930, 745]]),
+      P("bridgeRail", [[1120, 745], [1095, 550], [1055, 462],
+                       [1075, 445], [1120, 540], [1150, 740]]),
+      // NE domed observatory + north sky-gate pillars
+      E("observatory", 1680, 265, 335, 155),
+      P("gate", [[880, 0], [960, 0], [960, 230], [880, 230]]),
+      P("gate", [[1090, 0], [1170, 0], [1170, 230], [1090, 230]]),
+      // fences along creek bank / meadow path
+      P("fence", [[850, 300], [875, 430], [905, 520], [870, 535],
+                  [835, 440], [820, 320]]),
+      P("fence", [[1370, 500], [1620, 470], [1625, 502],
+                  [1375, 532]]),
+      P("fence", [[520, 820], [700, 700], [730, 730],
+                  [560, 860]]),
+      // ruins
+      R("ruin", 560, 240, 680, 340),
+      R("ruin", 1450, 880, 1570, 970),
+      E("signpost", 1300, 430, 40, 22), E("signpost", 760, 760, 40, 22),
+      E("signpost", 1500, 620, 40, 22),
+      E("lamp", 900, 270, 14, 9), E("lamp", 1150, 270, 14, 9),
+      E("lamp", 1180, 430, 14, 9), E("lamp", 1330, 520, 14, 9),
+      E("lamp", 950, 800, 14, 9), E("lamp", 1650, 380, 14, 9),
+      E("rock", 760, 240, 48, 26), E("rock", 1450, 900, 50, 27),
+      E("rock", 1750, 640, 52, 28),
+      E("bush", 620, 900, 52, 28), E("bush", 1180, 260, 50, 27),
+    ],
+    ellipses: [
+      E("tree", 590, 210, 52, 27), E("tree", 680, 300, 48, 25),
+      E("tree", 560, 650, 50, 26), E("tree", 1960, 600, 54, 28),
+      E("tree", 1880, 760, 50, 26), E("tree", 1580, 1040, 48, 25),
+    ],
+    foreground: [
+      fgRect("gate", 880, 0, 1170, 230),
+      fgRect("observatory", 1345, 110, 2015, 420),
+      fgTree(590, 210, 110, 260), fgTree(680, 300, 105, 250),
+      fgTree(560, 650, 110, 260), fgTree(1960, 600, 115, 270),
+      fgTree(1880, 760, 110, 260),
+      ...fgRail("bridgeRailW",
+        [[915, 720], [940, 545], [985, 455]],
+        [[945, 735], [965, 565], [1005, 475]], 40),
+      ...fgRail("bridgeRailE",
+        [[1065, 455], [1110, 545], [1135, 720]],
+        [[1045, 475], [1085, 565], [1105, 735]], 40),
+      ...fgRail("fenceE",
+        [[1385, 515], [1500, 500], [1615, 488]],
+        [[1385, 545], [1500, 530], [1615, 518]], 30),
+    ],
+    spawn: { x: 1024, y: 900 },
+    safe: { x: 1024, y: 900, r: 240 },
+    portals: [
+      { x: 1024, y: 1075, r: 66, to: "surgepeakpost", arrive: { x: 1024, y: 340 } },
+      { x: 1024, y: 180, r: 66, to: "surgeskypost", arrive: { x: 1024, y: 830 } },
+    ],
+    npcs: [],
+    monsterZone: [
+      [[640, 820], [860, 760], [900, 980], [700, 1040]],
+      [[1320, 560], [1850, 540], [1900, 720], [1420, 740]],
+      [[820, 280], [1250, 260], [1450, 430], [900, 470]],
+      [[1050, 800], [1450, 820], [1480, 980], [1150, 1020]],
+    ],
+    monsters: [
+      { key: "surgesky:skyfox1", type: "skyfox", x: 750, y: 920 },
+      { key: "surgesky:skyfox2", type: "skyfox", x: 1600, y: 560 },
+      { key: "surgesky:skyfox3", type: "skyfox", x: 1000, y: 360 },
+      { key: "surgesky:skymoth1", type: "skymoth", x: 800, y: 880 },
+      { key: "surgesky:skymoth2", type: "skymoth", x: 1850, y: 560 },
+      { key: "surgesky:skymoth3", type: "skymoth", x: 1150, y: 330 },
+      { key: "surgesky:skyspirit1", type: "skyspirit", x: 1190, y: 945 },
+      { key: "surgesky:skyspirit2", type: "skyspirit", x: 1400, y: 600 },
+      { key: "surgesky:skydragon1", type: "skydragon", x: 1280, y: 360 },
+    ],
+  },
+  surgeskypost: {
+    // v1.28.0 new layout: three-tier white-stone terrace town -
+    // lower south twin-tower gate, middle fountain/market (forge on
+    // the east side), upper blue-roof houses + central blue sky
+    // tower, wide central stairs joining all tiers + side stairs,
+    // cloud-sea cliff edges. Deliberately NOT ring boardwalk /
+    // canal harbour / hillside slope town.
+    id: "surgeskypost", name: "瀾海天驛", img: "surgeskypost.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 80, y1: 1140 },
+    fountain: null,
+    walk: [
+      // lower street (south gate tier)
+      [[350, 1152], [350, 900], [800, 850], [1250, 850],
+       [1700, 900], [1700, 1152]],
+      // middle street (fountain / market tier)
+      [[300, 780], [300, 560], [1750, 560], [1750, 780]],
+      // upper street (blue-roof / sky-tower tier)
+      [[350, 460], [350, 280], [1700, 280], [1700, 460]],
+      // wide central stairs, all three tiers
+      [[800, 900], [800, 300], [1250, 300], [1250, 900]],
+      // side stairs
+      [[300, 900], [300, 420], [460, 420], [460, 900]],
+      [[1620, 900], [1620, 420], [1780, 420], [1780, 900]],
+    ],
+    blocks: [
+      // cloud-sea cliff edges
+      P("cliff", [[0, 0], [300, 0], [260, 500], [300, 900],
+                  [220, 1152], [0, 1152]]),
+      P("cliff", [[1750, 0], [2048, 0], [2048, 1152],
+                  [1830, 1152], [1780, 800], [1800, 400]]),
+      P("cliff", [[0, 0], [2048, 0], [2048, 90], [0, 90]]),
+      // upper blue-roof houses + central sky tower + east forge
+      R("building", 420, 120, 760, 300),
+      R("building", 1290, 120, 1620, 300),
+      R("tower", 950, 30, 1100, 260),
+      R("building", 1350, 360, 1580, 560),
+      // lower inn / east house + south twin gate towers
+      R("building", 350, 880, 680, 1152),
+      R("building", 1370, 880, 1700, 1152),
+      R("gate", 800, 820, 930, 1060),
+      R("gate", 1120, 820, 1250, 1060),
+      // middle fountain + market stalls
+      E("fountain", 1024, 605, 140, 80),
+      R("stall", 360, 580, 560, 670),
+      R("stall", 520, 710, 650, 780),
+      R("stall", 1280, 560, 1380, 630),
+      R("stall", 1280, 710, 1380, 780),
+      // terrace retaining walls between tiers (stairs stay open)
+      P("retainingWall", [[460, 790], [800, 790], [800, 845],
+                          [460, 845]]),
+      P("retainingWall", [[1250, 790], [1620, 790], [1620, 845],
+                          [1250, 845]]),
+      P("retainingWall", [[460, 470], [800, 470], [800, 550],
+                          [460, 550]]),
+      P("retainingWall", [[1250, 470], [1350, 470], [1350, 550],
+                          [1250, 550]]),
+      // fences / flagpoles / lamps / flower beds
+      P("fence", [[350, 850], [700, 820], [705, 848],
+                  [355, 878]]),
+      P("fence", [[1350, 820], [1700, 850], [1695, 878],
+                  [1345, 848]]),
+      E("lamp", 800, 700, 12, 8), E("lamp", 1250, 700, 12, 8),
+      E("lamp", 800, 420, 12, 8), E("lamp", 1250, 420, 12, 8),
+      E("lamp", 900, 980, 12, 8), E("lamp", 1150, 980, 12, 8),
+      E("signpost", 1180, 860, 32, 18), E("bench", 880, 840, 28, 13),
+      E("crate", 1500, 860, 34, 20), E("bush", 600, 500, 40, 27),
+      E("bush", 1450, 500, 40, 27),
+    ],
+    ellipses: [
+      E("tree", 520, 420, 48, 25), E("tree", 1560, 420, 48, 25),
+      E("tree", 240, 880, 50, 26), E("tree", 1850, 880, 48, 25),
+    ],
+    foreground: [
+      fgRect("skyTower", 950, 30, 1100, 260),
+      fgRect("houseUpperW", 420, 120, 760, 300),
+      fgRect("houseUpperE", 1290, 120, 1620, 300),
+      fgRect("forge", 1350, 360, 1580, 560),
+      fgRect("inn", 350, 880, 680, 1152),
+      fgRect("houseLowerE", 1370, 880, 1700, 1152),
+      fgRect("gateTowerW", 800, 820, 930, 1060),
+      fgRect("gateTowerE", 1120, 820, 1250, 1060),
+      fgStall(360, 580, 560, 670), fgStall(520, 710, 650, 780),
+      fgStall(1280, 560, 1380, 630), fgStall(1280, 710, 1380, 780),
+      fgTree(520, 420, 105, 250), fgTree(1560, 420, 105, 250),
+    ],
+    spawn: { x: 1024, y: 830 },
+    safe: { x: 1024, y: 830, r: 260 },
+    portals: [
+      { x: 1024, y: 1085, r: 50, to: "surgesky", arrive: { x: 1024, y: 360 } },
+    ],
+    npcs: [
+      { key: "surgeskypost:innkeeper", type: "surgeskypostInnkeeper", name: "驛站老闆小天", x: 760, y: 900 },
+      { key: "surgeskypost:smith", type: "surgeskypostSmith", name: "鐵匠老天岩", x: 1460, y: 650 },
+      { key: "surgeskypost:resident", type: "surgeskypostResident", name: "居民小霄", x: 1150, y: 680 },
     ],
     monsters: [],
   },
@@ -3112,6 +3333,24 @@ export const MONSTER_TYPES = {
           gold: [3100, 4350], drop: { icon: 55, name: "瀾海極龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 166.2, 157.3, 164.2] },
+  // v1.28.0 surgesky monsters (boss guaranteed card, headOffs measured)
+  skyfox: { name: "瀾海天狐", img: "skyfox.webp", hp: 2650,
+          dmg: [62, 62], speed: 130, hopAmp: 16, exp: 1060,
+          gold: [265, 395], drop: { icon: 56, name: "瀾海天狐尾毛" },
+          headOffs: [66.0, 65.5, 62.0, 65.0] },
+  skymoth: { name: "霧天蛾", img: "skymoth.webp", hp: 2750,
+          dmg: [64, 64], speed: 95, hopAmp: 18, exp: 1120,
+          gold: [275, 410], drop: { icon: 57, name: "霧天蛾翼" },
+          headOffs: [68.0, 69.0, 69.0, 70.5] },
+  skyspirit: { name: "觀天靈", img: "skyspirit.webp", hp: 3250,
+          dmg: [67, 67], speed: 70, hopAmp: 8, exp: 1260,
+          gold: [320, 470], drop: { icon: 58, name: "觀天靈核" },
+          headOffs: [71.0, 72.5, 69.5, 71.5] },
+  skydragon: { name: "瀾海天巨龍", img: "skydragon.webp",
+          hp: 20800, dmg: [68, 68], speed: 60, hopAmp: 8, exp: 10200,
+          gold: [3400, 4750], drop: { icon: 59, name: "瀾海天龍鱗" },
+          displayH: 190, rareChance: 1,
+          headOffs: [164.2, 162.2, 164.2, 162.2] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {
@@ -3156,6 +3395,9 @@ export const NPC_TYPES = {
   surgepeakpostInnkeeper: { img: "surgepeakpost-innkeeper.webp" },
   surgepeakpostSmith: { img: "surgepeakpost-smith.webp" },
   surgepeakpostResident: { img: "surgepeakpost-resident.webp" },
+  surgeskypostInnkeeper: { img: "surgeskypost-innkeeper.webp" },
+  surgeskypostSmith: { img: "surgeskypost-smith.webp" },
+  surgeskypostResident: { img: "surgeskypost-resident.webp" },
 };
 
 export const SPAWN = MAPS.town.spawn;

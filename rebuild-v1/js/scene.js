@@ -199,7 +199,7 @@ export const MAPS = {
       { key: "town:resident", type: "resident", name: "居民小葵", x: 2080, y: 1300 },
       { key: "town:blacksmith", type: "blacksmith", name: "鐵匠巴魯", x: 820, y: 1240 },
       { key: "town:merchant", type: "merchant", name: "商人阿金", x: 2350, y: 1440 },
-      { key: "town:residentMale", type: "residentMale", name: "居民小柏", x: 2020, y: 980 },
+      { key: "town:residentMale", type: "residentMale", name: "居民小柏", x: 1950, y: 900 },
     ],
     monsters: [], // town is safe: no monsters (v1.8.0)
   },
@@ -1979,7 +1979,7 @@ export const MAPS = {
       P("fence", [[1800, 920], [2048, 880], [2048, 920],
                   [1800, 970]]),
       E("bench", 830, 430, 34, 16),
-      E("lamp", 870, 330, 12, 8), E("lamp", 770, 500, 12, 8),
+      E("lamp", 870, 330, 12, 8), E("lamp", 700, 500, 12, 8),
       E("lamp", 1350, 570, 12, 8), E("lamp", 1220, 1050, 12, 8),
       E("lamp", 1480, 1050, 12, 8),
       E("signpost", 660, 500, 24, 14),
@@ -2185,7 +2185,7 @@ export const MAPS = {
                   [0, 1000]]),
       E("bench", 1130, 380, 34, 16), E("bench", 1620, 320, 34, 16),
       E("lamp", 1220, 330, 12, 8), E("lamp", 900, 470, 12, 8),
-      E("lamp", 1280, 580, 12, 8), E("lamp", 1080, 1080, 12, 8),
+      E("lamp", 1210, 580, 12, 8), E("lamp", 1080, 1080, 12, 8),
       E("lamp", 1350, 1100, 12, 8),
       E("signpost", 1500, 560, 40, 22),
       E("bush", 980, 760, 30, 36),
@@ -2369,8 +2369,8 @@ export const MAPS = {
                   [1500, 400]]),
       P("bridgeRail", [[940, 600], [1150, 540], [1350, 580],
                        [1330, 612], [1140, 582], [970, 642]]),
-      P("bridgeRail", [[980, 745], [1200, 705], [1400, 735],
-                       [1380, 768], [1180, 742], [1010, 778]]),
+      P("bridgeRail", [[980, 745], [1150, 712], [1280, 730],
+                       [1260, 762], [1130, 748], [1010, 778]]),
       P("bridgeRail", [[1280, 360], [1460, 290], [1490, 320],
                        [1320, 395]]),
       P("bridgeRail", [[1360, 450], [1560, 370], [1590, 402],
@@ -2433,11 +2433,210 @@ export const MAPS = {
     safe: { x: 620, y: 820, r: 260 },
     portals: [
       { x: 450, y: 1075, r: 66, to: "surgeeast", arrive: { x: 640, y: 380 } },
+      { x: 1350, y: 760, r: 66, to: "surgenorth", arrive: { x: 1024, y: 900 } },
     ],
     npcs: [
       { key: "surgeeastpost:innkeeper", type: "surgeeastpostInnkeeper", name: "驛站老闆小東", x: 760, y: 600 },
       { key: "surgeeastpost:smith", type: "surgeeastpostSmith", name: "鐵匠老東岩", x: 1450, y: 760 },
       { key: "surgeeastpost:resident", type: "surgeeastpostResident", name: "居民小澪", x: 900, y: 590 },
+    ],
+    monsters: [],
+  },
+  // v1.26.0 surgenorth/surgenorthpost: whole-map paintings, walk =
+  // painted ground only (meadow/path/bridge deck/terrace; three
+  // terraced streets/stone stairs/suspension bridge deck/market
+  // deck), creek/cliffs/rails/fences/retaining walls/buildings/
+  // stalls/tower blocked, segmented foreground depth.
+  surgenorth: {
+    id: "surgenorth", name: "瀾海北原", img: "surgenorth.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 80, y1: 1095 },
+    fountain: null,
+    walk: [
+      [[300, 520], [1960, 520], [1960, 1100], [300, 1100]],
+      [[350, 80], [1960, 80], [1960, 520], [350, 520]],
+      [[880, 380], [1180, 380], [1180, 620], [880, 620]],
+
+    ],
+    blocks: [
+      P("water", [[340, 180], [620, 260], [860, 360], [920, 470],
+                  [820, 560], [560, 470], [360, 340]]),
+      P("water", [[1080, 520], [1400, 560], [1750, 650],
+                  [2048, 760], [2048, 980], [1700, 900],
+                  [1300, 760], [1100, 640]]),
+      P("bridgeRail", [[900, 560], [980, 430], [1020, 410],
+                       [950, 580]]),
+      P("bridgeRail", [[1080, 580], [1150, 450], [1190, 435],
+                       [1130, 600]]),
+      P("cliff", [[0, 360], [260, 430], [380, 700], [420, 1000],
+                  [300, 1152], [0, 1152]]),
+      P("cliff", [[0, 0], [300, 0], [360, 160], [180, 260],
+                  [0, 220]]),
+      P("terraceRail", [[1400, 330], [1700, 300], [1960, 330],
+                        [1960, 390], [1650, 380], [1420, 390]]),
+      P("fence", [[700, 830], [860, 800], [865, 832], [705, 862]]),
+      P("fence", [[1120, 880], [1280, 930], [1270, 962],
+                  [1115, 912]]),
+      P("fence", [[760, 140], [980, 110], [985, 142], [765, 172]]),
+      P("fence", [[420, 620], [560, 660], [550, 692], [415, 652]]),
+      E("signpost", 1300, 430, 40, 22), E("signpost", 700, 560, 40, 22),
+      E("signpost", 900, 920, 40, 22), E("signpost", 1450, 760, 40, 22),
+      E("lamp", 1050, 360, 14, 9), E("lamp", 1180, 420, 14, 9),
+      E("lamp", 920, 520, 14, 9), E("lamp", 1080, 960, 14, 9),
+      E("lamp", 1120, 180, 14, 9), E("lamp", 1680, 220, 14, 9),
+      E("rock", 780, 300, 48, 26), E("rock", 1400, 940, 50, 27),
+      E("bench", 1750, 190, 34, 16),
+      E("bush", 600, 760, 52, 28), E("bush", 1550, 700, 55, 30),
+    ],
+    ellipses: [
+      E("tree", 620, 180, 52, 27), E("tree", 360, 560, 50, 26),
+      E("tree", 1650, 820, 54, 28), E("tree", 1850, 180, 48, 25),
+      E("tree", 1300, 220, 46, 24),
+    ],
+    foreground: [
+      fgRect("terrace", 1380, 0, 1980, 330),
+      fgTree(620, 180, 110, 260), fgTree(360, 560, 110, 260),
+      fgTree(1650, 820, 115, 270), fgTree(1850, 180, 105, 250),
+      ...fgRail("bridgeRailW",
+        [[925, 540], [975, 460], [1005, 420]],
+        [[960, 560], [1005, 480], [1035, 440]], 40),
+      ...fgRail("bridgeRailE",
+        [[1100, 560], [1145, 480], [1175, 445]],
+        [[1135, 580], [1175, 500], [1205, 465]], 40),
+      ...fgRail("fenceS",
+        [[715, 845], [790, 830], [855, 815]],
+        [[715, 875], [790, 860], [855, 845]], 30),
+    ],
+    spawn: { x: 1024, y: 900 },
+    safe: { x: 1024, y: 900, r: 240 },
+    portals: [
+      { x: 1024, y: 1075, r: 66, to: "surgeeastpost", arrive: { x: 1320, y: 810 } },
+      { x: 1024, y: 180, r: 66, to: "surgenorthpost", arrive: { x: 900, y: 900 } },
+    ],
+    npcs: [],
+    monsterZone: [
+      [[480, 760], [760, 700], [800, 920], [560, 980]],
+      [[1250, 760], [1750, 800], [1800, 1000], [1350, 1040]],
+      [[880, 180], [1250, 180], [1280, 380], [900, 400]],
+      [[1220, 430], [1480, 400], [1500, 490], [1280, 520]],
+    ],
+    monsters: [
+      { key: "surgenorth:northfox1", type: "northfox", x: 600, y: 840 },
+      { key: "surgenorth:northfox2", type: "northfox", x: 1500, y: 900 },
+      { key: "surgenorth:northfox3", type: "northfox", x: 950, y: 260 },
+      { key: "surgenorth:northmoth1", type: "northmoth", x: 700, y: 900 },
+      { key: "surgenorth:northmoth2", type: "northmoth", x: 1550, y: 980 },
+      { key: "surgenorth:northmoth3", type: "northmoth", x: 1150, y: 300 },
+      { key: "surgenorth:northspirit1", type: "northspirit", x: 1050, y: 300 },
+      { key: "surgenorth:northspirit2", type: "northspirit", x: 1360, y: 470 },
+      { key: "surgenorth:northdragon1", type: "northdragon", x: 1450, y: 470 },
+    ],
+  },
+  surgenorthpost: {
+    // v1.26.0 new layout: hillside terraced town, deliberately NOT
+    // canal harbor / central plaza / twin gate: three terraced
+    // streets, central stone stairs, cliff suspension-bridge market,
+    // summit watchtower, south entrance in low wall.
+    id: "surgenorthpost", name: "瀾海北驛", img: "surgenorthpost.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 80, y1: 1095 },
+    fountain: null,
+    walk: [
+      [[720, 820], [1760, 820], [1760, 1040], [720, 1040]],
+      [[800, 600], [1000, 600], [1000, 900], [800, 900]],
+      [[160, 460], [480, 460], [480, 620], [160, 620]],
+      [[760, 320], [1040, 320], [1040, 640], [760, 640]],
+      [[760, 300], [1100, 300], [1100, 440], [760, 440]],
+      [[1400, 640], [1720, 640], [1720, 860], [1400, 860]],
+      [[1750, 620], [1880, 460], [2048, 380], [2048, 500],
+       [1920, 580], [1820, 680]],
+      [[1700, 560], [1860, 560], [1860, 760], [1700, 760]],
+      [[820, 1000], [980, 1000], [980, 1152], [820, 1152]],
+
+    ],
+    blocks: [
+      R("building", 100, 700, 380, 960),
+      R("building", 220, 560, 480, 790),
+      R("building", 540, 660, 800, 900),
+      R("building", 1320, 760, 1580, 880),
+      R("building", 120, 420, 360, 620),
+      R("building", 280, 300, 560, 540),
+      R("building", 400, 260, 640, 500),
+      R("building", 1160, 300, 1360, 500),
+      R("building", 620, 0, 840, 170),
+      R("building", 1080, 0, 1300, 180),
+      R("building", 300, 0, 520, 130),
+      R("tower", 880, 20, 1100, 320),
+      R("stall", 260, 880, 440, 1010),
+      R("stall", 620, 800, 780, 900),
+      R("stall", 1080, 780, 1240, 900),
+      R("stall", 1240, 820, 1400, 920),
+      R("stall", 640, 500, 800, 620),
+      R("stall", 700, 560, 860, 680),
+      R("stall", 1020, 520, 1180, 640),
+      R("stall", 1120, 460, 1280, 580),
+      R("stall", 1260, 380, 1400, 500),
+      R("stall", 1420, 520, 1580, 650),
+      R("stall", 1580, 520, 1740, 620),
+      R("stall", 1680, 460, 1840, 560),
+      P("retainingWall", [[0, 640], [820, 600], [820, 700],
+                          [0, 760]]),
+      P("retainingWall", [[980, 600], [1450, 640], [1420, 740],
+                          [980, 700]]),
+      P("retainingWall", [[120, 380], [820, 340], [820, 440],
+                          [120, 480]]),
+      P("retainingWall", [[980, 340], [1450, 400], [1420, 500],
+                          [980, 440]]),
+      P("bridgeRail", [[1750, 500], [1900, 380], [2048, 300],
+                       [2048, 350], [1920, 430], [1780, 550]]),
+      P("bridgeRail", [[1780, 720], [1930, 600], [2048, 540],
+                       [2048, 590], [1950, 650], [1820, 760]]),
+      P("cliff", [[1800, 820], [2048, 760], [2048, 1152],
+                  [1800, 1152]]),
+      P("cliff", [[0, 820], [140, 900], [180, 1152], [0, 1152]]),
+      P("wall", [[300, 1020], [820, 1000], [820, 1090],
+                 [320, 1110]]),
+      P("wall", [[980, 1000], [1620, 1020], [1600, 1110],
+                 [980, 1090]]),
+      E("lamp", 800, 700, 12, 8), E("lamp", 1000, 700, 12, 8),
+      E("lamp", 800, 440, 12, 8), E("lamp", 1000, 440, 12, 8),
+      E("lamp", 820, 980, 12, 8), E("lamp", 1520, 620, 12, 8),
+      E("signpost", 1050, 820, 32, 18), E("signpost", 760, 620, 32, 18),
+      E("bench", 700, 700, 28, 13), E("bush", 1300, 840, 40, 27),
+      E("crate", 1460, 760, 34, 20),
+    ],
+    ellipses: [
+      E("tree", 520, 860, 50, 26), E("tree", 660, 420, 48, 25),
+      E("tree", 1240, 260, 46, 24), E("tree", 180, 300, 48, 25),
+    ],
+    foreground: [
+      fgRect("tower", 880, 20, 1100, 320),
+      fgRect("houseSW", 100, 700, 380, 960),
+      fgRect("houseW", 220, 560, 480, 790),
+      fgRect("houseS", 540, 660, 800, 900),
+      fgRect("houseSE", 1320, 760, 1580, 880),
+      fgRect("houseMidW", 400, 260, 640, 500),
+      fgRect("houseMidE", 1160, 300, 1360, 500),
+      fgStall(260, 880, 440, 1010), fgStall(620, 800, 780, 900),
+      fgStall(1080, 780, 1240, 900), fgStall(1240, 820, 1400, 920),
+      fgStall(640, 500, 800, 620), fgStall(1020, 520, 1180, 640),
+      fgStall(1420, 520, 1580, 650), fgStall(1580, 520, 1740, 620),
+      fgStall(1680, 460, 1840, 560),
+      ...fgRail("suspensionN",
+        [[1660, 520], [1820, 420], [1960, 340]],
+        [[1690, 555], [1845, 455], [1985, 375]], 34),
+      ...fgRail("suspensionS",
+        [[1720, 600], [1880, 510], [2020, 440]],
+        [[1750, 635], [1905, 545], [2045, 475]], 34),
+      fgTree(520, 860, 110, 260), fgTree(660, 420, 105, 250),
+    ],
+    spawn: { x: 900, y: 900 },
+    safe: { x: 900, y: 900, r: 260 },
+    portals: [
+      { x: 900, y: 1075, r: 66, to: "surgenorth", arrive: { x: 1024, y: 380 } },
+    ],
+    npcs: [
+      { key: "surgenorthpost:innkeeper", type: "surgenorthpostInnkeeper", name: "驛站老闆小嶺北", x: 750, y: 950 },
+      { key: "surgenorthpost:smith", type: "surgenorthpostSmith", name: "鐵匠老北岩", x: 1550, y: 720 },
+      { key: "surgenorthpost:resident", type: "surgenorthpostResident", name: "居民小北", x: 850, y: 950 },
     ],
     monsters: [],
   },
@@ -2645,6 +2844,25 @@ export const MONSTER_TYPES = {
           gold: [2600, 3650], drop: { icon: 47, name: "瀾海東龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 161.2, 166.2, 166.2] },
+  // v1.26.0 surgenorth monsters (Lv95-100 field; boss guaranteed card,
+  // boss damage only slightly above eastdragon per balance note)
+  northfox: { name: "瀾海北狐", img: "northfox.webp", hp: 2250,
+          dmg: [58, 58], speed: 130, hopAmp: 16, exp: 900,
+          gold: [225, 335], drop: { icon: 48, name: "瀾海北狐尾毛" },
+          headOffs: [66, 66, 64, 66.5] },
+  northmoth: { name: "霧瀾北蛾", img: "northmoth.webp", hp: 2350,
+          dmg: [60, 60], speed: 95, hopAmp: 18, exp: 960,
+          gold: [240, 360], drop: { icon: 49, name: "霧瀾北蛾翼" },
+          headOffs: [68, 64, 69.5, 65] },
+  northspirit: { name: "觀瀾北靈", img: "northspirit.webp", hp: 2850,
+          dmg: [63, 63], speed: 70, hopAmp: 8, exp: 1100,
+          gold: [285, 415], drop: { icon: 50, name: "觀瀾北靈核" },
+          headOffs: [71, 71.5, 73, 74] },
+  northdragon: { name: "瀾海北巨龍", img: "northdragon.webp",
+          hp: 17400, dmg: [64, 64], speed: 60, hopAmp: 8, exp: 8600,
+          gold: [2850, 4000], drop: { icon: 51, name: "瀾海北龍鱗" },
+          displayH: 190, rareChance: 1,
+          headOffs: [164.2, 164.2, 165.2, 164.2] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {
@@ -2683,6 +2901,9 @@ export const NPC_TYPES = {
   surgeeastpostInnkeeper: { img: "surgeeastpost-innkeeper.webp" },
   surgeeastpostSmith: { img: "surgeeastpost-smith.webp" },
   surgeeastpostResident: { img: "surgeeastpost-resident.webp" },
+  surgenorthpostInnkeeper: { img: "surgenorthpost-innkeeper.webp" },
+  surgenorthpostSmith: { img: "surgenorthpost-smith.webp" },
+  surgenorthpostResident: { img: "surgenorthpost-resident.webp" },
 };
 
 export const SPAWN = MAPS.town.spawn;
@@ -2791,13 +3012,16 @@ export function drawOrder(map, ents) {
 // sample points fall inside that occluder is truly occluded: main.js
 // does not draw its nameplate/HP at all (same depth order as the body,
 // foreground redraw covers it). In front of the object = full plate.
-export function plateOccluded(map, e, headOff = 168) {
+export function occludingForeground(map, e, headOff = 168) {
   const plateY = e.y - headOff - 26;
   const pts = [];
   for (const dx of [-52, -26, 0, 26, 52]) pts.push([e.x + dx, plateY]);
   pts.push([e.x, e.y - headOff], [e.x, e.y - 90], [e.x, e.y - 40]);
-  return (map.foreground || []).some((f) => f.baseY > e.y &&
+  return (map.foreground || []).filter((f) => f.baseY > e.y &&
     pts.some(([x, y]) => pointInPolygon(f.poly, x, y)));
+}
+export function plateOccluded(map, e, headOff = 168) {
+  return occludingForeground(map, e, headOff).length > 0;
 }
 // Monster land clamp (v1.15.0): maps may define monsterZone (land
 // only); monsters never chase/return outside it (pier deck, water).
@@ -2882,6 +3106,14 @@ export function makeCamera() {
       this.portrait = h > w;
     },
     follow(e, map = MAPS.town) {
+      // portrait: center the player exactly (spawn body+plate fully
+      // in frame, not pushed to an edge by map clamping)
+      if (this.portrait) {
+        const hw2 = this.vw / this.scale / 2, hh2 = this.vh / this.scale / 2;
+        this.x = Math.min(map.w - hw2 + 160, Math.max(hw2 - 160, e.x));
+        this.y = Math.min(map.h - hh2 + 160, Math.max(hh2 - 160, e.y));
+        return;
+      }
       const hw = this.vw / this.scale / 2, hh = this.vh / this.scale / 2;
       this.x = map.w <= hw * 2 ? map.w / 2 : Math.min(map.w - hw, Math.max(hw, e.x));
       this.y = map.h <= hh * 2 ? map.h / 2 : Math.min(map.h - hh, Math.max(hh, e.y));

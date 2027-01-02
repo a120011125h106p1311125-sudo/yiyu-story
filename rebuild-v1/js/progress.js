@@ -206,7 +206,14 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "瀾東長弓": 7480, "瀾東光權杖": 7240,
                              "瀾東雙匕": 7920, "瀾東拳套": 7760,
                              "瀾東龍鱗甲": 6520, "瀾東法袍": 6160,
-                             "瀾東鋼板甲": 7920 };
+                             "瀾東鋼板甲": 7920,
+                             "瀾海北狐尾毛": 198, "霧瀾北蛾翼": 228,
+                             "觀瀾北靈核": 250, "瀾海北龍鱗": 1360,
+                             "瀾北長劍": 8560, "瀾北晶法杖": 8960,
+                             "瀾北長弓": 8280, "瀾北光權杖": 8040,
+                             "瀾北雙匕": 8720, "瀾北拳套": 8560,
+                             "瀾北龍鱗甲": 7320, "瀾北法袍": 6960,
+                             "瀾北鋼板甲": 8720 };
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -362,6 +369,16 @@ export const EQUIPMENT = [
   { name: "瀾東龍鱗甲", slot: "armor", icon: 104, atk: 0, def: 78, price: 16300 },
   { name: "瀾東法袍", slot: "armor", icon: 105, atk: 0, def: 76, price: 15400 },
   { name: "瀾東鋼板甲", slot: "armor", icon: 106, atk: 0, def: 80, price: 19800 },
+  // surgenorth tier (v1.26.0, Lv95-100): sold by 鐵匠老北岩
+  { name: "瀾北長劍", slot: "weapon", icon: 107, atk: 152, def: 0, price: 21400 },
+  { name: "瀾北晶法杖", slot: "weapon", icon: 108, atk: 154, def: 0, price: 22400 },
+  { name: "瀾北長弓", slot: "weapon", icon: 109, atk: 151, def: 0, price: 20700 },
+  { name: "瀾北光權杖", slot: "weapon", icon: 110, atk: 150, def: 0, price: 20100 },
+  { name: "瀾北雙匕", slot: "weapon", icon: 111, atk: 153, def: 0, price: 21800 },
+  { name: "瀾北拳套", slot: "weapon", icon: 112, atk: 152, def: 0, price: 21400 },
+  { name: "瀾北龍鱗甲", slot: "armor", icon: 113, atk: 0, def: 84, price: 18300 },
+  { name: "瀾北法袍", slot: "armor", icon: 114, atk: 0, def: 82, price: 17400 },
+  { name: "瀾北鋼板甲", slot: "armor", icon: 115, atk: 0, def: 86, price: 21800 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
@@ -402,6 +419,9 @@ export const CRAFT_RECIPES = [
   // surgeeast mid tier crafted by 老東岩 from 瀾海東原 drops (v1.25.0)
   { name: "瀾東長劍", gold: 5200, materials: { "瀾海東狐尾毛": 4, "觀瀾東靈核": 3 } },
   { name: "瀾東龍鱗甲", gold: 4800, materials: { "觀瀾東靈核": 3, "霧瀾東蛾翼": 2 } },
+  // surgenorth mid tier crafted by 老北岩 from 瀾海北原 drops (v1.26.0)
+  { name: "瀾北長劍", gold: 5800, materials: { "瀾海北狐尾毛": 4, "觀瀾北靈核": 3 } },
+  { name: "瀾北龍鱗甲", gold: 5400, materials: { "觀瀾北靈核": 3, "霧瀾北蛾翼": 2 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -581,6 +601,14 @@ export const QUEST45 = { name: "瀾海東巨龍討伐", need: 1, minLevel: 90, m
                         rewardGold: 14200, rewardItem: "紅藥水", rewardCount: 110 };
 export const QUEST46 = { name: "霧瀾東蛾翼收集", need: 8, minLevel: 90, item: "霧瀾東蛾翼",
                         rewardGold: 9400, rewardItem: "紅藥水", rewardCount: 90 };
+// v1.26.0 surgenorth quests (one-time, save-persisted, old saves none)
+export const QUEST47 = { name: "瀾海北清剿委託", need: 40, minLevel: 95, mapId: "surgenorth",
+                        rewardGold: 11400, rewardItem: "紅藥水", rewardCount: 110 };
+export const QUEST48 = { name: "瀾海北巨龍討伐", need: 1, minLevel: 95, mapId: "surgenorth",
+                        monsterType: "northdragon",
+                        rewardGold: 15600, rewardItem: "紅藥水", rewardCount: 120 };
+export const QUEST49 = { name: "霧瀾北蛾翼收集", need: 8, minLevel: 95, item: "霧瀾北蛾翼",
+                        rewardGold: 10400, rewardItem: "紅藥水", rewardCount: 100 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
   return questKill(quest, mapId, def);
@@ -765,6 +793,15 @@ export const QUEST_GUIDES = [
   { id: "quest46", def: QUEST46, npcKey: "surgeeastpost:innkeeper", npcName: "驛站老闆小東",
     mapId: "surgeeastpost", mapName: "瀾海東驛",
     route: "瀾海東原霧瀾東蛾掉霧瀾東蛾翼，再回瀾海東驛驛站找小東" },
+  { id: "quest47", def: QUEST47, npcKey: "surgenorthpost:resident", npcName: "居民小北",
+    mapId: "surgenorthpost", mapName: "瀾海北驛",
+    route: "瀾海東驛往北→瀾海北原往北→瀾海北驛中層街找小北接清剿，再回瀾海北原" },
+  { id: "quest48", def: QUEST48, npcKey: "surgenorthpost:resident", npcName: "居民小北",
+    mapId: "surgenorthpost", mapName: "瀾海北驛",
+    route: "瀾海北驛往南→瀾海北原觀北台前打瀾海北巨龍，再回瀾海北驛找小北" },
+  { id: "quest49", def: QUEST49, npcKey: "surgenorthpost:innkeeper", npcName: "驛站老闆小嶺北",
+    mapId: "surgenorthpost", mapName: "瀾海北驛",
+    route: "瀾海北原霧瀾北蛾掉霧瀾北蛾翼，再回瀾海北驛下層驛站找小嶺北" },
 ];
 export function questGuideState(states, bag, level = MAX_LEVEL) {
   return QUEST_GUIDES.filter((g) => {
@@ -989,7 +1026,10 @@ export function serializeSave(s) {
     quest43: s.quest43 || { status: "none", kills: 0 },
     quest44: s.quest44 || { status: "none", kills: 0 },
     quest45: s.quest45 || { status: "none", kills: 0 },
-    quest46: s.quest46 || { status: "none", kills: 0 } });
+    quest46: s.quest46 || { status: "none", kills: 0 },
+    quest47: s.quest47 || { status: "none", kills: 0 },
+    quest48: s.quest48 || { status: "none", kills: 0 },
+    quest49: s.quest49 || { status: "none", kills: 0 } });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -1065,13 +1105,16 @@ export function parseSave(raw) {
   const quest44 = parseQuest(o.quest44, QUEST44);
   const quest45 = parseQuest(o.quest45, QUEST45);
   const quest46 = parseQuest(o.quest46, QUEST46);
+  const quest47 = parseQuest(o.quest47, QUEST47);
+  const quest48 = parseQuest(o.quest48, QUEST48);
+  const quest49 = parseQuest(o.quest49, QUEST49);
   return {
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
     quest9, quest10, quest11, quest12, quest13, quest14, quest15, quest16,
     quest17, quest18, quest19, quest20, quest21, quest22,
     quest23, quest24, quest25, quest26, quest27, quest28,
     quest29, quest30, quest31, quest32, quest33, quest34,
-    quest35, quest36, quest37, quest38, quest39, quest40, quest41, quest42, quest43, quest44, quest45, quest46,
+    quest35, quest36, quest37, quest38, quest39, quest40, quest41, quest42, quest43, quest44, quest45, quest46, quest47, quest48, quest49,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
@@ -1082,7 +1125,8 @@ export function parseSave(raw) {
             "starplain", "starpost", "mistplain", "mistpost",
             "cloudplain", "cloudpost", "windplain", "windpost",
             "surgeplain", "surgepost",
-            "surgeeast", "surgeeastpost"].includes(o.mapId)
+            "surgeeast", "surgeeastpost",
+            "surgenorth", "surgenorthpost"].includes(o.mapId)
       ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
     y: clamp(o.y, 250, 1660, 1120),

@@ -193,7 +193,7 @@ export const MAPS = {
     ],
     spawn: { x: 1536, y: 1180 },
     safe: { x: 1536, y: 1180, r: 260 },
-    portals: [{ x: 1536, y: 1620, r: 68, to: "field", arrive: { x: 1024, y: 470 } }],
+    portals: [{ x: 1536, y: 1620, r: 68, to: "field", arrive: { x: 1039, y: 484 } }],
     npcs: [
       { key: "town:guard", type: "guard", name: "洛德拉守衛", x: 1220, y: 1060 },
       { key: "town:resident", type: "resident", name: "居民小葵", x: 2080, y: 1300 },
@@ -247,11 +247,11 @@ export const MAPS = {
         [1190, 755]]),
       FG("fence", 960, [[1540,875],[1740,925],[1745,960],[1550,915]]),
     ],
-    spawn: { x: 1024, y: 450 },
-    safe: { x: 1024, y: 450, r: 240 },
+    spawn: { x: 1070, y: 500 },
+    safe: { x: 1070, y: 500, r: 240 },
     portals: [
-      { x: 1024, y: 325, r: 68, to: "town", arrive: { x: 1536, y: 1480 } },
-      { x: 1024, y: 1050, r: 68, to: "forest", arrive: { x: 1024, y: 455 } },
+      { x: 1024, y: 325, r: 68, to: "town", arrive: { x: 1513, y: 1459 } },
+      { x: 1024, y: 1050, r: 68, to: "forest", arrive: { x: 1018, y: 482 } },
     ],
     npcs: [],
     monsters: [
@@ -324,11 +324,11 @@ export const MAPS = {
       FG("rockNW", 340, [[0, 0], [640, 0], [620, 300], [350, 340],
         [120, 300], [0, 340]]),
     ],
-    spawn: { x: 1024, y: 500 },
+    spawn: { x: 1016, y: 507 },
     safe: { x: 1024, y: 455, r: 240 },
     portals: [
-      { x: 1120, y: 282, r: 66, to: "field", arrive: { x: 1024, y: 925 } },
-      { x: 1024, y: 1040, r: 66, to: "lanxi", arrive: { x: 1020, y: 660 } },
+      { x: 1120, y: 282, r: 66, to: "field", arrive: { x: 996, y: 890 } },
+      { x: 1024, y: 1040, r: 66, to: "lanxi", arrive: { x: 1002, y: 683 } },
     ],
     npcs: [],
     monsters: [
@@ -410,8 +410,8 @@ export const MAPS = {
       FG("bridgeRailN", 920, [[520, 890], [700, 815], [880, 745],
         [990, 785], [982, 812], [880, 778], [712, 848], [545, 920]]),
     ],
-    spawn: { x: 980, y: 760 },
-    safe: { x: 980, y: 760, r: 260 },
+    spawn: { x: 980, y: 742 },
+    safe: { x: 980, y: 742, r: 260 },
     portals: [
       // v1.10.0: portal moved onto the street (was inside the house
       // block at 1140,380); arrive lands SW of the well, no bounce.
@@ -516,7 +516,7 @@ export const MAPS = {
     portals: [
       { x: 140, y: 450, r: 66, to: "lanxi", arrive: { x: 1700, y: 760 } },
       // v1.16.0 north path to 霧溪高地 (meadow north, clear of fence/tree)
-      { x: 900, y: 320, r: 66, to: "highland", arrive: { x: 980, y: 920 } },
+      { x: 900, y: 320, r: 66, to: "highland", arrive: { x: 1035, y: 955 } },
     ],
     npcs: [],
     // v1.15.0 monster land zone (v1.14.0 return: monsters walked onto
@@ -631,12 +631,12 @@ export const MAPS = {
         [[1445, 568], [1525, 562], [1605, 556], [1685, 550]],
         [[1450, 598], [1530, 592], [1610, 586], [1690, 580]], 30),
     ],
-    spawn: { x: 980, y: 920 },
-    safe: { x: 980, y: 920, r: 240 },
+    spawn: { x: 1035, y: 955 },
+    safe: { x: 1035, y: 955, r: 240 },
     portals: [
       { x: 880, y: 1075, r: 66, to: "eastbank", arrive: { x: 900, y: 500 } },
       // v1.17.0 north path to 霧瀑鎮 (meadow north, clear of fence/tree)
-      { x: 900, y: 330, r: 66, to: "mistfall", arrive: { x: 720, y: 900 } },
+      { x: 900, y: 330, r: 66, to: "mistfall", arrive: { x: 803, y: 936 } },
     ],
     npcs: [
       { key: "highland:hunter", type: "highlandHunter", name: "獵戶小霧", x: 960, y: 860 },
@@ -767,7 +767,7 @@ export const MAPS = {
     safe: { x: 1150, y: 640, r: 260 },
     portals: [
       { x: 720, y: 1075, r: 66, to: "highland", arrive: { x: 900, y: 500 } },
-      { x: 665, y: 255, r: 66, to: "northfoot", arrive: { x: 850, y: 920 } },
+      { x: 665, y: 255, r: 66, to: "northfoot", arrive: { x: 874, y: 920 } },
     ],
     npcs: [
       { key: "mistfall:innkeeper", type: "mistfallInnkeeper", name: "旅店老闆小瀑", x: 795, y: 800 },
@@ -843,10 +843,10 @@ export const MAPS = {
         [[1310, 632], [1400, 662], [1500, 645]],
         [[1315, 660], [1405, 690], [1505, 672]], 30),
     ],
-    spawn: { x: 850, y: 920 },
-    safe: { x: 850, y: 920, r: 240 },
+    spawn: { x: 874, y: 920 },
+    safe: { x: 874, y: 920, r: 240 },
     portals: [
-      { x: 850, y: 1075, r: 66, to: "mistfall", arrive: { x: 920, y: 400 } },
+      { x: 850, y: 1075, r: 66, to: "mistfall", arrive: { x: 660, y: 434 } },
       { x: 1800, y: 520, r: 66, to: "snowridge", arrive: { x: 1020, y: 900 } },
     ],
     npcs: [],
@@ -1052,7 +1052,7 @@ export const MAPS = {
     spawn: { x: 1020, y: 880 },
     safe: { x: 1020, y: 880, r: 260 },
     portals: [
-      { x: 1020, y: 1075, r: 66, to: "snowridge", arrive: { x: 1020, y: 340 } },
+      { x: 1020, y: 1075, r: 66, to: "snowridge", arrive: { x: 984, y: 340 } },
       { x: 1020, y: 150, r: 66, to: "lavavalley", arrive: { x: 1300, y: 880 } },
     ],
     npcs: [
@@ -1328,7 +1328,7 @@ export const MAPS = {
     spawn: { x: 920, y: 900 },
     safe: { x: 920, y: 900, r: 240 },
     portals: [
-      { x: 920, y: 1075, r: 66, to: "lavapost", arrive: { x: 1020, y: 430 } },
+      { x: 920, y: 1075, r: 66, to: "lavapost", arrive: { x: 937, y: 378 } },
       { x: 870, y: 175, r: 66, to: "starpost", arrive: { x: 1260, y: 880 } },
     ],
     npcs: [],
@@ -1435,7 +1435,7 @@ export const MAPS = {
         [[545, 732], [655, 785], [758, 840]],
         [[540, 758], [650, 812], [752, 865]], 34),
     ],
-    spawn: { x: 1260, y: 920 },
+    spawn: { x: 1248, y: 918 },
     safe: { x: 1260, y: 880, r: 260 },
     portals: [
       { x: 1260, y: 1075, r: 66, to: "starplain", arrive: { x: 880, y: 350 } },
@@ -1521,7 +1521,7 @@ export const MAPS = {
     spawn: { x: 860, y: 900 },
     safe: { x: 860, y: 900, r: 240 },
     portals: [
-      { x: 960, y: 1075, r: 66, to: "starpost", arrive: { x: 960, y: 430 } },
+      { x: 960, y: 1075, r: 66, to: "starpost", arrive: { x: 960, y: 403 } },
       { x: 815, y: 260, r: 66, to: "mistpost", arrive: { x: 1240, y: 760 } },
     ],
     npcs: [],
@@ -1907,8 +1907,8 @@ export const MAPS = {
     spawn: { x: 820, y: 880 },
     safe: { x: 820, y: 880, r: 240 },
     portals: [
-      { x: 820, y: 1075, r: 66, to: "cloudpost", arrive: { x: 1170, y: 540 } },
-      { x: 890, y: 180, r: 66, to: "windpost", arrive: { x: 1220, y: 640 } },
+      { x: 820, y: 1075, r: 66, to: "cloudpost", arrive: { x: 1194, y: 540 } },
+      { x: 890, y: 180, r: 66, to: "windpost", arrive: { x: 1292, y: 640 } },
     ],
     npcs: [],
     monsterZone: [
@@ -2015,11 +2015,11 @@ export const MAPS = {
         [[545, 618], [780, 602], [1025, 618]],
         [[545, 645], [780, 630], [1025, 645]], 30),
     ],
-    spawn: { x: 1220, y: 640 },
-    safe: { x: 1220, y: 640, r: 260 },
+    spawn: { x: 1292, y: 640 },
+    safe: { x: 1292, y: 640, r: 260 },
     portals: [
-      { x: 1340, y: 1075, r: 66, to: "windplain", arrive: { x: 890, y: 420 } },
-      { x: 1280, y: 400, r: 66, to: "surgeplain", arrive: { x: 820, y: 880 } },
+      { x: 1340, y: 1075, r: 66, to: "windplain", arrive: { x: 878, y: 418 } },
+      { x: 1280, y: 400, r: 66, to: "surgeplain", arrive: { x: 839, y: 882 } },
     ],
     npcs: [
       { key: "windpost:innkeeper", type: "windpostInnkeeper", name: "驛站老闆小嵐", x: 780, y: 520 },
@@ -2101,10 +2101,10 @@ export const MAPS = {
         [[1460, 895], [1620, 880], [1780, 905]],
         [[1455, 925], [1615, 910], [1775, 935]], 30),
     ],
-    spawn: { x: 820, y: 880 },
-    safe: { x: 820, y: 880, r: 240 },
+    spawn: { x: 839, y: 882 },
+    safe: { x: 839, y: 882, r: 240 },
     portals: [
-      { x: 820, y: 1075, r: 66, to: "windpost", arrive: { x: 1280, y: 560 } },
+      { x: 820, y: 1075, r: 66, to: "windpost", arrive: { x: 1320, y: 555 } },
       { x: 790, y: 180, r: 66, to: "surgepost", arrive: { x: 1160, y: 700 } },
     ],
     npcs: [],
@@ -2315,7 +2315,7 @@ export const MAPS = {
     spawn: { x: 820, y: 900 },
     safe: { x: 820, y: 900, r: 240 },
     portals: [
-      { x: 820, y: 1075, r: 66, to: "surgepost", arrive: { x: 1350, y: 600 } },
+      { x: 820, y: 1075, r: 66, to: "surgepost", arrive: { x: 1373, y: 697 } },
       { x: 640, y: 180, r: 66, to: "surgeeastpost", arrive: { x: 620, y: 820 } },
     ],
     npcs: [],
@@ -2509,8 +2509,8 @@ export const MAPS = {
     spawn: { x: 1024, y: 900 },
     safe: { x: 1024, y: 900, r: 240 },
     portals: [
-      { x: 1024, y: 1075, r: 66, to: "surgeeastpost", arrive: { x: 1320, y: 810 } },
-      { x: 1024, y: 180, r: 66, to: "surgenorthpost", arrive: { x: 900, y: 900 } },
+      { x: 1024, y: 1075, r: 66, to: "surgeeastpost", arrive: { x: 1212, y: 670 } },
+      { x: 1024, y: 180, r: 66, to: "surgenorthpost", arrive: { x: 960, y: 900 } },
     ],
     npcs: [],
     monsterZone: [
@@ -2550,6 +2550,7 @@ export const MAPS = {
        [1920, 580], [1820, 680]],
       [[1700, 560], [1860, 560], [1860, 760], [1700, 760]],
       [[820, 1000], [980, 1000], [980, 1152], [820, 1152]],
+      [[800, 60], [905, 60], [905, 350], [800, 350]],
 
     ],
     blocks: [
@@ -2561,7 +2562,7 @@ export const MAPS = {
       R("building", 280, 300, 560, 540),
       R("building", 400, 260, 640, 500),
       R("building", 1160, 300, 1360, 500),
-      R("building", 620, 0, 840, 170),
+      R("building", 620, 0, 800, 170),
       R("building", 1080, 0, 1300, 180),
       R("building", 300, 0, 520, 130),
       R("tower", 880, 20, 1100, 320),
@@ -2628,15 +2629,244 @@ export const MAPS = {
         [[1750, 635], [1905, 545], [2045, 475]], 34),
       fgTree(520, 860, 110, 260), fgTree(660, 420, 105, 250),
     ],
-    spawn: { x: 900, y: 900 },
-    safe: { x: 900, y: 900, r: 260 },
+    spawn: { x: 960, y: 900 },
+    safe: { x: 960, y: 900, r: 260 },
     portals: [
       { x: 900, y: 1075, r: 66, to: "surgenorth", arrive: { x: 1024, y: 380 } },
+      { x: 852, y: 110, r: 50, to: "surgepeak", arrive: { x: 820, y: 920 } },
     ],
     npcs: [
       { key: "surgenorthpost:innkeeper", type: "surgenorthpostInnkeeper", name: "驛站老闆小嶺北", x: 750, y: 950 },
       { key: "surgenorthpost:smith", type: "surgenorthpostSmith", name: "鐵匠老北岩", x: 1550, y: 720 },
       { key: "surgenorthpost:resident", type: "surgenorthpostResident", name: "居民小北", x: 850, y: 950 },
+    ],
+    monsters: [],
+  },
+  // v1.27.0 surgepeak/surgepeakpost: whole-map paintings, walk =
+  // painted ground only (meadow/path/bridge deck; ring boardwalk/
+  // radial bridges/dock/stone lanes), creek/cliffs/observatory/
+  // lagoon/houses/stalls/tower blocked, segmented foreground depth.
+  surgepeak: {
+    id: "surgepeak", name: "瀾海極原", img: "surgepeak.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 80, y1: 1095 },
+    fountain: null,
+    walk: [
+      [[620, 1152], [700, 900], [780, 720], [900, 640], [1024, 700],
+       [1100, 880], [1250, 1050], [1350, 1152]],
+      [[820, 700], [930, 590], [1100, 510], [1260, 470], [1330, 540],
+       [1180, 640], [1000, 720], [880, 740]],
+      [[700, 520], [760, 320], [860, 200], [1100, 180], [1330, 260],
+       [1400, 420], [1280, 540], [1100, 480], [850, 470]],
+      [[1280, 540], [1500, 470], [1850, 470], [2048, 540],
+       [2048, 760], [1700, 780], [1400, 700]],
+      [[950, 760], [1250, 720], [1500, 800], [1520, 1000],
+       [1250, 1100], [1000, 1000]],
+      [[820, 260], [860, 120], [1080, 100], [1120, 260],
+       [1000, 320], [880, 320]],
+    ],
+    blocks: [
+      P("water", [[0, 130], [330, 210], [460, 330], [400, 430],
+                  [180, 380], [0, 300]]),
+      P("water", [[400, 360], [650, 320], [880, 400], [930, 540],
+                  [760, 640], [520, 600], [410, 480]]),
+      P("water", [[1060, 660], [1400, 700], [1750, 800],
+                  [2048, 900], [2048, 1152], [1650, 1152],
+                  [1300, 980], [1100, 820]]),
+      P("bridgeRail", [[835, 665], [950, 545], [1120, 470],
+                       [1150, 500], [980, 585], [875, 700]]),
+      P("bridgeRail", [[960, 740], [1100, 640], [1260, 560],
+                       [1295, 595], [1140, 685], [1000, 775]]),
+      P("cliff", [[0, 280], [300, 330], [450, 470], [470, 700],
+                  [380, 950], [300, 1152], [0, 1152]]),
+      E("observatory", 1680, 265, 335, 155),
+      P("gate", [[790, 0], [870, 0], [870, 220], [790, 220]]),
+      P("gate", [[1050, 0], [1140, 0], [1140, 220], [1050, 220]]),
+      P("fence", [[820, 300], [840, 430], [880, 520], [845, 535],
+                  [800, 440], [785, 320]]),
+      P("fence", [[900, 430], [1080, 470], [1075, 502],
+                  [895, 462]]),
+      P("fence", [[1370, 500], [1620, 470], [1625, 502],
+                  [1375, 532]]),
+      P("fence", [[520, 820], [700, 700], [730, 730],
+                  [560, 860]]),
+      E("signpost", 1300, 430, 40, 22), E("signpost", 760, 760, 40, 22),
+      E("signpost", 1500, 620, 40, 22),
+      E("lamp", 900, 260, 14, 9), E("lamp", 1090, 250, 14, 9),
+      E("lamp", 1180, 430, 14, 9), E("lamp", 1330, 520, 14, 9),
+      E("lamp", 950, 790, 14, 9), E("lamp", 1650, 360, 14, 9),
+      E("rock", 720, 380, 48, 26), E("rock", 1450, 900, 50, 27),
+      E("rock", 1750, 640, 52, 28),
+      E("bush", 620, 900, 52, 28), E("bush", 1250, 300, 50, 27),
+    ],
+    ellipses: [
+      E("tree", 590, 210, 52, 27), E("tree", 680, 300, 48, 25),
+      E("tree", 560, 650, 50, 26), E("tree", 1960, 600, 54, 28),
+      E("tree", 1880, 760, 50, 26), E("tree", 1580, 1040, 48, 25),
+    ],
+    foreground: [
+      fgRect("gate", 790, 0, 1140, 220),
+      fgRect("observatory", 1345, 110, 2015, 420),
+      fgTree(590, 210, 110, 260), fgTree(680, 300, 105, 250),
+      fgTree(560, 650, 110, 260), fgTree(1960, 600, 115, 270),
+      fgTree(1880, 760, 110, 260),
+      ...fgRail("bridgeRailN",
+        [[860, 650], [990, 555], [1130, 495]],
+        [[895, 685], [1020, 590], [1160, 530]], 40),
+      ...fgRail("bridgeRailS",
+        [[985, 725], [1120, 635], [1275, 565]],
+        [[1020, 760], [1150, 670], [1305, 600]], 40),
+      ...fgRail("fenceE",
+        [[1385, 515], [1500, 500], [1615, 488]],
+        [[1385, 545], [1500, 530], [1615, 518]], 30),
+    ],
+    spawn: { x: 820, y: 920 },
+    safe: { x: 820, y: 920, r: 240 },
+    portals: [
+      { x: 880, y: 1075, r: 66, to: "surgenorthpost", arrive: { x: 885, y: 360 } },
+      { x: 960, y: 180, r: 66, to: "surgepeakpost", arrive: { x: 1008, y: 784 } },
+    ],
+    npcs: [],
+    monsterZone: [
+      [[640, 820], [860, 760], [900, 980], [700, 1040]],
+      [[1350, 560], [1850, 540], [1900, 720], [1450, 740]],
+      [[820, 280], [1250, 260], [1450, 430], [900, 470]],
+      [[1050, 800], [1450, 820], [1480, 980], [1150, 1020]],
+    ],
+    monsters: [
+      { key: "surgepeak:peakfox1", type: "peakfox", x: 750, y: 920 },
+      { key: "surgepeak:peakfox2", type: "peakfox", x: 1600, y: 620 },
+      { key: "surgepeak:peakfox3", type: "peakfox", x: 1000, y: 360 },
+      { key: "surgepeak:peakmoth1", type: "peakmoth", x: 800, y: 880 },
+      { key: "surgepeak:peakmoth2", type: "peakmoth", x: 1815, y: 686 },
+      { key: "surgepeak:peakmoth3", type: "peakmoth", x: 1150, y: 330 },
+      { key: "surgepeak:peakspirit1", type: "peakspirit", x: 1190, y: 945 },
+      { key: "surgepeak:peakspirit2", type: "peakspirit", x: 1422, y: 592 },
+      { key: "surgepeak:peakdragon1", type: "peakdragon", x: 1312, y: 378 },
+    ],
+  },
+  surgepeakpost: {
+    // v1.27.0 new layout: ring boardwalk town around a central
+    // lagoon, deliberately NOT hillside terraces / canal harbor /
+    // central plaza well / twin gate: circular ring street, four
+    // radial bridges, outer-ring houses+stalls, NE lighthouse inn,
+    // south dock entrance.
+    id: "surgepeakpost", name: "瀾海極驛", img: "surgepeakpost.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 80, y1: 1140 },
+    fountain: null,
+    walk: [
+      // ring street (annulus approximated by 8 arc quads)
+      [[760, 330], [1024, 290], [1360, 320], [1240, 430],
+       [1024, 400], [810, 430]],
+      [[1350, 300], [1500, 470], [1500, 620], [1320, 660],
+       [1290, 540], [1240, 430]],
+      [[1500, 620], [1460, 790], [1340, 800], [1280, 720],
+       [1320, 660]],
+      [[1180, 820], [1024, 850], [870, 820], [930, 720],
+       [1024, 740], [1120, 720]],
+      [[870, 820], [690, 760], [610, 620], [730, 660],
+       [790, 680], [930, 720]],
+      [[610, 620], [620, 470], [760, 330], [810, 430],
+       [760, 540], [730, 660]],
+      [[640, 590], [800, 590], [800, 710], [640, 710]],
+      // radial bridges + south dock
+      [[950, 110], [1100, 110], [1100, 430], [950, 430]],
+      [[950, 790], [1100, 790], [1100, 1040], [950, 1040]],
+      [[820, 1010], [1230, 1010], [1230, 1152], [820, 1152]],
+      [[80, 495], [640, 495], [640, 615], [80, 615]],
+      [[1410, 495], [1975, 495], [1975, 605], [1410, 605]],
+      // outer stone lanes (NW / NE / SW / SE house fronts)
+      [[1240, 330], [1500, 280], [1580, 420], [1540, 540],
+       [1330, 470]],
+      [[450, 620], [650, 700], [760, 850], [620, 960],
+       [430, 900], [400, 740]],
+    ],
+    blocks: [
+      E("water", 1024, 540, 300, 165),
+      P("water", [[0, 0], [760, 0], [700, 180], [420, 260],
+                  [180, 420], [0, 480]]),
+      P("water", [[1280, 0], [2048, 0], [2048, 480],
+                  [1850, 420], [1700, 260], [1450, 180]]),
+      P("water", [[0, 640], [260, 700], [380, 950], [300, 1152],
+                  [0, 1152]]),
+      P("water", [[1720, 640], [2048, 640], [2048, 1152],
+                  [1700, 1152], [1620, 950]]),
+      P("water", [[620, 980], [820, 1010], [820, 1152],
+                  [560, 1152]]),
+      P("water", [[1230, 1010], [1450, 980], [1500, 1152],
+                  [1230, 1152]]),
+      R("building", 250, 60, 560, 330),
+      R("building", 480, 40, 790, 280),
+      R("building", 260, 260, 520, 465),
+      R("building", 1395, 15, 1660, 415),
+      R("building", 260, 625, 520, 780),
+      R("building", 340, 700, 620, 940),
+      R("building", 500, 780, 760, 980),
+      R("building", 1590, 615, 1820, 760),
+      R("building", 1400, 800, 1620, 940),
+      R("stall", 560, 300, 660, 360),
+      R("stall", 680, 220, 820, 300),
+      R("stall", 800, 180, 900, 300),
+      R("stall", 480, 620, 580, 720),
+      R("stall", 580, 690, 620, 780),
+      R("stall", 680, 780, 820, 900),
+      R("stall", 720, 860, 880, 980),
+      R("stall", 1160, 800, 1240, 920),
+      R("stall", 1300, 830, 1450, 900),
+      R("stall", 1480, 640, 1580, 760),
+      R("stall", 1560, 680, 1710, 800),
+      P("bridgeRail", [[945, 110], [965, 110], [965, 330],
+                       [945, 330]]),
+      P("bridgeRail", [[1085, 110], [1105, 110], [1105, 330],
+                       [1085, 330]]),
+      P("bridgeRail", [[945, 790], [965, 790], [965, 1040],
+                       [945, 1040]]),
+      P("bridgeRail", [[1085, 790], [1105, 790], [1105, 1040],
+                       [1085, 1040]]),
+      P("bridgeRail", [[80, 490], [640, 490], [640, 512],
+                       [80, 512]]),
+      P("bridgeRail", [[80, 598], [640, 598], [640, 620],
+                       [80, 620]]),
+      P("bridgeRail", [[1410, 490], [1975, 490], [1975, 512],
+                       [1410, 512]]),
+      P("bridgeRail", [[1410, 588], [1975, 588], [1975, 610],
+                       [1410, 610]]),
+      E("lamp", 660, 380, 12, 8), E("lamp", 1290, 420, 12, 8),
+      E("lamp", 650, 620, 12, 8), E("lamp", 1350, 650, 12, 8),
+      E("lamp", 960, 800, 12, 8), E("lamp", 1090, 800, 12, 8),
+      E("lamp", 960, 300, 12, 8), E("lamp", 1090, 300, 12, 8),
+      E("signpost", 1180, 860, 32, 18), E("bench", 880, 840, 28, 13),
+      E("crate", 1500, 860, 34, 20), E("bush", 600, 500, 36, 24),
+    ],
+    ellipses: [
+      E("tree", 1900, 300, 50, 26), E("tree", 200, 220, 52, 27),
+      E("tree", 1850, 880, 48, 25), E("tree", 240, 880, 50, 26),
+    ],
+    foreground: [
+      fgRect("lighthouse", 1395, 15, 1660, 415),
+      fgRect("houseNW", 250, 60, 560, 330),
+      fgRect("houseN", 480, 40, 790, 280),
+      fgRect("houseW", 260, 260, 520, 480),
+      fgRect("houseSW", 260, 540, 520, 780),
+      fgRect("houseS", 500, 780, 760, 980),
+      fgRect("pavilion", 1590, 520, 1820, 760),
+      fgRect("houseSE", 1400, 740, 1620, 940),
+      fgStall(560, 300, 700, 430), fgStall(680, 220, 820, 340),
+      fgStall(800, 180, 940, 300), fgStall(480, 560, 620, 680),
+      fgStall(580, 660, 720, 780), fgStall(680, 780, 820, 900),
+      fgStall(720, 860, 880, 980), fgStall(1160, 800, 1310, 920),
+      fgStall(1300, 780, 1450, 900), fgStall(1430, 640, 1580, 760),
+      fgStall(1560, 680, 1710, 800),
+      fgTree(1900, 300, 105, 250), fgTree(200, 220, 110, 260),
+    ],
+    spawn: { x: 1008, y: 784 },
+    safe: { x: 1008, y: 784, r: 260 },
+    portals: [
+      { x: 1024, y: 1090, r: 45, to: "surgepeak", arrive: { x: 960, y: 360 } },
+    ],
+    npcs: [
+      { key: "surgepeakpost:innkeeper", type: "surgepeakpostInnkeeper", name: "驛站老闆小環", x: 1520, y: 460 },
+      { key: "surgepeakpost:smith", type: "surgepeakpostSmith", name: "鐵匠老環岩", x: 1150, y: 1050 },
+      { key: "surgepeakpost:resident", type: "surgepeakpostResident", name: "居民小漪", x: 880, y: 1050 },
     ],
     monsters: [],
   },
@@ -2863,6 +3093,25 @@ export const MONSTER_TYPES = {
           gold: [2850, 4000], drop: { icon: 51, name: "瀾海北龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 164.2, 165.2, 164.2] },
+  // v1.27.0 surgepeak monsters (Lv98-100 field; boss guaranteed card,
+  // boss damage only slightly above northdragon per balance note)
+  peakfox: { name: "瀾海極狐", img: "peakfox.webp", hp: 2450,
+          dmg: [60, 60], speed: 130, hopAmp: 16, exp: 980,
+          gold: [245, 365], drop: { icon: 52, name: "瀾海極狐尾毛" },
+          headOffs: [66.0, 68.5, 64.5, 68.0] },
+  peakmoth: { name: "霧極蛾", img: "peakmoth.webp", hp: 2550,
+          dmg: [62, 62], speed: 95, hopAmp: 18, exp: 1040,
+          gold: [260, 390], drop: { icon: 53, name: "霧極蛾翼" },
+          headOffs: [68.0, 70.5, 63.5, 63.5] },
+  peakspirit: { name: "觀極靈", img: "peakspirit.webp", hp: 3050,
+          dmg: [65, 65], speed: 70, hopAmp: 8, exp: 1180,
+          gold: [305, 445], drop: { icon: 54, name: "觀極靈核" },
+          headOffs: [71.0, 70.0, 68.0, 70.5] },
+  peakdragon: { name: "瀾海極巨龍", img: "peakdragon.webp",
+          hp: 19200, dmg: [66, 66], speed: 60, hopAmp: 8, exp: 9400,
+          gold: [3100, 4350], drop: { icon: 55, name: "瀾海極龍鱗" },
+          displayH: 190, rareChance: 1,
+          headOffs: [164.2, 166.2, 157.3, 164.2] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {
@@ -2904,6 +3153,9 @@ export const NPC_TYPES = {
   surgenorthpostInnkeeper: { img: "surgenorthpost-innkeeper.webp" },
   surgenorthpostSmith: { img: "surgenorthpost-smith.webp" },
   surgenorthpostResident: { img: "surgenorthpost-resident.webp" },
+  surgepeakpostInnkeeper: { img: "surgepeakpost-innkeeper.webp" },
+  surgepeakpostSmith: { img: "surgepeakpost-smith.webp" },
+  surgepeakpostResident: { img: "surgepeakpost-resident.webp" },
 };
 
 export const SPAWN = MAPS.town.spawn;
@@ -2925,21 +3177,48 @@ export function portalRearmed(map, x, y) {
 export function portalTrigger(map, x, y, armed) {
   return armed ? portalAt(map, x, y) : null;
 }
-// Arrive point hardening: sanitize out of collision, and if the arrive
-// point sits within (portal radius + 90) of any portal on the target map,
-// push it out to radius + 130 away from that portal, then re-sanitize.
-export function arrivePoint(map, arrive) {
-  let p = sanitizePos(map, arrive.x, arrive.y);
-  for (const portal of map.portals) {
-    const dx = p.x - portal.x, dy = p.y - portal.y;
-    const d = Math.hypot(dx, dy);
-    if (d <= portal.r + 90) {
-      const ux = d > 0.01 ? dx / d : 0, uy = d > 0.01 ? dy / d : 1;
-      p = sanitizePos(map, portal.x + ux * (portal.r + 130),
-                           portal.y + uy * (portal.r + 130));
+// Landing safety (v1.27.0, v1.26.0 return: surgeeast->surgepost arrive
+// {1350,600} was 50 from resident 小汐; NPC ellipse + player footprint
+// blocked every small step, collide radius 18 did not trigger, player
+// locked in all directions). A landing point must be: clear at
+// radius 60 (obstacle clearance), >=120 from every NPC center, and
+// >portal.r+90 from every portal (no bounce). Raw spawn/arrive data
+// was audited to satisfy this on all maps; arrivePoint/sanitizePos
+// enforce it at runtime for old saves / any future data slip, pushing
+// to the nearest point that satisfies it AND can path to an exit.
+export const LANDING_NPC_R = 120;
+export const LANDING_CLEAR_R = 60;
+export function landingOk(map, x, y) {
+  return !isBlocked(map, x, y, { radius: LANDING_CLEAR_R,
+                                 extra: npcObstacles(map) }) &&
+    !isBlocked(map, x, y, { radius: PLAYER_R,
+                            extra: npcObstacles(map) }) &&
+    map.npcs.every((n) => Math.hypot(x - n.x, y - n.y) >= LANDING_NPC_R) &&
+    map.portals.every((pt) => Math.hypot(x - pt.x, y - pt.y) > pt.r + 90);
+}
+function reachableExit(map, x, y) {
+  if (!map.portals.length) return true;
+  const o = { radius: PLAYER_R, extra: npcObstacles(map) };
+  return map.portals.some((pt) => {
+    const path = findPath(map, x, y, pt.x, pt.y, o);
+    const end = path[path.length - 1];
+    return end && Math.hypot(end.x - pt.x, end.y - pt.y) <= pt.r + 40;
+  });
+}
+export function safeLanding(map, x, y) {
+  if (landingOk(map, x, y)) return { x, y };
+  for (let r = 10; r <= 1000; r += 10)
+    for (let a = 0; a < 36; a++) {
+      const px = x + Math.cos(a / 36 * Math.PI * 2) * r;
+      const py = y + Math.sin(a / 36 * Math.PI * 2) * r * 0.75;
+      if (landingOk(map, px, py) && reachableExit(map, px, py))
+        return { x: px, y: py };
     }
-  }
-  return p;
+  return nearestWalkable(map, x, y,
+    { radius: PLAYER_R, extra: npcObstacles(map) });
+}
+export function arrivePoint(map, arrive) {
+  return safeLanding(map, arrive.x, arrive.y);
 }
 
 // --- collision core (v1.10.0) ---
@@ -3043,10 +3322,26 @@ export function nearestWalkable(map, x, y, opts = {}) {
   return { ...map.spawn };
 }
 export function sanitizePos(map, x, y) {
-  // old saves standing on a roof/in water/bench land on the nearest
-  // ground clear for the full player footprint (v1.13.0: radius 18
-  // could settle where movement radius 26 was still stuck)
-  return nearestWalkable(map, x, y, { radius: PLAYER_R });
+  // Old saves standing on a roof/in water/bench, or overlapping an NPC
+  // (v1.27.0), land on the nearest safe ground: NPC center >=120 and
+  // radius-60 clear, never pushed into obstacle/water/roof. A save
+  // already clear (not overlapping) is left exactly where it was.
+  const extra = npcObstacles(map);
+  const npcDist = map.npcs.length
+    ? Math.min(...map.npcs.map((n) => Math.hypot(x - n.x, y - n.y)))
+    : Infinity;
+  if (!isBlocked(map, x, y, { radius: PLAYER_R, extra }) && npcDist >= 70)
+    return { x, y };
+  for (let r = 10; r <= 1000; r += 10)
+    for (let a = 0; a < 36; a++) {
+      const px = x + Math.cos(a / 36 * Math.PI * 2) * r;
+      const py = y + Math.sin(a / 36 * Math.PI * 2) * r * 0.75;
+      if (!isBlocked(map, px, py, { radius: LANDING_CLEAR_R, extra }) &&
+          map.npcs.every((n) =>
+            Math.hypot(px - n.x, py - n.y) >= LANDING_NPC_R))
+        return { x: px, y: py };
+    }
+  return nearestWalkable(map, x, y, { radius: PLAYER_R, extra });
 }
 // Axis-separated substep movement: each substep moves at most 8 units
 // and an axis is only applied when the footprint stays unblocked, so
@@ -3054,6 +3349,31 @@ export function sanitizePos(map, x, y) {
 // thin fence or end a frame inside a block. Returns distance moved.
 export function tryMove(e, map, dx, dy, opts = {}) {
   const radius = opts.radius ?? PLAYER_R, extra = opts.extra || null;
+  // NPC collision only blocks ENTERING (v1.27.0): if already overlapped
+  // (old save / data slip), any step that stays on static ground and
+  // increases distance from the nearest NPC (or fully clears) is
+  // allowed, so the player can always walk out - never locked.
+  if (extra && isBlocked(map, e.x, e.y, { radius, extra }) &&
+      !isBlocked(map, e.x, e.y, { radius })) {
+    const npcD = (x, y) => Math.min(...extra.map((o) =>
+      Math.hypot(x - o.x, y - o.y)));
+    const steps = Math.max(1,
+      Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8));
+    let moved = 0;
+    for (let i = 0; i < steps; i++) {
+      const sx = dx / steps, sy = dy / steps;
+      for (const [mx, my] of [[sx, sy], [sx, 0], [0, sy]]) {
+        if (!mx && !my) continue;
+        const nx = e.x + mx, ny = e.y + my;
+        if (!isBlocked(map, nx, ny, { radius }) &&
+            (npcD(nx, ny) > npcD(e.x, e.y) ||
+             !isBlocked(map, nx, ny, { radius, extra }))) {
+          e.x = nx; e.y = ny; moved += Math.hypot(mx, my); break;
+        }
+      }
+    }
+    return moved;
+  }
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8));
   let moved = 0;
   for (let i = 0; i < steps; i++) {
@@ -3088,9 +3408,10 @@ export function tryMove(e, map, dx, dy, opts = {}) {
 // Post-move correction (spawn/arrive/teleport): if the footprint is
 // inside a block, settle on the nearest walkable ground.
 export function collide(e, map = MAPS.town, opts = {}) {
-  const radius = opts.radius ?? 18, extra = opts.extra || null;
+  const radius = opts.radius ?? PLAYER_R;
+  const extra = opts.extra ?? npcObstacles(map);
   if (isBlocked(map, e.x, e.y, { radius, extra })) {
-    const p = nearestWalkable(map, e.x, e.y, { radius, extra });
+    const p = sanitizePos(map, e.x, e.y);
     e.x = p.x; e.y = p.y;
   }
 }

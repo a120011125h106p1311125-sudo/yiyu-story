@@ -1,16 +1,16 @@
-import { VERSION } from "./version.js?v=v1.28.0";
-import { loadImage, loadPriority } from "./asset.js?v=v1.28.0";
+import { VERSION } from "./version.js?v=v1.29.0";
+import { loadImage, loadPriority } from "./asset.js?v=v1.29.0";
 import { createEntity, setSheet, playerRows, playAct, tickAnim, entities,
-         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.28.0";
+         headOffset, poringHop, monsterFrame, removeMapEntities, countEntities } from "./entity.js?v=v1.29.0";
 import { MAPS, MONSTER_TYPES, NPC_TYPES, RARE_DROP, collide, makeCamera,
-         AGGRO_R, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
+         AGGRO_R, BOSS_LEASH_R, BOSS_AGGRO_R, bossPortalClear, portalRoute, TALK_RANGE, inSafeZone, portalTrigger, portalRearmed,
          arrivePoint, dropLabelVisible, tryMove, npcObstacles,
          PLAYER_R, MONSTER_R,
-         sanitizePos, findPath, drawOrder, plateOccluded, occludingForeground, inMonsterZone } from "./scene.js?v=v1.28.0";
-import { input, initInput } from "./ui.js?v=v1.28.0";
+         sanitizePos, findPath, drawOrder, plateOccluded, occludingForeground, inMonsterZone } from "./scene.js?v=v1.29.0";
+import { input, initInput } from "./ui.js?v=v1.29.0";
 import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
-         SKILL, skillForJob, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
-         canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem,
+         SKILL, skillForJob, skillsForJob, SKILL_ICONS, sanitizeHotbar, canUseSkill, skillTargets, applyHeal, POTION, REGEN, rollGold,
+         canAfford, buyPotion, usePotion, SELL_PRICES, sellableItems, sellItem, BAG_TABS, bagItems,
          EQUIPMENT, CRAFT_RECIPES, equipStats, buyEquipment, craftEquipment,
          equipItem, unequipItem, damageTaken,
          QUEST, QUEST2, QUEST3, QUEST4, QUEST5, QUEST6, QUEST7, QUEST8, QUEST9,
@@ -24,17 +24,18 @@ import { canMove, INVULN_T, MAX_LEVEL, expNeed, statsForLevel, gainExp,
          QUEST47, QUEST48, QUEST49,
          QUEST50, QUEST51, QUEST52,
          QUEST53, QUEST54, QUEST55,
+         QUEST56, QUEST57, QUEST58,
          respawnTimeFor, dialogBlocked,
          DIALOG_COOLDOWN_MS, DIALOG_LEAVE_R, acceptQuest, questKill, questKillType,
          claimQuest, claimCollectQuest, questGuideState,
          JOBS, JOB_CHANGE_LEVEL, SECOND_JOB_LEVEL, SECOND_JOB_FOR,
          THIRD_JOB_LEVEL, THIRD_JOB_FOR, THIRD_JOB_PREVIEWS,
          jobChange, sanitizeJob,
-         mergeJobForSave, verifySavedJob, mergeProgressForSave,
+         mergeJobForSave, verifySavedJob, mergeProgressForSave, mergeQuestsForSave,
          verifySavedProgress,
          LOCK_RANGE, LOCK_RELEASE, ATTACK_RANGE, attackRangeForJob,
          pickLockTarget,
-         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.28.0";
+         SAVE_KEY, serializeSave, parseSave } from "./progress.js?v=v1.29.0";
 
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
@@ -63,7 +64,7 @@ let switching = false, portalCd = 0, portalArmed = true; // anti-bounce v1.8.0
 const sheetCache = new Map(); // img name -> ImageBitmap (loaded once)
 const floaters = [];
 const bag = new Map();        // item name -> count
-const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [], highland: [], mistfall: [], northfoot: [], snowridge: [], snowpost: [], lavavalley: [], lavapost: [], starplain: [], starpost: [], mistplain: [], mistpost: [], cloudplain: [], cloudpost: [], windplain: [], windpost: [], surgeplain: [], surgepost: [], surgeeast: [], surgeeastpost: [], surgenorth: [], surgenorthpost: [], surgepeak: [], surgepeakpost: [], surgesky: [], surgeskypost: [] }; // rare drops stay on their map
+const dropsByMap = { town: [], field: [], forest: [], lanxi: [], eastbank: [], highland: [], mistfall: [], northfoot: [], snowridge: [], snowpost: [], lavavalley: [], lavapost: [], starplain: [], starpost: [], mistplain: [], mistpost: [], cloudplain: [], cloudpost: [], windplain: [], windpost: [], surgeplain: [], surgepost: [], surgeeast: [], surgeeastpost: [], surgenorth: [], surgenorthpost: [], surgepeak: [], surgepeakpost: [], surgesky: [], surgeskypost: [], surgestar: [], surgestarpost: [] }; // rare drops stay on their map
 let dropSeq = 1, dropsImg = null;
 const prog = { level: 1, exp: 0, gold: 0, job: "novice" };
 const equip = { weapon: null, armor: null };
@@ -122,6 +123,9 @@ const quest52 = { status: "none", kills: 0 }; // 霧極蛾翼收集 (v1.27.0)
 const quest53 = { status: "none", kills: 0 }; // 瀾海天清剿 (v1.28.0)
 const quest54 = { status: "none", kills: 0 }; // 瀾海天巨龍討伐 (v1.28.0)
 const quest55 = { status: "none", kills: 0 }; // 霧天蛾翼收集 (v1.28.0)
+const quest56 = { status: "none", kills: 0 }; // 瀾海星清剿 (v1.29.0)
+const quest57 = { status: "none", kills: 0 }; // 瀾海星巨龍討伐 (v1.29.0)
+const quest58 = { status: "none", kills: 0 }; // 霧星蛾翼收集 (v1.29.0)
 const gearState = () => ({ gold: prog.gold, bag, equip });
 const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
                              quest6, quest7, quest8, quest9, quest10, quest11, quest12, quest13, quest14,
@@ -132,7 +136,7 @@ const questStates = () => ({ quest, quest2, quest3, quest4, quest5,
                              quest41, quest42, quest43,
                              quest44, quest45, quest46,
                              quest47, quest48, quest49, quest50, quest51, quest52,
-                             quest53, quest54, quest55 });
+                             quest53, quest54, quest55, quest56, quest57, quest58 });
 const questGuides = () => questGuideState(questStates(), bag, prog.level);
 function guideNpcPos(g) {
   const n = MAPS[g.mapId].npcs.find((x) => x.key === g.npcKey);
@@ -149,8 +153,92 @@ function autoWalkToGuide(g) {
 function trackGuide(g) {
   trackedGuideId = g.id;
   $("questPanel").hidden = true;
+  // v1.29.0 quest auto-hunt (owner: 任務要打怪按自動巡路會帶你去
+  // 打怪): an active, unfinished kill/collect quest auto-paths to
+  // the monster area (cross-map via portal BFS), locks and fights
+  // until the count is enough, then heads back to the NPC. Manual
+  // move/tap cancels any time.
+  if (g.status === "active") {
+    autoHuntId = g.id;
+    toast(`自動巡路：${g.def.name} ${g.have} / ${g.need}（手動移動可中斷）`);
+    return;
+  }
+  autoHuntId = null;
   if (g.mapId === curMap.id) autoWalkToGuide(g);
-  else toast(`追蹤${g.def.name}：${g.route}（到${g.mapName}自動前往）`);
+  else {
+    const portal = portalRoute(MAPS, curMap.id, g.mapId);
+    if (portal) { pendingTalk = g.npcKey;
+      input.target = { x: portal.x, y: portal.y };
+      toast(`追蹤${g.def.name}：${g.route}`); }
+    else toast(`追蹤${g.def.name}：${g.route}（到${g.mapName}自動前往）`);
+  }
+}
+let autoHuntId = null; // quest auto-hunt guide id (v1.29.0)
+function huntPlan(g) {
+  // where/what to fight for an active guide
+  if (g.def.monsterType)
+    return { mapId: g.def.mapId, types: new Set([g.def.monsterType]) };
+  if (g.def.item) {
+    const type = Object.keys(MONSTER_TYPES)
+      .find((t) => MONSTER_TYPES[t].drop.name === g.def.item);
+    const map = Object.values(MAPS)
+      .find((m) => m.monsters.some((x) => x.type === type));
+    return map ? { mapId: map.id, types: new Set([type]) } : null;
+  }
+  const map = MAPS[g.def.mapId];
+  return map ? { mapId: map.id,
+    types: new Set(map.monsters.map((x) => x.type)) } : null;
+}
+function routeToward(mapId) {
+  const portal = portalRoute(MAPS, curMap.id, mapId);
+  if (!portal) return false;
+  if (!input.target ||
+      Math.hypot(input.target.x - portal.x, input.target.y - portal.y) > 40)
+    input.target = { x: portal.x, y: portal.y };
+  return true;
+}
+function tickAutoHunt() {
+  if (!autoHuntId || player.dead || dlgNpc || switching) return;
+  if (input.x || input.y) { // manual move interrupts
+    autoHuntId = null; trackedGuideId = null; pendingAttack = false;
+    toast("已中斷自動巡路"); return;
+  }
+  const g = questGuides().find((x) => x.id === autoHuntId);
+  if (!g || g.status === "done") { autoHuntId = null; return; }
+  if (g.status === "ready") { // count enough: stop, head back to NPC
+    autoHuntId = null; pendingAttack = false;
+    toast(`${g.def.name}數量夠了！回${g.mapName}找${g.npcName}回報`);
+    if (g.mapId === curMap.id) autoWalkToGuide(g);
+    else routeToward(g.mapId);
+    return;
+  }
+  const plan = huntPlan(g);
+  if (!plan) { autoHuntId = null; return; }
+  if (curMap.id !== plan.mapId) { // cross-map: portal BFS pathing
+    if (!routeToward(plan.mapId)) {
+      autoHuntId = null;
+      toast(`自動巡路：${g.route}`);
+    }
+    return;
+  }
+  const cands = monsters().filter((m) => !m.dead && plan.types.has(m.type));
+  const small = cands.filter((m) => MONSTER_TYPES[m.type].rareChance !== 1);
+  const pool = small.length ? small : cands;
+  if (!pool.length) { // all dead: wait at nearest home for respawn
+    const homes = curMap.monsters.filter((x) => plan.types.has(x.type));
+    if (homes.length) {
+      const h = homes.reduce((a, b) =>
+        Math.hypot(a.x - player.x, a.y - player.y) <
+        Math.hypot(b.x - player.x, b.y - player.y) ? a : b);
+      if (Math.hypot(h.x - player.x, h.y - player.y) > 160)
+        input.target = { x: h.x, y: h.y };
+    }
+    return;
+  }
+  const m = pool.reduce((a, b) =>
+    Math.hypot(a.x - player.x, a.y - player.y) <
+    Math.hypot(b.x - player.x, b.y - player.y) ? a : b);
+  lockKey = m.key; pendingAttack = true; // lock + auto-approach + swing
 }
 function renderQuestPanel() {
   const box = $("questList");
@@ -164,13 +252,17 @@ function renderQuestPanel() {
       : "可接取";
     d.innerHTML = `<span class="grow">${g.marker ? g.marker + " " : ""}${g.label}<br><small>${stateText}｜${g.route}</small></span>`;
     const b = document.createElement("button");
-    b.textContent = g.status === "done" ? "已完成" : "追蹤前往";
+    b.textContent = g.status === "done" ? "已完成"
+      : g.status === "active" ? "自動巡路打怪" : "追蹤前往";
     b.disabled = g.status === "done";
     b.addEventListener("click", () => trackGuide(g));
     d.append(b); box.append(d);
   }
 }
 let skillCd = 0, sinceHurt = 99, saveT = 0, pendingTalk = null, dlgNpc = null;
+const skillCds = {}; // per-skill cooldowns (v1.29.0 skill grid)
+let hotbarT = 0;
+let hotbar = [null, null, null, null]; // saved skill hotbar config
 let dlgGuard = null; // v1.19.0: closed dialog cannot reopen until cooldown + leave
 let lockKey = null, pendingAttack = false; // auto lock-on (v1.6.0)
 let trackedGuideId = null; // quest tracking (v1.13.0)
@@ -194,6 +286,7 @@ try { saved = parseSave(localStorage.getItem(SAVE_KEY)); } catch { saved = null;
 if (saved) {
   prog.level = saved.level; prog.exp = saved.exp; prog.gold = saved.gold;
   prog.job = sanitizeJob(saved.job);
+  hotbar = sanitizeHotbar(saved.hotbar, prog.job);
   player.name = JOBS[prog.job].name;
   Object.assign(equip, saved.equip); Object.assign(quest, saved.quest);
   Object.assign(quest2, saved.quest2); Object.assign(quest3, saved.quest3);
@@ -245,6 +338,9 @@ if (saved) {
   Object.assign(quest53, saved.quest53);
   Object.assign(quest54, saved.quest54);
   Object.assign(quest55, saved.quest55);
+  Object.assign(quest56, saved.quest56);
+  Object.assign(quest57, saved.quest57);
+  Object.assign(quest58, saved.quest58);
   for (const [k, v] of saved.bag) bag.set(k, v);
   const st = statsForLevel(prog.level);
   player.hpMax = st.hpMax; player.spMax = st.spMax;
@@ -270,6 +366,10 @@ function saveGame() {
       player.hp = Math.min(player.hp, player.hpMax);
       player.sp = Math.min(player.sp, player.spMax);
     }
+    // v1.29.0: quest status/kills never roll back on auto-save
+    const mergedQuests = mergeQuestsForSave(storedRaw, questStates());
+    for (const [id, st] of Object.entries(mergedQuests))
+      Object.assign(questStates()[id], st);
     localStorage.setItem(SAVE_KEY, serializeSave({
       level: prog.level, exp: prog.exp, gold: prog.gold, bag, equip,
       quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8, quest9,
@@ -281,7 +381,7 @@ function saveGame() {
       quest41, quest42, quest43,
       quest44, quest45, quest46,
       quest47, quest48, quest49, quest50, quest51, quest52,
-      quest53, quest54, quest55, job,
+      quest53, quest54, quest55, quest56, quest57, quest58, job, hotbar,
       mapId: curMap.id, x: player.x, y: player.y, hp: player.hp, sp: player.sp }));
     const written = localStorage.getItem(SAVE_KEY);
     return verifySavedJob(written, job) &&
@@ -501,6 +601,16 @@ function syncHud() {
       : `📜 ${QUEST54.name} ${quest54.kills} / ${QUEST54.need}`);
   if (quest55.status === "active")
     chips.push(`📜 ${QUEST55.name} ${Math.min(bag.get(QUEST55.item) || 0, QUEST55.need)} / ${QUEST55.need}（找驛站小天）`);
+  if (quest56.status === "active")
+    chips.push(quest56.kills >= QUEST56.need
+      ? `📜 ${QUEST56.name}完成！找小曜回報`
+      : `📜 ${QUEST56.name} ${quest56.kills} / ${QUEST56.need}`);
+  if (quest57.status === "active")
+    chips.push(quest57.kills >= QUEST57.need
+      ? `📜 ${QUEST57.name}完成！找小曜回報`
+      : `📜 ${QUEST57.name} ${quest57.kills} / ${QUEST57.need}`);
+  if (quest58.status === "active")
+    chips.push(`📜 ${QUEST58.name} ${Math.min(bag.get(QUEST58.item) || 0, QUEST58.need)} / ${QUEST58.need}（找驛站小璇）`);
   chip.hidden = !chips.length;
   if (chips.length) setText("questChip", chips.join("　｜　"));
   const skill = skillForJob(prog.job);
@@ -604,7 +714,7 @@ async function switchMap(toId, arrive) {
     saveGame();
     toast(curMap.name);
     // quest tracking: arriving on the target map auto-walks to the NPC
-    if (trackedGuideId) {
+    if (trackedGuideId && !autoHuntId) {
       const g = questGuides().find((x) => x.id === trackedGuideId);
       if (g && g.mapId === curMap.id && g.status !== "done")
         setTimeout(() => autoWalkToGuide(g), 350);
@@ -640,7 +750,12 @@ function applyLevelUps(gained) {
   toast(`升級！Lv.${prog.level}　HP/SP 全回復`);
 }
 function killMonster(m) {
+  // v1.29.0 kill dedupe (return: 清剿 count): one life counts once,
+  // however many hits land in the same frame; respawn resets it.
+  if (m.dead || m.killCounted) return;
+  m.killCounted = true;
   const t = MONSTER_TYPES[m.type];
+  const mapTypes = new Set(curMap.monsters.map((x) => x.type));
   m.dead = true; m.respawnT = respawnTimeFor(t); // v1.19.0: 20s / boss 90s
   addBag(t.drop.name); // normal drop: auto-pick into bag
   const gold = rollGold(t.gold);
@@ -650,114 +765,120 @@ function killMonster(m) {
   if (Math.random() < (t.rareChance ?? RARE_DROP.chance)) // rare: ground, label near
     dropsByMap[curMap.id].push({ id: dropSeq++, mapId: curMap.id, x: m.x + 26, y: m.y + 14,
                                  icon: RARE_DROP.icon, name: RARE_DROP.name });
-  const qp = questKill(quest, curMap.id, QUEST);
+  const qp = questKill(quest, curMap.id, QUEST, m.type, mapTypes);
   if (qp) toast(qp.complete ? `${QUEST.name}完成！回城找守衛回報`
                              : `${QUEST.name} ${qp.kills} / ${QUEST.need}`);
-  const qp2 = questKill(quest2, curMap.id, QUEST2);
+  const qp2 = questKill(quest2, curMap.id, QUEST2, m.type, mapTypes);
   if (qp2) toast(qp2.complete ? `${QUEST2.name}完成！回城找守衛回報`
                                : `${QUEST2.name} ${qp2.kills} / ${QUEST2.need}`);
   const qp4 = questKillType(quest4, curMap.id, m.type, QUEST4);
   if (qp4) toast(qp4.complete ? `${QUEST4.name}完成！回城找守衛回報`
                                : `${QUEST4.name} ${qp4.kills} / ${QUEST4.need}`);
-  const qp5 = questKill(quest5, curMap.id, QUEST5);
+  const qp5 = questKill(quest5, curMap.id, QUEST5, m.type, mapTypes);
   if (qp5) toast(qp5.complete ? `${QUEST5.name}完成！回嵐溪鎮找小嵐回報`
                                : `${QUEST5.name} ${qp5.kills} / ${QUEST5.need}`);
   const qp7 = questKillType(quest7, curMap.id, m.type, QUEST7);
   if (qp7) toast(qp7.complete ? `${QUEST7.name}完成！回嵐溪鎮找小汀回報`
                                : `${QUEST7.name} ${qp7.kills} / ${QUEST7.need}`);
-  const qp8 = questKill(quest8, curMap.id, QUEST8);
+  const qp8 = questKill(quest8, curMap.id, QUEST8, m.type, mapTypes);
   if (qp8) toast(qp8.complete ? `${QUEST8.name}完成！回城找守衛回報`
                                : `${QUEST8.name} ${qp8.kills} / ${QUEST8.need}`);
-  const qp10 = questKill(quest10, curMap.id, QUEST10);
+  const qp10 = questKill(quest10, curMap.id, QUEST10, m.type, mapTypes);
   if (qp10) toast(qp10.complete ? `${QUEST10.name}完成！回城找守衛回報`
                                : `${QUEST10.name} ${qp10.kills} / ${QUEST10.need}`);
-  const qp12 = questKill(quest12, curMap.id, QUEST12);
+  const qp12 = questKill(quest12, curMap.id, QUEST12, m.type, mapTypes);
   if (qp12) toast(qp12.complete ? `${QUEST12.name}完成！回嵐溪鎮找小嵐回報`
                                : `${QUEST12.name} ${qp12.kills} / ${QUEST12.need}`);
   const qp13 = questKillType(quest13, curMap.id, m.type, QUEST13);
   if (qp13) toast(qp13.complete ? `${QUEST13.name}完成！回嵐溪鎮找小嵐回報`
                                : `${QUEST13.name} ${qp13.kills} / ${QUEST13.need}`);
-  const qp15 = questKill(quest15, curMap.id, QUEST15);
+  const qp15 = questKill(quest15, curMap.id, QUEST15, m.type, mapTypes);
   if (qp15) toast(qp15.complete ? `${QUEST15.name}完成！回嵐溪鎮找小嵐回報`
                                : `${QUEST15.name} ${qp15.kills} / ${QUEST15.need}`);
-  const qp17 = questKill(quest17, curMap.id, QUEST17);
+  const qp17 = questKill(quest17, curMap.id, QUEST17, m.type, mapTypes);
   if (qp17) toast(qp17.complete ? `${QUEST17.name}完成！回營地找嚮導阿嵐回報`
                                : `${QUEST17.name} ${qp17.kills} / ${QUEST17.need}`);
   const qp18 = questKillType(quest18, curMap.id, m.type, QUEST18);
   if (qp18) toast(qp18.complete ? `${QUEST18.name}完成！回營地找嚮導阿嵐回報`
                                : `${QUEST18.name} ${qp18.kills} / ${QUEST18.need}`);
-  const qp20 = questKill(quest20, curMap.id, QUEST20);
+  const qp20 = questKill(quest20, curMap.id, QUEST20, m.type, mapTypes);
   if (qp20) toast(qp20.complete ? `${QUEST20.name}完成！回霧瀑鎮找小霧溪回報`
                                : `${QUEST20.name} ${qp20.kills} / ${QUEST20.need}`);
   const qp21 = questKillType(quest21, curMap.id, m.type, QUEST21);
   if (qp21) toast(qp21.complete ? `${QUEST21.name}完成！回霧瀑鎮找小霧溪回報`
                                : `${QUEST21.name} ${qp21.kills} / ${QUEST21.need}`);
-  const qp23 = questKill(quest23, curMap.id, QUEST23);
+  const qp23 = questKill(quest23, curMap.id, QUEST23, m.type, mapTypes);
   if (qp23) toast(qp23.complete ? `${QUEST23.name}完成！回雪嶺驛找小嶺回報`
                                : `${QUEST23.name} ${qp23.kills} / ${QUEST23.need}`);
   const qp24 = questKillType(quest24, curMap.id, m.type, QUEST24);
   if (qp24) toast(qp24.complete ? `${QUEST24.name}完成！回雪嶺驛找小嶺回報`
                                : `${QUEST24.name} ${qp24.kills} / ${QUEST24.need}`);
-  const qp26 = questKill(quest26, curMap.id, QUEST26);
+  const qp26 = questKill(quest26, curMap.id, QUEST26, m.type, mapTypes);
   if (qp26) toast(qp26.complete ? `${QUEST26.name}完成！回熔谷驛找小熔回報`
                                : `${QUEST26.name} ${qp26.kills} / ${QUEST26.need}`);
   const qp27 = questKillType(quest27, curMap.id, m.type, QUEST27);
   if (qp27) toast(qp27.complete ? `${QUEST27.name}完成！回熔谷驛找小熔回報`
                                : `${QUEST27.name} ${qp27.kills} / ${QUEST27.need}`);
-  const qp29 = questKill(quest29, curMap.id, QUEST29);
+  const qp29 = questKill(quest29, curMap.id, QUEST29, m.type, mapTypes);
   if (qp29) toast(qp29.complete ? `${QUEST29.name}完成！回星霧驛找小原回報`
                                : `${QUEST29.name} ${qp29.kills} / ${QUEST29.need}`);
   const qp30 = questKillType(quest30, curMap.id, m.type, QUEST30);
   if (qp30) toast(qp30.complete ? `${QUEST30.name}完成！回星霧驛找小原回報`
                                : `${QUEST30.name} ${qp30.kills} / ${QUEST30.need}`);
-  const qp32 = questKill(quest32, curMap.id, QUEST32);
+  const qp32 = questKill(quest32, curMap.id, QUEST32, m.type, mapTypes);
   if (qp32) toast(qp32.complete ? `${QUEST32.name}完成！回霧海驛找小霧嵐回報`
                                : `${QUEST32.name} ${qp32.kills} / ${QUEST32.need}`);
   const qp33 = questKillType(quest33, curMap.id, m.type, QUEST33);
   if (qp33) toast(qp33.complete ? `${QUEST33.name}完成！回霧海驛找小霧嵐回報`
                                : `${QUEST33.name} ${qp33.kills} / ${QUEST33.need}`);
-  const qp35 = questKill(quest35, curMap.id, QUEST35);
+  const qp35 = questKill(quest35, curMap.id, QUEST35, m.type, mapTypes);
   if (qp35) toast(qp35.complete ? `${QUEST35.name}完成！回雲海驛找小朵回報`
                                : `${QUEST35.name} ${qp35.kills} / ${QUEST35.need}`);
   const qp36 = questKillType(quest36, curMap.id, m.type, QUEST36);
   if (qp36) toast(qp36.complete ? `${QUEST36.name}完成！回雲海驛找小朵回報`
                                : `${QUEST36.name} ${qp36.kills} / ${QUEST36.need}`);
-  const qp38 = questKill(quest38, curMap.id, QUEST38);
+  const qp38 = questKill(quest38, curMap.id, QUEST38, m.type, mapTypes);
   if (qp38) toast(qp38.complete ? `${QUEST38.name}完成！回嵐海驛找小晴回報`
                                : `${QUEST38.name} ${qp38.kills} / ${QUEST38.need}`);
   const qp39 = questKillType(quest39, curMap.id, m.type, QUEST39);
   if (qp39) toast(qp39.complete ? `${QUEST39.name}完成！回嵐海驛找小晴回報`
                                : `${QUEST39.name} ${qp39.kills} / ${QUEST39.need}`);
-  const qp41 = questKill(quest41, curMap.id, QUEST41);
+  const qp41 = questKill(quest41, curMap.id, QUEST41, m.type, mapTypes);
   if (qp41) toast(qp41.complete ? `${QUEST41.name}完成！回瀾海驛找小汐回報`
                                : `${QUEST41.name} ${qp41.kills} / ${QUEST41.need}`);
   const qp42 = questKillType(quest42, curMap.id, m.type, QUEST42);
   if (qp42) toast(qp42.complete ? `${QUEST42.name}完成！回瀾海驛找小汐回報`
                                : `${QUEST42.name} ${qp42.kills} / ${QUEST42.need}`);
-  const qp44 = questKill(quest44, curMap.id, QUEST44);
+  const qp44 = questKill(quest44, curMap.id, QUEST44, m.type, mapTypes);
   if (qp44) toast(qp44.complete ? `${QUEST44.name}完成！回瀾海東驛找小澪回報`
                                : `${QUEST44.name} ${qp44.kills} / ${QUEST44.need}`);
   const qp45 = questKillType(quest45, curMap.id, m.type, QUEST45);
   if (qp45) toast(qp45.complete ? `${QUEST45.name}完成！回瀾海東驛找小澪回報`
                                : `${QUEST45.name} ${qp45.kills} / ${QUEST45.need}`);
-  const qp47 = questKill(quest47, curMap.id, QUEST47);
+  const qp47 = questKill(quest47, curMap.id, QUEST47, m.type, mapTypes);
   if (qp47) toast(qp47.complete ? `${QUEST47.name}完成！回瀾海北驛找小北回報`
                                : `${QUEST47.name} ${qp47.kills} / ${QUEST47.need}`);
   const qp48 = questKillType(quest48, curMap.id, m.type, QUEST48);
   if (qp48) toast(qp48.complete ? `${QUEST48.name}完成！回瀾海北驛找小北回報`
                                : `${QUEST48.name} ${qp48.kills} / ${QUEST48.need}`);
-  const qp50 = questKill(quest50, curMap.id, QUEST50);
+  const qp50 = questKill(quest50, curMap.id, QUEST50, m.type, mapTypes);
   if (qp50) toast(qp50.complete ? `${QUEST50.name}完成！回瀾海極驛找小漪回報`
                                : `${QUEST50.name} ${qp50.kills} / ${QUEST50.need}`);
   const qp51 = questKillType(quest51, curMap.id, m.type, QUEST51);
   if (qp51) toast(qp51.complete ? `${QUEST51.name}完成！回瀾海極驛找小漪回報`
                                : `${QUEST51.name} ${qp51.kills} / ${QUEST51.need}`);
-  const qp53 = questKill(quest53, curMap.id, QUEST53);
+  const qp53 = questKill(quest53, curMap.id, QUEST53, m.type, mapTypes);
   if (qp53) toast(qp53.complete ? `${QUEST53.name}完成！回瀾海天驛找小霄回報`
                                : `${QUEST53.name} ${qp53.kills} / ${QUEST53.need}`);
   const qp54 = questKillType(quest54, curMap.id, m.type, QUEST54);
   if (qp54) toast(qp54.complete ? `${QUEST54.name}完成！回瀾海天驛找小霄回報`
                                : `${QUEST54.name} ${qp54.kills} / ${QUEST54.need}`);
+  const qp56 = questKill(quest56, curMap.id, QUEST56, m.type, mapTypes);
+  if (qp56) toast(qp56.complete ? `${QUEST56.name}完成！回瀾海星驛找小曜回報`
+                               : `${QUEST56.name} ${qp56.kills} / ${QUEST56.need}`);
+  const qp57 = questKillType(quest57, curMap.id, m.type, QUEST57);
+  if (qp57) toast(qp57.complete ? `${QUEST57.name}完成！回瀾海星驛找小曜回報`
+                               : `${QUEST57.name} ${qp57.kills} / ${QUEST57.need}`);
   const gained = gainExp(prog, t.exp);
   if (gained) applyLevelUps(gained);
   else toast(`打倒${t.name}！經驗值 +${t.exp}`);
@@ -799,11 +920,15 @@ function doAttack() {
       Math.floor(Math.random() * 11));
   }, 170);
 }
-function doCast() { // job skill: AoE / single-target / heal(+damage)
+function doCast(skillName) { // job skill: AoE / single-target / heal(+damage)
   if (player.dead || player.act === "cast" || switching || dlgNpc) return;
-  const skill = skillForJob(prog.job);
-  if (skillCd > 0) { toast(`${skill.name} 冷卻中 ${Math.ceil(skillCd)} 秒`); return; }
-  if (!canUseSkill(player.sp, skillCd, skill)) { toast("SP 不足"); return; }
+  const skill = skillName
+    ? skillsForJob(prog.job).find((x) => x.name === skillName)
+    : skillForJob(prog.job);
+  if (!skill) return;
+  const cd = skillCds[skill.name] || 0;
+  if (cd > 0) { toast(`${skill.name} 冷卻中 ${Math.ceil(cd)} 秒`); return; }
+  if (!canUseSkill(player.sp, cd, skill)) { toast("SP 不足"); return; }
   const targets = skill.single
     ? [pickLockTarget(player.x, player.y, monsters(), lockTarget())]
         .filter((m) => m && Math.hypot(m.x - player.x, m.y - player.y) <= skill.radius)
@@ -813,7 +938,9 @@ function doCast() { // job skill: AoE / single-target / heal(+damage)
                            : "HP 已滿，不用治癒");
     return; // never waste SP/cooldown
   }
-  player.sp -= skill.sp; skillCd = skill.cd; syncHud();
+  player.sp -= skill.sp; skillCds[skill.name] = skill.cd;
+  if (skill === skillForJob(prog.job)) skillCd = skill.cd;
+  syncHud(); renderHotbar();
   const m = targets[0] || nearestMonster(420);
   if (m) faceToward(player, m.x, m.y);
   playAct(player, "cast");
@@ -865,7 +992,7 @@ $("btnPotion").addEventListener("click", () => {
 });
 const NPC_LINES = {
   guard: "洛德拉城很安全。中央廣場往南過橋就是城門傳送光圈，可以去洛德拉南郊；南郊再往南是洛德拉南林，南林再往南還有嵐溪鎮。記得帶紅藥水、被圍就跑出來。我這裡有巡邏與南林委託；另外 Lv.5 以上可以找我轉職，劍士、法師、弓箭手、服事、盜賊、拳師六選一；一轉 Lv.15 以上還能二轉騎士、巫師、獵人、大主教、刺客、武僧；二轉 Lv.25 以上還能三轉領主騎士、超魔導士、狙擊手、樞機主教、十字刺客、武術宗師（都照自己的職業線）。溪邊的溪石蟹最近很兇，我這裡也有討伐委託。",
-  resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復依等級，Lv80 約 218 HP），打怪掉的東西也能賣給我換金幣喔。",
+  resident: "歡迎光臨小葵的攤位！可以跟我買紅藥水（回復依等級，Lv80 約 376 HP），打怪掉的東西也能賣給我換金幣喔。",
   merchant: "我是商人阿金！紅藥水和裝備都有賣，南林、東岸和高地的新裝備也進貨了。背包裡的掉落物我也收，星輝卡片高價收購；另外我在收集菇傘片，幫我留意一下。",
   blacksmith: "我是鐵匠巴魯，這座鍛造坊是我的。帶材料和金幣來，我幫你打造入門裝備；南林的材料能打造森紋長劍和苔紋法袍，東岸的潮汐鉗能打造潮汐長劍和潮鱗甲，高地的霧松尾毛還能打造霧松長劍和松鱗甲。",
   residentMale: "中央廣場變大了，教堂、旅店、市場、鍛造坊都在周邊，慢慢逛吧。",
@@ -910,8 +1037,11 @@ const NPC_LINES = {
   surgeskypostInnkeeper: "歡迎來到瀾海天驛！我是驛站老闆小天。天空高台階梯城一層層往上，休息可以補滿 HP/SP 並存檔，紅藥水也有賣，打怪掉的東西我也收，星輝卡片高價收購。瀾海天原霧天蛾的霧天蛾翼幫我收集一下好嗎？往南就是瀾海天原，那邊小心一點。",
   surgeskypostSmith: "我是鐵匠老天岩，瀾海天驛三層高台的鍛造找我。瀾天新裝備都有賣，帶瀾海天原的材料和金幣來，我還能打造瀾天長劍和瀾天龍鱗甲。往南去瀾海天原打瀾海天狐、霧天蛾和觀天靈，瀾海天巨龍可別一個人硬上。",
   surgeskypostResident: "我是小霄，住在瀾海天驛。三層高台都很安全，石階往下就是驛站和市集。往南的瀾海天原最近怪變多了，瀾海天狐、霧天蛾、觀天靈都有，還有一隻瀾海天巨龍，我這裡有清剿和討伐委託，拜託了。",
+  surgestarpostInnkeeper: "歡迎來到瀾海星驛！我是驛站老闆小璇。星環觀測城五條大道都通中央渾天儀塔，休息可以補滿 HP/SP 並存檔，紅藥水也有賣，打怪掉的東西我也收，星輝卡片高價收購。瀾海星原霧星蛾的霧星蛾翼幫我收集一下好嗎？往南就是瀾海星原，那邊小心一點。",
+  surgestarpostSmith: "我是鐵匠老璇岩，瀾海星驛東邊大道的鍛造找我。瀾星新裝備都有賣，帶瀾海星原的材料和金幣來，我還能打造瀾星長劍和瀾星龍鱗甲。往南去瀾海星原打瀾海星狐、霧星蛾和觀星靈，瀾海星巨龍可別一個人硬上。",
+  surgestarpostResident: "我是小曜，住在瀾海星驛。星環廣場和五條大道都很安全。往南的瀾海星原最近怪變多了，瀾海星狐、霧星蛾、觀星靈都有，還有一隻瀾海星巨龍，我這裡有清剿和討伐委託，拜託了。",
 };
-const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant", "highlandHunter", "mistfallInnkeeper", "snowpostInnkeeper", "lavapostInnkeeper", "starpostInnkeeper", "mistpostInnkeeper", "cloudpostInnkeeper", "windpostInnkeeper", "surgepostInnkeeper", "surgeeastpostInnkeeper", "surgenorthpostInnkeeper", "surgepeakpostInnkeeper", "surgeskypostInnkeeper"]);
+const SHOP_TYPES = new Set(["resident", "merchant", "lanxiMerchant", "highlandHunter", "mistfallInnkeeper", "snowpostInnkeeper", "lavapostInnkeeper", "starpostInnkeeper", "mistpostInnkeeper", "cloudpostInnkeeper", "windpostInnkeeper", "surgepostInnkeeper", "surgeeastpostInnkeeper", "surgenorthpostInnkeeper", "surgepeakpostInnkeeper", "surgeskypostInnkeeper", "surgestarpostInnkeeper"]);
 let pendingSell = null; // item name awaiting sell confirmation
 let pendingJobConfirm = null; // job id awaiting confirmation (v1.7.0)
 function renderSellList() {
@@ -1786,6 +1916,54 @@ function renderDlgExtra(npc) {
       "委託接受！往南去瀾海天原，原徑邊的怪清一清。", "瀾海天清剿已完成，瀾海天原安靜多了，謝謝你！");
     killQuestRows(box, row, npc, quest54, QUEST54,
       "委託接受！瀾海天巨龍在瀾海天原，血很厚，帶足紅藥水。", "巨龍討伐已完成，瀾海天原安全了，謝謝你！");
+  } else if (npc.type === "surgestarpostInnkeeper") {
+    row(`<span class="grow">🛏 休息：補滿 HP/SP 並存檔（免費）</span>`, "休息存檔", () => {
+      player.hp = player.hpMax; player.sp = player.spMax;
+      const okSave = saveGame();
+      $("dlgInfo").textContent = okSave
+        ? `休息好了，HP/SP 全回復並已存檔（HP ${player.hp} / ${player.hpMax}）`
+        : "休息好了，HP/SP 全回復（存檔寫入失敗，先不要關閉遊戲）";
+      syncHud(); renderDlgExtra(npc);
+    });
+    collectQuestRows(box, row, npc, quest58, QUEST58,
+      "委託接受！瀾海星原的霧星蛾會掉霧星蛾翼，原徑邊都有。", "霧星蛾翼收集已完成，謝謝你！");
+  } else if (npc.type === "surgestarpostSmith") {
+    const eqHead = document.createElement("div");
+    eqHead.innerHTML = '<div class="eq-sub">瀾星新裝備販售（買了在「裝備」面板穿上）</div>';
+    box.append(eqHead);
+    for (const e of EQUIPMENT.slice(134, 143)) // surgestar only
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}</small></span><span class="sell-price">${e.price} 金幣</span>`,
+        "購買", () => {
+          const st = gearState(); const r = buyEquipment(st, e.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = r.ok
+            ? `買到${e.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）`
+            : `${r.reason}（${e.name} ${e.price} 金幣，你有 ${prog.gold}）`;
+          if (r.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !canAfford(prog.gold, e.price));
+    const craftHead = document.createElement("div");
+    craftHead.innerHTML = '<div class="eq-sub">打造瀾星裝備（瀾海星原材料＋金幣）</div>';
+    box.append(craftHead);
+    for (const r of CRAFT_RECIPES.slice(32, 34)) { // surgestar crafts only
+      const e = EQUIPMENT.find((x) => x.name === r.name);
+      const mats = Object.entries(r.materials)
+        .map(([m, n]) => `${m}×${n}（有 ${bag.get(m) || 0}）`).join("、");
+      const can = canAfford(prog.gold, r.gold) &&
+        Object.entries(r.materials).every(([m, n]) => (bag.get(m) || 0) >= n);
+      row(`${eqIcon(e.icon)}<span class="grow">${e.name} <small>${eqDesc(e)}｜${mats}</small></span><span class="sell-price">${r.gold} 金幣</span>`,
+        "打造", () => {
+          const st = gearState(); const res = craftEquipment(st, r.name);
+          prog.gold = st.gold;
+          $("dlgInfo").textContent = res.ok
+            ? `打造完成：${r.name}！你的金幣 ${prog.gold}（點左上「裝備」穿上）` : res.reason;
+          if (res.ok) { syncHud(); saveGame(); renderSellList(); renderDlgExtra(npc); }
+        }, !can);
+    }
+  } else if (npc.type === "surgestarpostResident") {
+    killQuestRows(box, row, npc, quest56, QUEST56,
+      "委託接受！往南去瀾海星原，原徑邊的怪清一清。", "瀾海星清剿已完成，瀾海星原安靜多了，謝謝你！");
+    killQuestRows(box, row, npc, quest57, QUEST57,
+      "委託接受！瀾海星巨龍在瀾海星原東邊，血很厚，帶足紅藥水。", "巨龍討伐已完成，瀾海星原安全了，謝謝你！");
   } else if (npc.type === "guard") {
     box.innerHTML = `<div class="eq-sub">📜 ${QUEST.name}：去洛德拉南郊打倒 ${QUEST.need} 隻怪，獎勵 ${QUEST.rewardGold} 金幣＋${QUEST.rewardItem}×${QUEST.rewardCount}</div>`;
     if (quest.status === "none")
@@ -1909,6 +2087,7 @@ function renderDlgExtra(npc) {
         const r = jobChange(prog, target);
         if (!r.ok) { $("dlgInfo").textContent = r.reason; renderDlgExtra(npc); return; }
         applyPlayerSheet(JOBS[prog.job].img, img, JOBS[prog.job].name);
+        hotbar = sanitizeHotbar(hotbar, prog.job); renderHotbar();
         const savedOk = saveGame();
         $("dlgInfo").textContent = savedOk
           ? `轉職成功！你成為${JOBS[prog.job].name}了，技能改${skillForJob(prog.job).name}`
@@ -1984,23 +2163,168 @@ function renderEquipPanel() {
     }
     slots.append(d);
   }
-  const bagBox = $("eqBag"); bagBox.innerHTML = "";
-  const owned = EQUIPMENT.filter((e) => (bag.get(e.name) || 0) > 0);
-  if (!owned.length)
-    bagBox.innerHTML = '<div class="eq-empty">背包沒有裝備（去市場找阿金買，或找巴魯打造）</div>';
-  for (const e of owned) {
-    const d = document.createElement("div"); d.className = "eq-row";
-    d.innerHTML = `${eqIcon(e.icon)}<span class="grow">${e.name} ×${bag.get(e.name)} <small>${eqDesc(e)}</small></span>`;
+  renderBagGrid(); // v1.29.0 RO-style bag grid (tabs/cells/detail)
+}
+// v1.29.0 bag grid: 裝備/消耗/卡片/材料 tabs, icon+count cells,
+// tap a cell for detail (穿上/卸下/使用/賣出). Save format unchanged.
+let bagTab = "equip", bagSel = null, bagSellConfirm = null;
+const dropIconOf = (name) => {
+  if (name === RARE_DROP.name) return RARE_DROP.icon;
+  const t = Object.values(MONSTER_TYPES).find((x) => x.drop.name === name);
+  return t ? t.drop.icon : null;
+};
+const bagCellIcon = (it) => {
+  if (it.equip) return eqIcon(it.equip.icon);
+  if (it.name === POTION.name)
+    return `<img src="assets/potion.webp?v=${VERSION}" alt="">`;
+  const icon = dropIconOf(it.name);
+  if (icon != null)
+    return `<i class="eqicon" style="background-image:url(assets/drops.webp?v=${VERSION});background-size:2688px 42px;background-position:-${icon * 42}px 0"></i>`;
+  return `<span class="emoji">${it.cat === "card" ? "🃏" : "🧺"}</span>`;
+};
+function renderBagGrid() {
+  const tabs = $("bagTabs"); tabs.innerHTML = "";
+  for (const t of BAG_TABS) {
     const b = document.createElement("button");
-    b.textContent = "穿上";
+    b.textContent = t.label;
+    b.className = bagTab === t.id ? "on" : "";
     b.addEventListener("click", () => {
-      equipItem(gearState(), e.name);
-      toast(`裝備了${e.name}！`);
+      bagTab = t.id; bagSel = null; bagSellConfirm = null; renderBagGrid();
+    });
+    tabs.append(b);
+  }
+  const grid = $("bagGrid"); grid.innerHTML = "";
+  const items = bagItems(bag).filter((it) => it.cat === bagTab);
+  if (!items.length)
+    grid.innerHTML = '<div class="eq-empty">這一格是空的</div>';
+  for (const it of items) {
+    const c = document.createElement("button");
+    c.className = "bag-cell" + (bagSel === it.name ? " sel" : "");
+    c.innerHTML = `${bagCellIcon(it)}<span class="cnt">${it.count}</span>`;
+    c.title = it.name;
+    c.addEventListener("click", () => {
+      bagSel = it.name; bagSellConfirm = null; renderBagGrid();
+    });
+    grid.append(c);
+  }
+  const det = $("bagDetail"); det.innerHTML = "";
+  const it = bagItems(bag).find((x) => x.name === bagSel);
+  if (!it) { det.innerHTML = "<small>點一格看詳情</small>"; return; }
+  const desc = it.equip ? eqDesc(it.equip)
+    : it.name === POTION.name ? `回復 ${potionHealText()} HP`
+    : it.cat === "card" ? "稀有卡片，商店高價收購" : "材料／掉落物";
+  det.innerHTML = `<div>${it.name} ×${it.count}　<small>${desc}` +
+    `${it.sellPrice != null ? `｜賣價 ${it.sellPrice} 金幣` : ""}</small></div>`;
+  const btn = (label, fn, disabled) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.disabled = !!disabled;
+    b.addEventListener("click", fn); det.append(b);
+  };
+  if (it.equip) {
+    const worn = equip[it.equip.slot] === it.name;
+    btn(worn ? "卸下" : "穿上", () => {
+      if (worn) unequipItem(gearState(), it.equip.slot);
+      else { equipItem(gearState(), it.name); toast(`裝備了${it.name}！`); }
       syncHud(); saveGame(); renderEquipPanel();
     });
-    d.append(b); bagBox.append(d);
   }
+  if (it.name === POTION.name)
+    btn("使用", () => {
+      const r = usePotion({ gold: prog.gold, bag }, player, prog.level);
+      toast(r.ok ? `回復 ${r.healed} HP` : r.reason);
+      if (r.ok) { syncHud(); saveGame(); renderEquipPanel(); }
+    });
+  if (it.sellPrice != null)
+    btn(bagSellConfirm === it.name ? `確認賣出 +${it.sellPrice}` : "賣出", () => {
+      if (bagSellConfirm !== it.name) {
+        bagSellConfirm = it.name; renderBagGrid(); return;
+      }
+      const st = { gold: prog.gold, bag };
+      const r = sellItem(st, it.name);
+      if (r.ok) { prog.gold = st.gold; toast(`賣出${it.name} +${r.price} 金幣`); }
+      bagSellConfirm = null;
+      syncHud(); saveGame(); renderEquipPanel();
+    });
 }
+const potionHealText = () => 60 + Math.max(0, prog.level - 1) * 4;
+// v1.29.0 RO-style skill grid + hotbar: drag a skill cell onto a
+// hot slot (desktop) or tap skill then tap slot (mobile); hot slot
+// click casts; per-skill cooldown overlay; config save-persisted.
+let skillSel = null;
+const skillCellHtml = (sk) => {
+  const cd = skillCds[sk.name] || 0;
+  const pct = cd > 0 ? Math.round(cd / sk.cd * 100) : 0;
+  return `<span class="ic">${SKILL_ICONS[sk.fx] || "✨"}</span>` +
+    `<span class="nm">${sk.name}</span><span class="sp">SP ${sk.sp}</span>` +
+    (cd > 0 ? `<span class="cdov" style="height:${pct}%"></span>` +
+      `<span class="cdtx">${Math.ceil(cd)}</span>` : "");
+};
+function renderHotbar() {
+  const bar = $("hotbar"); if (!bar) return;
+  bar.innerHTML = "";
+  hotbar.forEach((name, i) => {
+    const sk = name ? skillsForJob(prog.job).find((x) => x.name === name) : null;
+    const b = document.createElement("button");
+    b.className = "hot-slot" + (sk ? "" : " empty");
+    b.innerHTML = `<span class="key">${i + 1}</span>` + (sk
+      ? `<span class="ic">${SKILL_ICONS[sk.fx] || "✨"}</span>` +
+        `<span class="nm">${sk.name}</span>` +
+        ((skillCds[sk.name] || 0) > 0
+          ? `<span class="cdov" style="height:${Math.round((skillCds[sk.name] || 0) / sk.cd * 100)}%"></span>` +
+            `<span class="cdtx">${Math.ceil(skillCds[sk.name])}</span>` : "")
+      : `<span class="ic">＋</span><span class="nm">技能</span>`);
+    b.addEventListener("click", () => {
+      if (skillSel) { // tap-to-place from skill panel
+        hotbar[i] = skillSel; skillSel = null;
+        saveGame(); renderHotbar(); renderSkillPanel();
+        toast(`快捷欄 ${i + 1}：${hotbar[i]}`);
+      } else if (sk) doCast(sk.name);
+      else { renderSkillPanel(); $("skillPanel").hidden = false; }
+    });
+    b.addEventListener("dragover", (e) => e.preventDefault());
+    b.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const name2 = e.dataTransfer?.getData("text/plain");
+      if (name2 && skillsForJob(prog.job).some((x) => x.name === name2)) {
+        hotbar[i] = name2; saveGame(); renderHotbar(); renderSkillPanel();
+      }
+    });
+    bar.append(b);
+  });
+}
+function renderSkillPanel() {
+  const grid = $("skillGrid"); if (!grid) return;
+  grid.innerHTML = "";
+  for (const sk of skillsForJob(prog.job)) {
+    const c = document.createElement("button");
+    c.className = "skill-cell" + (skillSel === sk.name ? " sel" : "");
+    c.draggable = true;
+    c.innerHTML = skillCellHtml(sk);
+    c.addEventListener("dragstart", (e) =>
+      e.dataTransfer?.setData("text/plain", sk.name));
+    c.addEventListener("click", () => {
+      skillSel = skillSel === sk.name ? null : sk.name;
+      renderSkillPanel();
+    });
+    grid.append(c);
+  }
+  const det = $("skillDetail");
+  const sk = skillsForJob(prog.job).find((x) => x.name === skillSel) ||
+             skillForJob(prog.job);
+  det.innerHTML = `<div>${SKILL_ICONS[sk.fx] || "✨"} ${sk.name}　` +
+    `<small>SP ${sk.sp}｜冷卻 ${sk.cd} 秒｜` +
+    `${sk.heal ? `回復 ${sk.heal} HP` : ""}` +
+    `${sk.dmg[1] > 0 ? `傷害 ${sk.dmg[0]}–${sk.dmg[1]}` : ""}` +
+    `${sk.single ? "｜單體" : sk.radius ? `｜範圍 ${sk.radius}` : ""}` +
+    `</small></div><small>${skillSel
+      ? "已選取：點下方快捷格放上去（或拖放）" : "點技能格選取，再點快捷格"}</small>`;
+}
+$("btnSkill").addEventListener("click", () => {
+  renderSkillPanel(); $("skillPanel").hidden = false;
+});
+$("btnSkillClose").addEventListener("click", () => {
+  $("skillPanel").hidden = true; skillSel = null;
+});
 $("btnEquip").addEventListener("click", () => {
   renderEquipPanel(); $("equipPanel").hidden = false;
 });
@@ -2089,6 +2413,7 @@ if (DEBUG) {
 }
 // Tap a visible rare-drop label to pick it up (label only shows when near)
 function onTapWorld(wx, wy) {
+  if (autoHuntId) { autoHuntId = null; trackedGuideId = null; toast("已中斷自動巡路"); }
   pendingTalk = null; // any new tap replaces a pending talk walk
   pendingAttack = false; // and cancels lock-on auto-approach
   for (const e of entities.values()) {
@@ -2119,6 +2444,8 @@ function onTapWorld(wx, wy) {
 function update(dt) {
   portalCd = Math.max(0, portalCd - dt);
   skillCd = Math.max(0, skillCd - dt);
+  for (const k of Object.keys(skillCds))
+    skillCds[k] = Math.max(0, skillCds[k] - dt);
   sinceHurt += dt;
   saveT += dt;
   if (saveT > 5) { saveT = 0; saveGame(); }
@@ -2140,6 +2467,10 @@ function update(dt) {
       toast(`離${npc.name}太遠，走近一點再點他吧`);
     }
   }
+  tickAutoHunt(); // v1.29.0 quest auto-hunt
+  hotbarT += dt;
+  if (hotbarT > 0.25) { hotbarT = 0; renderHotbar();
+    if (!$("skillPanel").hidden) renderSkillPanel(); }
   // auto lock-on upkeep: dead / too-far lock retargets next nearest while
   // auto-approaching, otherwise releases; arrival triggers the swing.
   {
@@ -2255,7 +2586,7 @@ function update(dt) {
     if (m.dead) {
       m.respawnT -= dt;
       if (m.respawnT <= 0) {
-        m.dead = false; m.hp = m.hpMax;
+        m.dead = false; m.hp = m.hpMax; m.killCounted = false;
         m.x = m.home.x; m.y = m.home.y; m.aggroT = 3;
       }
       continue;
@@ -2265,35 +2596,49 @@ function update(dt) {
     const dx = player.x - m.x, dy = player.y - m.y;
     const d = Math.hypot(dx, dy);
     const hop = poringHop(m.hopT);
-    const leash = Math.hypot(m.home.x - m.x, m.home.y - m.y) > 560;
+    // v1.29.0 boss escape: bosses leash/aggro shorter and may never
+    // enter portal.r+190 (step reverted below), so they cannot camp
+    // a gate/landing and the escape corridor stays open.
+    const isBoss = t.rareChance === 1;
+    const aggroR = isBoss ? BOSS_AGGRO_R : AGGRO_R;
+    const leash = Math.hypot(m.home.x - m.x, m.home.y - m.y) >
+      (isBoss ? BOSS_LEASH_R : 560);
     // v1.15.0 land clamp: chase/return never leaves the monster zone
     // (east-bank pier deck / water edge); revert the step if it would.
     const bx = m.x, by = m.y;
     let wantX = 0, wantY = 0;
-    if (!player.dead && !safe && !leash && m.aggroT <= 0 && d < AGGRO_R && d > 78) {
+    if (!player.dead && !safe && !leash && m.aggroT <= 0 && d < aggroR && d > 78) {
       wantX = (dx / d) * t.speed * hop * dt;
       wantY = (dy / d) * t.speed * hop * dt;
-    } else if (safe || player.dead || leash || d >= AGGRO_R) {
+    } else if (safe || player.dead || leash || d >= aggroR) {
       const hx = m.home.x - m.x, hy = m.home.y - m.y;
       const hd = Math.hypot(hx, hy);
-      if (hd > 12) {
-        wantX = (hx / hd) * t.speed * hop * dt;
-        wantY = (hy / hd) * t.speed * hop * dt;
+      // v1.29.0 video fix: return-home jitter - 26-unit deadzone,
+      // step clamped to remaining distance (no overshoot flip),
+      // hop floor so speed does not pulse to zero at home.
+      if (hd > 26) {
+        const step = Math.min(hd - 18,
+          t.speed * Math.max(hop, 0.4) * dt);
+        wantX = (hx / hd) * step;
+        wantY = (hy / hd) * step;
       }
     }
     if (wantX || wantY) {
       const moved = tryMove(m, curMap, wantX, wantY, { radius: MONSTER_R });
-      if (!inMonsterZone(curMap, m.x, m.y)) { m.x = bx; m.y = by; }
+      if (!inMonsterZone(curMap, m.x, m.y) ||
+          (isBoss && !bossPortalClear(curMap, m.x, m.y))) { m.x = bx; m.y = by; }
       // v1.19.0: wedged on fence/narrow path -> sidestep perpendicular
       const want = Math.hypot(wantX, wantY);
-      if (moved < want * 0.35) {
+      if (moved < want * 0.35 &&
+          Math.hypot(m.home.x - m.x, m.home.y - m.y) > 90) {
         m.stuckT = (m.stuckT || 0) + dt;
         if (m.stuckT > 0.45) {
           m.stuckT = 0; m.side = -(m.side || 1);
           const sx = m.x, sy = m.y;
           tryMove(m, curMap, -wantY / want * t.speed * dt * m.side,
                   wantX / want * t.speed * dt * m.side, { radius: MONSTER_R });
-          if (!inMonsterZone(curMap, m.x, m.y)) { m.x = sx; m.y = sy; }
+          if (!inMonsterZone(curMap, m.x, m.y) ||
+              (isBoss && !bossPortalClear(curMap, m.x, m.y))) { m.x = sx; m.y = sy; }
         }
       } else m.stuckT = 0;
     }
@@ -2346,13 +2691,8 @@ function drawEntity(e) {
   let shakeX = 0;
   if (e.kind === "player" && e.act === "hurt" && !e.dead)
     shakeX = Math.sin(e.actT * 55) * 1.5 * s * Math.max(0, 1 - e.actT / 0.72);
-  if (e.kind === "player" && plateOccluded(curMap, e, headOffset(e))) {
-    ctx.save();
-    ctx.strokeStyle = "rgba(255,240,160,.95)"; ctx.lineWidth = 3 * s;
-    ctx.beginPath();
-    ctx.ellipse(sx, sy - 84 * s, 46 * s, 92 * s, 0, 0, Math.PI * 2);
-    ctx.stroke(); ctx.restore();
-  }
+  // v1.29.0: no outline/yellow ring (owner: 黃圈拿掉) -- the
+  // occluding foreground piece alone goes 0.45 translucent.
   ctx.save();
   if (e.flashT > 0) ctx.filter = "brightness(2.2) saturate(.4)";
   // no hurt red flash (v1.6.0 owner feedback): hurt pose + shake only
@@ -2538,8 +2878,19 @@ function draw() {
   ctx.fillStyle = "#79a85e";
   ctx.fillRect(0, 0, cv.width, cv.height);
   if (mapImg) {
+    // mirrored edge extension (safety under the clamped camera):
+    // tile the map mirrored around itself so no blank/green band
+    // can ever show at an edge, even mid-resize.
+    const mw = curMap.w * camera.scale, mh = curMap.h * camera.scale;
     const [tx, ty] = camera.toScreen(0, 0);
-    ctx.drawImage(mapImg, tx, ty, curMap.w * camera.scale, curMap.h * camera.scale);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      ctx.save();
+      ctx.translate(tx + (i + (i % 2 ? 1 : 0)) * mw,
+                    ty + (j + (j % 2 ? 1 : 0)) * mh);
+      ctx.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1);
+      ctx.drawImage(mapImg, 0, 0, mw, mh);
+      ctx.restore();
+    }
   }
   // portal glow + destination label (a map may have several portals)
   const s = camera.scale;
@@ -2573,8 +2924,8 @@ function draw() {
   // stays visible; depth order itself is unchanged
   const occluding = new Set();
   for (const e of entities.values())
-    if (e.kind === "player" || e.kind === "npc")
-      for (const f of occludingForeground(curMap, e, headOffset(e)))
+    if (e.kind === "player" || e.kind === "npc" || e.kind === "monster")
+      for (const f of occludingForeground(curMap, e, headOffset(e), true))
         occluding.add(f);
   for (const item of drawOrder(curMap, [...entities.values()]))
     if (item.kind === "fg")

@@ -103,6 +103,46 @@ export function applyHeal(player, skill = ACOLYTE_SKILL) {
   player.hp += healed;
   return healed;
 }
+// v1.29.0 RO-style skill grid: learned skills = own job line
+// (novice -> 1st -> 2nd -> 3rd), deduped by name. Hotbar config
+// (4 slots of skill names) is save-persisted + sanitized here.
+export const SKILL_ICONS = { slash: "⚔️", fire: "🔥", arrow: "🏹",
+  holy: "✨", shadow: "🌑", fist: "👊", meteor: "☄️", star: "🌟" };
+const JOB_LINE = {
+  novice: ["novice"], swordsman: ["novice", "swordsman"],
+  mage: ["novice", "mage"], archer: ["novice", "archer"],
+  acolyte: ["novice", "acolyte"], thief: ["novice", "thief"],
+  brawler: ["novice", "brawler"],
+  knight: ["novice", "swordsman", "knight"],
+  wizard: ["novice", "mage", "wizard"],
+  hunter: ["novice", "archer", "hunter"],
+  archbishop: ["novice", "acolyte", "archbishop"],
+  assassin: ["novice", "thief", "assassin"],
+  monk: ["novice", "brawler", "monk"],
+  lordknight: ["novice", "swordsman", "knight", "lordknight"],
+  warlock: ["novice", "mage", "wizard", "warlock"],
+  sniper: ["novice", "archer", "hunter", "sniper"],
+  cardinal: ["novice", "acolyte", "archbishop", "cardinal"],
+  crossassassin: ["novice", "thief", "assassin", "crossassassin"],
+  champion: ["novice", "brawler", "monk", "champion"],
+};
+export function skillsForJob(job) {
+  const seen = new Set(), out = [];
+  for (const j of JOB_LINE[job] || ["novice"]) {
+    const sk = skillForJob(j);
+    if (!seen.has(sk.name)) { seen.add(sk.name); out.push(sk); }
+  }
+  return out;
+}
+export function sanitizeHotbar(arr, job) {
+  const learned = new Set(skillsForJob(job).map((x) => x.name));
+  const out = [null, null, null, null];
+  if (Array.isArray(arr))
+    for (let i = 0; i < 4; i++)
+      if (typeof arr[i] === "string" && learned.has(arr[i])) out[i] = arr[i];
+  if (!out.some(Boolean)) out[0] = skillForJob(job).name;
+  return out;
+}
 export function canUseSkill(sp, cdT, skill = SKILL) {
   return cdT <= 0 && sp >= skill.sp;
 }
@@ -227,7 +267,34 @@ export const SELL_PRICES = { "黏黏果凍": 3, "小羽毛": 4, "兔毛球": 6,
                              "瀾天長弓": 10080, "瀾天光權杖": 10000,
                              "瀾天雙匕": 10240, "瀾天拳套": 10160,
                              "瀾天龍鱗甲": 9920, "瀾天法袍": 9680,
-                             "瀾天鋼板甲": 10080 };
+                             "瀾天鋼板甲": 10080,
+                             "瀾海星狐尾毛": 255, "霧星蛾翼": 285,
+                             "觀星靈核": 315, "瀾海星龍鱗": 1750,
+                             "瀾星長劍": 11040, "瀾星晶法杖": 11160,
+                             "瀾星長弓": 10920, "瀾星光權杖": 10840,
+                             "瀾星雙匕": 11080, "瀾星拳套": 11000,
+                             "瀾星龍鱗甲": 10760, "瀾星法袍": 10520,
+                             "瀾星鋼板甲": 10920 };
+// v1.29.0 RO-style bag grid: categorize every bag entry for the
+// 裝備/消耗/卡片/材料 tabs. Pure + save-format unchanged (bag Map).
+export const BAG_TABS = [
+  { id: "equip", label: "裝備" }, { id: "use", label: "消耗" },
+  { id: "card", label: "卡片" }, { id: "mat", label: "材料" },
+];
+export function bagCategory(name) {
+  if (EQUIPMENT.some((e) => e.name === name)) return "equip";
+  if (name === POTION.name) return "use";
+  if (name === "星輝卡片") return "card";
+  return "mat";
+}
+export function bagItems(bag) {
+  return [...bag.entries()].filter(([, c]) => c > 0)
+    .map(([name, count]) => ({ name, count, cat: bagCategory(name),
+      equip: EQUIPMENT.find((e) => e.name === name) || null,
+      sellPrice: SELL_PRICES[name] ?? null }))
+    .sort((a, b) => a.cat.localeCompare(b.cat) ||
+      a.name.localeCompare(b.name, "zh-Hant"));
+}
 export function sellableItems(bag) {
   return [...bag.entries()].filter(([n, c]) => c > 0 && SELL_PRICES[n] != null)
     .map(([name, count]) => ({ name, count, price: SELL_PRICES[name] }));
@@ -242,10 +309,12 @@ export function sellItem(state, name) {
   state.gold += price;
   return { ok: true, price };
 }
-// v1.23.0: potion heal scales with level (60 + 2/level above 1;
-// Lv80 = 218, Lv90 = 238) so it keeps up with late-game HP/damage.
+// v1.29.0: potion heal 60 + 4/level above 1 (Lv80 = 376, Lv100 =
+// 456; was 2/level) -- v1.28.0 return: Lv100 drank 27 potions vs a
+// gate-camping boss and still died. No cooldown; one potion now
+// out-heals ~8 boss hits (boss dmg capped 56, scene.js).
 export const potionHeal = (level = 1) =>
-  POTION.heal + Math.max(0, Math.min(MAX_LEVEL, level) - 1) * 2;
+  POTION.heal + Math.max(0, Math.min(MAX_LEVEL, level) - 1) * 4;
 export function usePotion(state, player, level = 1) {
   const n = state.bag.get(POTION.name) || 0;
   if (n <= 0) return { ok: false, reason: "沒有紅藥水" };
@@ -413,6 +482,16 @@ export const EQUIPMENT = [
   { name: "瀾天龍鱗甲", slot: "armor", icon: 131, atk: 0, def: 96, price: 24800 },
   { name: "瀾天法袍", slot: "armor", icon: 132, atk: 0, def: 94, price: 24200 },
   { name: "瀾天鋼板甲", slot: "armor", icon: 133, atk: 0, def: 98, price: 25200 },
+  // surgestar tier (v1.29.0, Lv100): sold by 鐵匠老璇岩
+  { name: "瀾星長劍", slot: "weapon", icon: 134, atk: 174, def: 0, price: 27600 },
+  { name: "瀾星晶法杖", slot: "weapon", icon: 135, atk: 176, def: 0, price: 27900 },
+  { name: "瀾星長弓", slot: "weapon", icon: 136, atk: 173, def: 0, price: 27300 },
+  { name: "瀾星光權杖", slot: "weapon", icon: 137, atk: 172, def: 0, price: 27100 },
+  { name: "瀾星雙匕", slot: "weapon", icon: 138, atk: 175, def: 0, price: 27700 },
+  { name: "瀾星拳套", slot: "weapon", icon: 139, atk: 174, def: 0, price: 27500 },
+  { name: "瀾星龍鱗甲", slot: "armor", icon: 140, atk: 0, def: 102, price: 26900 },
+  { name: "瀾星法袍", slot: "armor", icon: 141, atk: 0, def: 100, price: 26300 },
+  { name: "瀾星鋼板甲", slot: "armor", icon: 142, atk: 0, def: 104, price: 27300 },
 ];
 export const equipByName = (name) => EQUIPMENT.find((e) => e.name === name) || null;
 // Blacksmith crafts the low tier from monster drops + gold.
@@ -462,6 +541,9 @@ export const CRAFT_RECIPES = [
   // surgesky mid tier crafted by 老天岩 from 瀾海天原 drops (v1.28.0)
   { name: "瀾天長劍", gold: 7000, materials: { "瀾海天狐尾毛": 4, "觀天靈核": 3 } },
   { name: "瀾天龍鱗甲", gold: 6800, materials: { "瀾海天龍鱗": 2, "霧天蛾翼": 4 } },
+  // surgestar tier crafted by 老璇岩 from 瀾海星原 drops (v1.29.0)
+  { name: "瀾星長劍", gold: 7600, materials: { "瀾海星狐尾毛": 4, "觀星靈核": 3 } },
+  { name: "瀾星龍鱗甲", gold: 7400, materials: { "瀾海星龍鱗": 2, "霧星蛾翼": 4 } },
 ];
 export function equipStats(equip) {
   let atk = 0, def = 0;
@@ -665,9 +747,17 @@ export const QUEST54 = { name: "瀾海天巨龍討伐", need: 1, minLevel: 99, m
                         rewardGold: 18200, rewardItem: "紅藥水", rewardCount: 140 };
 export const QUEST55 = { name: "霧天蛾翼收集", need: 8, minLevel: 99, item: "霧天蛾翼",
                         rewardGold: 12400, rewardItem: "紅藥水", rewardCount: 120 };
+// v1.29.0 surgestar quests (one-time, save-persisted, old saves none)
+export const QUEST56 = { name: "瀾海星清剿委託", need: 40, minLevel: 100, mapId: "surgestar",
+                        rewardGold: 14600, rewardItem: "紅藥水", rewardCount: 140 };
+export const QUEST57 = { name: "瀾海星巨龍討伐", need: 1, minLevel: 100, mapId: "surgestar",
+                        monsterType: "astraldragon",
+                        rewardGold: 19600, rewardItem: "紅藥水", rewardCount: 150 };
+export const QUEST58 = { name: "霧星蛾翼收集", need: 8, minLevel: 100, item: "霧星蛾翼",
+                        rewardGold: 13400, rewardItem: "紅藥水", rewardCount: 130 };
 export function questKillType(quest, mapId, monsterType, def = QUEST4) {
   if (monsterType !== def.monsterType) return null;
-  return questKill(quest, mapId, def);
+  return questKill(quest, mapId, def, monsterType);
 }
 export function acceptQuest(quest, def = null, level = MAX_LEVEL) {
   if (def && level < (def.minLevel || 1))
@@ -677,9 +767,17 @@ export function acceptQuest(quest, def = null, level = MAX_LEVEL) {
   quest.status = "active"; quest.kills = 0;
   return { ok: true };
 }
-// Only kills on the quest map while active count; returns progress info.
-export function questKill(quest, mapId, def = QUEST) {
+// Only kills on the quest map while active count; returns progress
+// info. v1.29.0 (return: 清剿 stuck 1/34): also bind the monster
+// type -- def.monsterType for hunts, else allowedTypes (the quest
+// map's own monster types, passed by main.js) for culls, so a kill
+// of the wrong type/map can never silently eat or fake a count.
+export function questKill(quest, mapId, def = QUEST,
+                          monsterType = null, allowedTypes = null) {
   if (quest.status !== "active" || mapId !== def.mapId) return null;
+  if (def.monsterType && monsterType !== def.monsterType) return null;
+  if (!def.monsterType && allowedTypes && monsterType &&
+      !allowedTypes.has(monsterType)) return null;
   quest.kills = Math.min(def.need, quest.kills + 1);
   return { kills: quest.kills, need: def.need, complete: quest.kills >= def.need };
 }
@@ -876,6 +974,15 @@ export const QUEST_GUIDES = [
   { id: "quest55", def: QUEST55, npcKey: "surgeskypost:innkeeper", npcName: "驛站老闆小天",
     mapId: "surgeskypost", mapName: "瀾海天驛",
     route: "瀾海極驛往北→瀾海天原霧天蛾掉霧天蛾翼，再往北到瀾海天驛驛站找小天" },
+  { id: "quest56", def: QUEST56, npcKey: "surgestarpost:resident", npcName: "居民小曜",
+    mapId: "surgestarpost", mapName: "瀾海星驛",
+    route: "瀾海天驛往北→瀾海星原往北→瀾海星驛星環廣場找小曜接清剿，再回瀾海星原" },
+  { id: "quest57", def: QUEST57, npcKey: "surgestarpost:resident", npcName: "居民小曜",
+    mapId: "surgestarpost", mapName: "瀾海星驛",
+    route: "瀾海星驛往南→瀾海星原東邊打瀾海星巨龍，再回瀾海星驛找小曜" },
+  { id: "quest58", def: QUEST58, npcKey: "surgestarpost:innkeeper", npcName: "驛站老闆小璇",
+    mapId: "surgestarpost", mapName: "瀾海星驛",
+    route: "瀾海星原霧星蛾掉霧星蛾翼，再往北到瀾海星驛驛站找小璇" },
 ];
 export function questGuideState(states, bag, level = MAX_LEVEL) {
   return QUEST_GUIDES.filter((g) => {
@@ -1007,6 +1114,28 @@ export function mergeProgressForSave(storedRaw, prog) {
     return { level, exp: stored.exp };
   return { level, exp };
 }
+// v1.29.0 quest-save hardening (return: 清剿 count stuck 1/34):
+// like job/level, a stale tab's periodic auto-save must never roll
+// quest status/kills back. Per quest the higher status rank wins
+// (done > active > none) and kills take the max. main.js runs every
+// save through here and writes the merged states back to memory.
+export const QUEST_IDS = ["quest",
+  ...Array.from({ length: 57 }, (_, i) => `quest${i + 2}`)];
+export function mergeQuestsForSave(storedRaw, states) {
+  const stored = parseSave(storedRaw);
+  const rank = { none: 0, active: 1, done: 2 };
+  const out = {};
+  for (const id of QUEST_IDS) {
+    const cur = states[id] || { status: "none", kills: 0 };
+    const old = stored ? stored[id] : null;
+    if (!old) { out[id] = { status: cur.status, kills: cur.kills }; continue; }
+    const status = rank[old.status] > rank[cur.status]
+      ? old.status : cur.status;
+    out[id] = { status,
+      kills: status === "none" ? 0 : Math.max(cur.kills || 0, old.kills || 0) };
+  }
+  return out;
+}
 export function verifySavedProgress(storedRaw, expected) {
   const stored = parseSave(storedRaw);
   return !!stored && stored.level === expected.level &&
@@ -1109,7 +1238,11 @@ export function serializeSave(s) {
     quest52: s.quest52 || { status: "none", kills: 0 },
     quest53: s.quest53 || { status: "none", kills: 0 },
     quest54: s.quest54 || { status: "none", kills: 0 },
-    quest55: s.quest55 || { status: "none", kills: 0 } });
+    quest55: s.quest55 || { status: "none", kills: 0 },
+    quest56: s.quest56 || { status: "none", kills: 0 },
+    quest57: s.quest57 || { status: "none", kills: 0 },
+    quest58: s.quest58 || { status: "none", kills: 0 },
+    hotbar: s.hotbar || [null, null, null, null] });
 }
 export function parseSave(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -1194,13 +1327,18 @@ export function parseSave(raw) {
   const quest53 = parseQuest(o.quest53, QUEST53);
   const quest54 = parseQuest(o.quest54, QUEST54);
   const quest55 = parseQuest(o.quest55, QUEST55);
+  const quest56 = parseQuest(o.quest56, QUEST56);
+  const quest57 = parseQuest(o.quest57, QUEST57);
+  const quest58 = parseQuest(o.quest58, QUEST58);
+  const hotbar = sanitizeHotbar(o.hotbar, sanitizeJob(o.job));
   return {
+    hotbar,
     equip, quest, quest2, quest3, quest4, quest5, quest6, quest7, quest8,
     quest9, quest10, quest11, quest12, quest13, quest14, quest15, quest16,
     quest17, quest18, quest19, quest20, quest21, quest22,
     quest23, quest24, quest25, quest26, quest27, quest28,
     quest29, quest30, quest31, quest32, quest33, quest34,
-    quest35, quest36, quest37, quest38, quest39, quest40, quest41, quest42, quest43, quest44, quest45, quest46, quest47, quest48, quest49, quest50, quest51, quest52, quest53, quest54, quest55,
+    quest35, quest36, quest37, quest38, quest39, quest40, quest41, quest42, quest43, quest44, quest45, quest46, quest47, quest48, quest49, quest50, quest51, quest52, quest53, quest54, quest55, quest56, quest57, quest58,
     job: sanitizeJob(o.job),
     level,
     exp: level >= MAX_LEVEL ? 0 : Math.floor(clamp(o.exp, 0, expNeed(level) - 1, 0)),
@@ -1214,7 +1352,8 @@ export function parseSave(raw) {
             "surgeeast", "surgeeastpost",
             "surgenorth", "surgenorthpost",
             "surgepeak", "surgepeakpost",
-            "surgesky", "surgeskypost"].includes(o.mapId)
+            "surgesky", "surgeskypost",
+            "surgestar", "surgestarpost"].includes(o.mapId)
       ? o.mapId : "town",
     x: clamp(o.x, 110, 2922, 1536),
     y: clamp(o.y, 250, 1660, 1120),

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>奕語物語</title>
-<link rel="stylesheet" href="css/style.css?v=v1.28.0">
-<link rel="preload" as="fetch" href="assets/town.webp?v=v1.28.0" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=v1.29.0">
+<link rel="preload" as="fetch" href="assets/town.webp?v=v1.29.0" crossorigin>
 </head>
 <body>
 <div id="game">
@@ -26,8 +26,16 @@
     <div id="rotateHint">📱 建議橫式遊玩（直式也可玩）</div>
     <div id="bag"></div>
     <div id="questChip" hidden></div>
-    <button id="btnEquip">🎒 裝備</button>
+    <button id="btnEquip">🎒 背包</button>
     <button id="btnQuest">📜 任務</button>
+    <button id="btnSkill">✨ 技能</button>
+    <div id="hotbar"></div>
+    <div id="skillPanel" hidden>
+      <div class="eq-title">技能（拖到快捷欄，或點技能再點快捷格）
+        <button id="btnSkillClose">關閉</button></div>
+      <div id="skillGrid"></div>
+      <div id="skillDetail"></div>
+    </div>
     <div id="questPanel" hidden>
       <div class="eq-title">任務（點追蹤前往接取／回報 NPC）
         <button id="btnQuestClose">關閉</button></div>
@@ -37,8 +45,10 @@
       <div class="eq-title">裝備 <span id="eqStats"></span>
         <button id="btnEquipClose">關閉</button></div>
       <div id="eqSlots"></div>
-      <div class="eq-sub">背包裝備（點穿上）</div>
-      <div id="eqBag"></div>
+      <div class="eq-sub">背包（點格看詳情）</div>
+      <div id="bagTabs"></div>
+      <div id="bagGrid"></div>
+      <div id="bagDetail"></div>
     </div>
     <div id="version"></div>
     <div id="joy"><div id="joyKnob"></div></div>
@@ -75,6 +85,6 @@
     <div id="revive" hidden><p>你倒下了…</p><button id="btnRevive">回到洛德拉城</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=v1.28.0"></script>
+<script type="module" src="js/main.js?v=v1.29.0"></script>
 </body>
 </html>

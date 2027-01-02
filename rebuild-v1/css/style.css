@@ -68,7 +68,7 @@ html,body{height:100%;overflow:hidden;background:#1a2b4a;font-family:"PingFang T
 .eq-row small{color:#8a6a35;font-weight:800}
 .eq-row button{font-weight:900;border-radius:16px;border:2px solid #b08a4f;background:#ffd34d;color:#5b3a1a;padding:5px 16px;cursor:pointer;font-size:14px}
 .eq-row button:disabled{filter:grayscale(.8);opacity:.55;cursor:default}
-.eqicon{width:42px;height:42px;flex:none;background-repeat:no-repeat;background-size:2814px 84px}
+.eqicon{width:42px;height:42px;flex:none;background-repeat:no-repeat;background-size:2814px 126px}
 .eq-empty{font-weight:800;color:#8a6a35;padding:4px 0}
 #dlgExtra{margin-top:10px}
 #dlgExtra:empty{margin-top:0}
@@ -102,4 +102,45 @@ html,body{height:100%;overflow:hidden;background:#1a2b4a;font-family:"PingFang T
   #btnCast{width:56px;height:56px;font-size:13px}
   #btnPotion{width:52px;height:52px;font-size:10px}
   #btnPotion img{width:22px;height:22px}
+}
+
+/* v1.29.0 RO-style bag grid: tabs + cells + detail, big tap targets */
+#bagTabs{display:flex;gap:6px;margin:8px 0}
+#bagTabs button{flex:1;font-weight:900;border-radius:12px;border:2px solid #b08a4f;background:#fff;color:#5b3a1a;padding:8px 0;cursor:pointer;font-size:15px;min-height:44px}
+#bagTabs button.on{background:#ffd34d}
+#bagGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:42vh;overflow-y:auto}
+.bag-cell{position:relative;aspect-ratio:1;border:2px solid #d8bd8a;border-radius:10px;background:rgba(255,255,255,.85);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:4px;min-height:64px}
+.bag-cell.sel{border-color:#2b5ea7;background:#e8f2ff}
+.bag-cell .cnt{position:absolute;right:4px;bottom:2px;font-weight:900;font-size:13px;color:#5b3a1a;text-shadow:0 1px #fff}
+.bag-cell img{width:42px;height:42px;object-fit:contain}
+.bag-cell .emoji{font-size:30px}
+#bagDetail{margin-top:10px;border-top:2px dashed #d8bd8a;padding-top:8px;font-weight:800}
+#bagDetail button{font-weight:900;border-radius:16px;border:2px solid #b08a4f;background:#ffd34d;color:#5b3a1a;padding:8px 18px;cursor:pointer;font-size:15px;min-height:44px;margin-right:8px}
+#bagDetail button:disabled{filter:grayscale(.8);opacity:.55}
+
+/* v1.29.0 RO-style skill grid + hotbar (drag or tap-to-place) */
+#btnSkill{position:absolute;top:calc(256px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));pointer-events:auto;font-weight:900;border-radius:18px;border:2px solid #b08a4f;background:rgba(255,252,240,.92);color:#5b3a1a;padding:7px 16px;cursor:pointer;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#skillPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,92vw);max-height:76vh;overflow-y:auto;background:rgba(255,252,240,.97);border:3px solid #b08a4f;border-radius:16px;padding:14px 18px;pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.35);color:#5b3a1a;z-index:7}
+#btnSkillClose{float:right;font-weight:900;border-radius:16px;border:2px solid #b08a4f;background:#fff;color:#5b3a1a;padding:4px 14px;cursor:pointer}
+#skillGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:10px}
+.skill-cell{position:relative;aspect-ratio:1;border:2px solid #d8bd8a;border-radius:12px;background:rgba(255,255,255,.9);cursor:grab;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:72px;font-weight:900;color:#5b3a1a;padding:4px}
+.skill-cell.sel{border-color:#2b5ea7;background:#e8f2ff}
+.skill-cell .ic{font-size:30px;line-height:1}
+.skill-cell .nm{font-size:12px}
+.skill-cell .sp{font-size:11px;color:#2b5ea7}
+.skill-cell .cdov{position:absolute;left:0;right:0;bottom:0;background:rgba(20,30,60,.55);border-radius:0 0 10px 10px;pointer-events:none}
+.skill-cell .cdtx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:900;text-shadow:0 1px 3px #000;pointer-events:none}
+#skillDetail{margin-top:10px;border-top:2px dashed #d8bd8a;padding-top:8px;font-weight:800}
+#hotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;pointer-events:auto;z-index:5}
+.hot-slot{position:relative;width:62px;height:62px;border:2px solid rgba(176,138,79,.95);border-radius:12px;background:rgba(255,252,240,.88);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;color:#5b3a1a;padding:2px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.hot-slot .ic{font-size:26px;line-height:1}
+.hot-slot .nm{font-size:10px}
+.hot-slot .key{position:absolute;top:2px;left:5px;font-size:10px;color:#8a6a35}
+.hot-slot .cdov{position:absolute;left:0;right:0;bottom:0;background:rgba(20,30,60,.55);border-radius:0 0 10px 10px;pointer-events:none}
+.hot-slot .cdtx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:900;text-shadow:0 1px 3px #000;pointer-events:none}
+.hot-slot.empty{opacity:.55}
+@media (orientation:portrait){
+  #btnSkill{top:calc(212px + env(safe-area-inset-top));padding:5px 12px;font-size:12px}
+  .hot-slot{width:54px;height:54px}
+  #hotbar{bottom:calc(118px + env(safe-area-inset-bottom))}
 }

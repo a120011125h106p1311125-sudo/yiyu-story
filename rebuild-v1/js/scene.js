@@ -25,6 +25,42 @@
 // are dynamic obstacles (npcObstacles) for the player + auto-walk A*,
 // which shares the exact same isBlocked data.
 export const AGGRO_R = 340;
+// v1.29.0 boss escape (v1.28.0 return: 瀾海極巨龍 camped the north
+// gate, Lv100 drank 27 potions and still died). Bosses (rareChance 1)
+// get a shorter leash/aggro and may never enter portal.r+190, so the
+// landing -> gate escape corridor is always open.
+export const BOSS_LEASH_R = 340;
+export const BOSS_AGGRO_R = 300;
+export const BOSS_PORTAL_CLEAR = 190;
+// v1.29.0 quest auto-hunt cross-map routing: BFS over the portal
+// graph; returns the next portal to take from `fromId` toward
+// `toId` (null when already there or unreachable).
+export function portalRoute(maps, fromId, toId) {
+  if (fromId === toId) return null;
+  const prev = new Map([[fromId, null]]);
+  const q = [fromId];
+  while (q.length) {
+    const cur = q.shift();
+    for (const p of maps[cur].portals) {
+      if (prev.has(p.to)) continue;
+      prev.set(p.to, { from: cur, portal: p });
+      if (p.to === toId) {
+        let node = toId, first = p;
+        while (prev.get(node).from !== fromId) {
+          node = prev.get(node).from;
+          first = prev.get(node).portal;
+        }
+        return first;
+      }
+      q.push(p.to);
+    }
+  }
+  return null;
+}
+export function bossPortalClear(map, x, y) {
+  return map.portals.every(
+    (p) => Math.hypot(x - p.x, y - p.y) > p.r + BOSS_PORTAL_CLEAR);
+}
 export const TALK_RANGE = 120;
 export const DROP_LABEL_R = 280; // rare-drop label shows only within this
 export const PLAYER_R = 26;      // player footprint radius (x; y is 0.55x)
@@ -125,13 +161,13 @@ export const MAPS = {
       // in the bench/lamp rows; channels now > player diameter):
       // hedge/planter/workbench aligned to the art (old bench rect
       // sat north of the bench = invisible block + standable bench)
-      P("bench", [[973,756],[1029,739],[1047,756],[991,775]]),
-      P("bench", [[1063,701],[1119,687],[1137,701],[1081,717]]),
-      P("bench", [[1162,657],[1218,646],[1234,659],[1181,673]]),
-      P("bench", [[1702,653],[1758,645],[1774,659],[1721,673]]),
-      P("bench", [[2073,758],[2129,747],[2147,764],[2091,780]]),
-      P("bench", [[1122,1113],[1178,1102],[1194,1119],[1141,1135]]),
-      P("bench", [[1874,1110],[1936,1098],[1952,1118],[1893,1134]]),
+      P("bench", [[973, 756], [1029, 739], [1047, 756], [991, 775]]),
+      P("bench", [[1063, 701], [1119, 687], [1137, 701], [1081, 717]]),
+      P("bench", [[1162, 657], [1218, 646], [1234, 659], [1181, 673]]),
+      P("bench", [[1702, 653], [1758, 645], [1774, 659], [1721, 673]]),
+      P("bench", [[2073, 758], [2129, 747], [2147, 764], [2091, 780]]),
+      P("bench", [[1122, 1113], [1178, 1102], [1194, 1119], [1141, 1135]]),
+      P("bench", [[1874, 1110], [1936, 1098], [1952, 1118], [1893, 1134]]),
       E("gazebo", 960, 625, 95, 42),
       P("wellRoof", [[865,560],[960,500],[1055,560],[1040,640],[960,667],[880,640]]),
       R("workbench", 540, 1060, 695, 1125),  // forge benches/anvil row
@@ -162,7 +198,10 @@ export const MAPS = {
       fgRect("inn", 2300, 360, 2940, 780),
       fgRect("houseE", 2760, 680, 3072, 1080),
       fgRect("forge", 0, 820, 540, 1280),
-      FG("fountain", 1010, [[1240, 760], [1400, 660], [1720, 660],
+      // fountain incl. central statue (video fix: statue was
+      // outside the判定 poly, body behind it never faded)
+      FG("fountain", 1010, [[1240, 760], [1380, 680], [1440, 580],
+        [1480, 505], [1560, 505], [1600, 580], [1660, 680],
         [1880, 760], [1880, 930], [1720, 1010], [1400, 1010],
         [1240, 930]]),
       fgTree(875, 960), fgTree(1000, 1080), fgTree(2280, 970),
@@ -188,6 +227,13 @@ export const MAPS = {
         [1505, 1430], [1415, 1430]]),
       FG("bridgeRailE", 1430, [[1675, 1080], [1760, 1080],
         [1695, 1430], [1605, 1430]]),
+      FG("bench", 786, [[971, 707], [1030, 685], [1049, 750], [990, 773]]),
+      FG("bench", 726, [[1061, 652], [1120, 634], [1139, 695], [1080, 715]]),
+      FG("bench", 682, [[1160, 608], [1219, 594], [1236, 653], [1180, 671]]),
+      FG("bench", 682, [[1700, 603], [1759, 593], [1776, 653], [1720, 671]]),
+      FG("bench", 791, [[2071, 708], [2130, 694], [2149, 758], [2090, 779]]),
+      FG("bench", 1146, [[1120, 1063], [1179, 1049], [1196, 1113], [1140, 1134]]),
+      FG("bench", 1145, [[1872, 1060], [1937, 1045], [1954, 1113], [1892, 1132]]),
       FG("gazebo", 667, [[865,560],[960,500],[1055,560],[1040,640],
         [960,667],[880,640]]),
     ],
@@ -195,9 +241,9 @@ export const MAPS = {
     safe: { x: 1536, y: 1180, r: 260 },
     portals: [{ x: 1536, y: 1620, r: 68, to: "field", arrive: { x: 1039, y: 484 } }],
     npcs: [
-      { key: "town:guard", type: "guard", name: "洛德拉守衛", x: 1220, y: 1060 },
+      { key: "town:guard", type: "guard", name: "洛德拉守衛", x: 1150, y: 1000 },
       { key: "town:resident", type: "resident", name: "居民小葵", x: 2080, y: 1300 },
-      { key: "town:blacksmith", type: "blacksmith", name: "鐵匠巴魯", x: 820, y: 1240 },
+      { key: "town:blacksmith", type: "blacksmith", name: "鐵匠巴魯", x: 760, y: 1240 },
       { key: "town:merchant", type: "merchant", name: "商人阿金", x: 2350, y: 1440 },
       { key: "town:residentMale", type: "residentMale", name: "居民小柏", x: 1950, y: 900 },
     ],
@@ -255,12 +301,12 @@ export const MAPS = {
     ],
     npcs: [],
     monsters: [
-      { key: "field:poring1", type: "poring", x: 520, y: 700 },
+      { key: "field:poring1", type: "poring", x: 430, y: 760 },
       { key: "field:poring2", type: "poring", x: 700, y: 940 },
       { key: "field:poring3", type: "poring", x: 1150, y: 820 },
       { key: "field:poring4", type: "poring", x: 900, y: 1020 },
       { key: "field:chick1", type: "chick", x: 420, y: 880 },
-      { key: "field:chick2", type: "chick", x: 1150, y: 800 },
+      { key: "field:chick2", type: "chick", x: 1350, y: 950 },
       { key: "field:chick3", type: "chick", x: 1550, y: 980 },
       { key: "field:rabbit1", type: "rabbit", x: 520, y: 700 },
       { key: "field:rabbit2", type: "rabbit", x: 1490, y: 420 },
@@ -533,11 +579,11 @@ export const MAPS = {
       { key: "eastbank:reed1", type: "reed", x: 1020, y: 520 },
       { key: "eastbank:reed2", type: "reed", x: 880, y: 660 },
       { key: "eastbank:reed3", type: "reed", x: 1060, y: 615 },
-      { key: "eastbank:tidecrab1", type: "tidecrab", x: 1050, y: 600 },
+      { key: "eastbank:tidecrab1", type: "tidecrab", x: 900, y: 450 },
       { key: "eastbank:tidecrab2", type: "tidecrab", x: 745, y: 845 },
       { key: "eastbank:tidecrab3", type: "tidecrab", x: 700, y: 760 },
       { key: "eastbank:jelly1", type: "jelly", x: 975, y: 685 },
-      { key: "eastbank:jelly2", type: "jelly", x: 840, y: 660 },
+      { key: "eastbank:jelly2", type: "jelly", x: 755, y: 660 },
       { key: "eastbank:turtle1", type: "turtle", x: 760, y: 945 },
     ],
   },
@@ -657,7 +703,7 @@ export const MAPS = {
       { key: "highland:tanuki1", type: "tanuki", x: 620, y: 500 },
       { key: "highland:tanuki2", type: "tanuki", x: 820, y: 430 },
       { key: "highland:tanuki3", type: "tanuki", x: 480, y: 580 },
-      { key: "highland:tanuki4", type: "tanuki", x: 700, y: 520 },
+      { key: "highland:tanuki4", type: "tanuki", x: 741, y: 530 },
       { key: "highland:streamcrab1", type: "streamcrab", x: 1200, y: 720 },
       { key: "highland:streamcrab2", type: "streamcrab", x: 1280, y: 780 },
       { key: "highland:moth1", type: "moth", x: 1050, y: 420 },
@@ -957,10 +1003,10 @@ export const MAPS = {
       { key: "snowridge:snowfox3", type: "snowfox", x: 580, y: 860 },
       { key: "snowridge:icemoth1", type: "icemoth", x: 1050, y: 520 },
       { key: "snowridge:icemoth2", type: "icemoth", x: 1150, y: 700 },
-      { key: "snowridge:icemoth3", type: "icemoth", x: 700, y: 780 },
+      { key: "snowridge:icemoth3", type: "icemoth", x: 730, y: 816 },
       { key: "snowridge:ridgestone1", type: "ridgestone", x: 900, y: 650 },
       { key: "snowridge:ridgestone2", type: "ridgestone", x: 1150, y: 540 },
-      { key: "snowridge:icedragon1", type: "icedragon", x: 1080, y: 480 },
+      { key: "snowridge:icedragon1", type: "icedragon", x: 1062, y: 644 },
     ],
   },
   snowpost: {
@@ -1346,7 +1392,7 @@ export const MAPS = {
       { key: "starplain:starmoth1", type: "starmoth", x: 600, y: 320 },
       { key: "starplain:starmoth2", type: "starmoth", x: 1360, y: 520 },
       { key: "starplain:starmoth3", type: "starmoth", x: 1250, y: 700 },
-      { key: "starplain:plainstone1", type: "plainstone", x: 1320, y: 680 },
+      { key: "starplain:plainstone1", type: "plainstone", x: 1370, y: 666 },
       { key: "starplain:plainstone2", type: "plainstone", x: 1150, y: 560 },
       { key: "starplain:stardragon1", type: "stardragon", x: 1480, y: 580 },
     ],
@@ -1443,7 +1489,7 @@ export const MAPS = {
     ],
     npcs: [
       { key: "starpost:innkeeper", type: "starpostInnkeeper", name: "驛站老闆小星", x: 580, y: 540 },
-      { key: "starpost:smith", type: "starpostSmith", name: "鐵匠老星岩", x: 1560, y: 760 },
+      { key: "starpost:smith", type: "starpostSmith", name: "鐵匠老星岩", x: 1500, y: 800 },
       { key: "starpost:resident", type: "starpostResident", name: "居民小原", x: 920, y: 740 },
     ],
     monsters: [],
@@ -1727,7 +1773,7 @@ export const MAPS = {
       { key: "cloudplain:cloudfox1", type: "cloudfox", x: 350, y: 950 },
       { key: "cloudplain:cloudfox2", type: "cloudfox", x: 1500, y: 970 },
       { key: "cloudplain:cloudfox3", type: "cloudfox", x: 500, y: 330 },
-      { key: "cloudplain:mistcloudmoth1", type: "mistcloudmoth", x: 540, y: 290 },
+      { key: "cloudplain:mistcloudmoth1", type: "mistcloudmoth", x: 622, y: 357 },
       { key: "cloudplain:mistcloudmoth2", type: "mistcloudmoth", x: 1700, y: 920 },
       { key: "cloudplain:mistcloudmoth3", type: "mistcloudmoth", x: 1150, y: 470 },
       { key: "cloudplain:cloudspirit1", type: "cloudspirit", x: 560, y: 1020 },
@@ -2024,7 +2070,7 @@ export const MAPS = {
     npcs: [
       { key: "windpost:innkeeper", type: "windpostInnkeeper", name: "驛站老闆小嵐", x: 780, y: 520 },
       { key: "windpost:smith", type: "windpostSmith", name: "鐵匠老嵐岩", x: 1650, y: 850 },
-      { key: "windpost:resident", type: "windpostResident", name: "居民小晴", x: 1200, y: 560 },
+      { key: "windpost:resident", type: "windpostResident", name: "居民小晴", x: 1120, y: 600 },
     ],
     monsters: [],
   },
@@ -2125,7 +2171,7 @@ export const MAPS = {
       { key: "surgeplain:surgemoth3", type: "surgemoth", x: 950, y: 350 },
       { key: "surgeplain:surgespirit1", type: "surgespirit", x: 360, y: 700 },
       { key: "surgeplain:surgespirit2", type: "surgespirit", x: 1500, y: 500 },
-      { key: "surgeplain:surgedragon1", type: "surgedragon", x: 1450, y: 480 },
+      { key: "surgeplain:surgedragon1", type: "surgedragon", x: 1384, y: 454 },
     ],
   },
   surgepost: {
@@ -2524,11 +2570,11 @@ export const MAPS = {
       { key: "surgenorth:northfox2", type: "northfox", x: 1500, y: 900 },
       { key: "surgenorth:northfox3", type: "northfox", x: 950, y: 260 },
       { key: "surgenorth:northmoth1", type: "northmoth", x: 700, y: 900 },
-      { key: "surgenorth:northmoth2", type: "northmoth", x: 1550, y: 980 },
+      { key: "surgenorth:northmoth2", type: "northmoth", x: 1566, y: 1006 },
       { key: "surgenorth:northmoth3", type: "northmoth", x: 1150, y: 300 },
       { key: "surgenorth:northspirit1", type: "northspirit", x: 1050, y: 300 },
       { key: "surgenorth:northspirit2", type: "northspirit", x: 1360, y: 470 },
-      { key: "surgenorth:northdragon1", type: "northdragon", x: 1450, y: 470 },
+      { key: "surgenorth:northdragon1", type: "northdragon", x: 1485, y: 470 },
     ],
   },
   surgenorthpost: {
@@ -2736,12 +2782,12 @@ export const MAPS = {
       { key: "surgepeak:peakfox1", type: "peakfox", x: 750, y: 920 },
       { key: "surgepeak:peakfox2", type: "peakfox", x: 1600, y: 620 },
       { key: "surgepeak:peakfox3", type: "peakfox", x: 1000, y: 360 },
-      { key: "surgepeak:peakmoth1", type: "peakmoth", x: 800, y: 880 },
+      { key: "surgepeak:peakmoth1", type: "peakmoth", x: 848, y: 842 },
       { key: "surgepeak:peakmoth2", type: "peakmoth", x: 1815, y: 686 },
       { key: "surgepeak:peakmoth3", type: "peakmoth", x: 1150, y: 330 },
       { key: "surgepeak:peakspirit1", type: "peakspirit", x: 1190, y: 945 },
       { key: "surgepeak:peakspirit2", type: "peakspirit", x: 1422, y: 592 },
-      { key: "surgepeak:peakdragon1", type: "peakdragon", x: 1312, y: 378 },
+      { key: "surgepeak:peakdragon1", type: "peakdragon", x: 1825, y: 550 },
     ],
   },
   surgepeakpost: {
@@ -2986,12 +3032,12 @@ export const MAPS = {
       { key: "surgesky:skyfox1", type: "skyfox", x: 750, y: 920 },
       { key: "surgesky:skyfox2", type: "skyfox", x: 1600, y: 560 },
       { key: "surgesky:skyfox3", type: "skyfox", x: 1000, y: 360 },
-      { key: "surgesky:skymoth1", type: "skymoth", x: 800, y: 880 },
+      { key: "surgesky:skymoth1", type: "skymoth", x: 848, y: 842 },
       { key: "surgesky:skymoth2", type: "skymoth", x: 1850, y: 560 },
       { key: "surgesky:skymoth3", type: "skymoth", x: 1150, y: 330 },
       { key: "surgesky:skyspirit1", type: "skyspirit", x: 1190, y: 945 },
       { key: "surgesky:skyspirit2", type: "skyspirit", x: 1400, y: 600 },
-      { key: "surgesky:skydragon1", type: "skydragon", x: 1280, y: 360 },
+      { key: "surgesky:skydragon1", type: "skydragon", x: 1725, y: 560 },
     ],
   },
   surgeskypost: {
@@ -3083,11 +3129,144 @@ export const MAPS = {
     safe: { x: 1024, y: 830, r: 260 },
     portals: [
       { x: 1024, y: 1085, r: 50, to: "surgesky", arrive: { x: 1024, y: 360 } },
+      { x: 1024, y: 300, r: 50, to: "surgestar", arrive: { x: 1024, y: 900 } },
     ],
     npcs: [
-      { key: "surgeskypost:innkeeper", type: "surgeskypostInnkeeper", name: "驛站老闆小天", x: 760, y: 900 },
+      { key: "surgeskypost:innkeeper", type: "surgeskypostInnkeeper", name: "驛站老闆小天", x: 880, y: 730 },
       { key: "surgeskypost:smith", type: "surgeskypostSmith", name: "鐵匠老天岩", x: 1460, y: 650 },
       { key: "surgeskypost:resident", type: "surgeskypostResident", name: "居民小霄", x: 1150, y: 680 },
+    ],
+    monsters: [],
+  },
+  // v1.29.0 surgestar/surgestarpost: whole-map paintings, walk =
+  // painted ground only (astrolabe plaza/meadow/paths; radial star
+  // avenues + central plaza), lake/crystals/observatory/gate pillars/
+  // houses/stalls/forge/inn/tower blocked, segmented foreground.
+  surgestar: {
+    id: "surgestar", name: "瀾海星原", img: "surgestar.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 80, y1: 1095 },
+    fountain: null,
+    walk: [
+      [[220, 240], [1350, 220], [1500, 320], [1920, 620], [1800, 1120],
+       [260, 1120], [160, 650]],
+      [[940, 320], [940, 120], [1110, 120], [1110, 320]],
+    ],
+    blocks: [
+      E("water", 440, 560, 255, 160),
+      E("crystal", 580, 380, 90, 60),
+      E("observatory", 1680, 470, 300, 170),
+      R("gate", 860, 40, 950, 240), R("gate", 1100, 40, 1190, 240),
+      R("gate", 880, 950, 950, 1152), R("gate", 1100, 950, 1170, 1152),
+      E("crystal", 745, 705, 70, 45), E("crystal", 380, 880, 90, 60),
+      E("crystal", 1500, 880, 90, 60), E("crystal", 1780, 900, 80, 55),
+      E("crystal", 1420, 340, 80, 55), E("crystal", 250, 940, 80, 55),
+      E("crystal", 560, 960, 60, 45),
+      E("telescope", 1400, 540, 42, 26), E("telescope", 1520, 640, 42, 26),
+      E("lamp", 900, 270, 14, 9), E("lamp", 1150, 270, 14, 9),
+      E("lamp", 760, 590, 14, 9), E("lamp", 1290, 590, 14, 9),
+      E("lamp", 950, 830, 14, 9), E("lamp", 1100, 830, 14, 9),
+      E("signpost", 1280, 480, 40, 22), E("signpost", 800, 800, 40, 22),
+      E("rock", 760, 300, 48, 26), E("rock", 1750, 760, 52, 28),
+      E("bush", 660, 1040, 52, 28), E("bush", 1180, 300, 50, 27),
+    ],
+    ellipses: [
+      E("tree", 720, 240, 52, 27), E("tree", 1330, 260, 48, 25),
+      E("tree", 320, 680, 50, 26), E("tree", 1920, 700, 54, 28),
+      E("tree", 1850, 980, 50, 26), E("tree", 760, 1010, 48, 25),
+    ],
+    foreground: [
+      fgRect("gateN", 860, 40, 1190, 240),
+      fgRect("observatory", 1380, 300, 1980, 640),
+      fgRect("gateS", 880, 950, 1170, 1152),
+      fgTree(720, 240, 110, 260), fgTree(1330, 260, 105, 250),
+      fgTree(320, 680, 110, 260), fgTree(1920, 700, 115, 270),
+      fgTree(1850, 980, 110, 260),
+    ],
+    spawn: { x: 1024, y: 900 },
+    safe: { x: 1024, y: 900, r: 240 },
+    portals: [
+      { x: 1024, y: 1075, r: 66, to: "surgeskypost", arrive: { x: 1024, y: 480 } },
+      { x: 1024, y: 180, r: 66, to: "surgestarpost", arrive: { x: 1024, y: 900 } },
+    ],
+    npcs: [],
+    monsterZone: [
+      [[250, 850], [600, 800], [650, 1050], [350, 1100]],
+      [[1400, 650], [1850, 620], [1900, 850], [1500, 950]],
+      [[1350, 300], [1750, 320], [1850, 500], [1450, 520]],
+      [[1100, 820], [1500, 800], [1550, 1000], [1150, 1050]],
+      [[1050, 240], [1450, 260], [1450, 500], [1050, 500]],
+    ],
+    monsters: [
+      { key: "surgestar:astralfox1", type: "astralfox", x: 420, y: 1000 },
+      { key: "surgestar:astralfox2", type: "astralfox", x: 1600, y: 720 },
+      { key: "surgestar:astralfox3", type: "astralfox", x: 1200, y: 360 },
+      { key: "surgestar:astralmoth1", type: "astralmoth", x: 540, y: 1035 },
+      { key: "surgestar:astralmoth2", type: "astralmoth", x: 1750, y: 680 },
+      { key: "surgestar:astralmoth3", type: "astralmoth", x: 1122, y: 458 },
+      { key: "surgestar:astralspirit1", type: "astralspirit", x: 1250, y: 920 },
+      { key: "surgestar:astralspirit2", type: "astralspirit", x: 1450, y: 700 },
+      { key: "surgestar:astraldragon1", type: "astraldragon", x: 1650, y: 850 },
+    ],
+  },
+  surgestarpost: {
+    // v1.29.0 new layout: star-ring observatory town - central
+    // armillary-sphere tower, five radial avenues (S/SW/NW/NE/E),
+    // houses in the wedges, market SW, forge east, inn south-west.
+    // NOT terrace / ring boardwalk / hillside / canal templates.
+    id: "surgestarpost", name: "瀾海星驛", img: "surgestarpost.webp", w: 2048, h: 1152,
+    bounds: { x0: 80, x1: 1968, y0: 80, y1: 1140 },
+    fountain: null,
+    walk: [
+      [[260, 260], [1600, 300], [1880, 700], [1750, 1120],
+       [420, 1120], [200, 850]],
+    ],
+    blocks: [
+      E("tower", 1024, 500, 190, 150),
+      R("building", 360, 380, 560, 500),
+      R("building", 620, 240, 850, 380),
+      R("building", 1240, 180, 1500, 330),
+      R("building", 1480, 500, 1760, 640),
+      R("building", 660, 760, 900, 990),
+      R("building", 120, 600, 300, 740),
+      R("building", 1250, 820, 1550, 1020),
+      R("stall", 430, 640, 580, 730),
+      R("stall", 310, 710, 460, 800),
+      R("gate", 880, 1010, 960, 1152), R("gate", 1090, 1010, 1170, 1152),
+      E("water", 1650, 380, 140, 80),
+      E("lamp", 820, 660, 12, 8), E("lamp", 1230, 660, 12, 8),
+      E("lamp", 960, 830, 12, 8), E("lamp", 1090, 830, 12, 8),
+      E("lamp", 600, 620, 12, 8), E("lamp", 1400, 660, 12, 8),
+      E("signpost", 1180, 800, 32, 18), E("crate", 1350, 780, 34, 20),
+      E("bush", 700, 560, 40, 27), E("bush", 1350, 560, 40, 27),
+      P("fence", [[1250, 800], [1500, 790], [1505, 818], [1255, 828]]),
+    ],
+    ellipses: [
+      E("tree", 520, 300, 48, 25), E("tree", 1620, 300, 48, 25),
+      E("tree", 200, 980, 50, 26), E("tree", 1880, 860, 48, 25),
+    ],
+    foreground: [
+      fgRect("starTower", 834, 60, 1214, 650),
+      fgRect("houseNW", 360, 380, 560, 500),
+      fgRect("houseN", 620, 240, 850, 380),
+      fgRect("houseNE", 1240, 180, 1500, 330),
+      fgRect("forge", 1480, 500, 1760, 640),
+      fgRect("inn", 660, 760, 900, 990),
+      fgRect("houseW", 120, 600, 300, 740),
+      fgRect("houseSE", 1250, 820, 1550, 1020),
+      fgRect("gateW", 880, 1010, 960, 1152),
+      fgRect("gateE", 1090, 1010, 1170, 1152),
+      fgStall(430, 640, 580, 730), fgStall(310, 710, 460, 800),
+      fgTree(520, 300, 105, 250), fgTree(1620, 300, 105, 250),
+    ],
+    spawn: { x: 1024, y: 900 },
+    safe: { x: 1024, y: 900, r: 260 },
+    portals: [
+      { x: 1024, y: 1085, r: 50, to: "surgestar", arrive: { x: 1024, y: 360 } },
+    ],
+    npcs: [
+      { key: "surgestarpost:innkeeper", type: "surgestarpostInnkeeper", name: "驛站老闆小璇", x: 720, y: 1040 },
+      { key: "surgestarpost:smith", type: "surgestarpostSmith", name: "鐵匠老璇岩", x: 1560, y: 720 },
+      { key: "surgestarpost:resident", type: "surgestarpostResident", name: "居民小曜", x: 1150, y: 720 },
     ],
     monsters: [],
   },
@@ -3197,7 +3376,7 @@ export const MONSTER_TYPES = {
           gold: [138, 205], drop: { icon: 26, name: "原石星晶片" },
           headOffs: [71, 71, 70.5, 71] },
   stardragon: { name: "星霧巨龍", img: "stardragon.webp", hp: 8800,
-          dmg: [58, 58], speed: 60, hopAmp: 8, exp: 4000,
+          dmg: [54, 54], speed: 60, hopAmp: 8, exp: 4000,
           gold: [1350, 1900], drop: { icon: 27, name: "星龍鱗" },
           displayH: 180, rareChance: 1,
           headOffs: [155.1, 156.1, 153.2, 154.2] },
@@ -3215,7 +3394,7 @@ export const MONSTER_TYPES = {
           gold: [165, 245], drop: { icon: 30, name: "古樹靈核" },
           headOffs: [71, 69, 69, 70.5] },
   mistseadragon: { name: "霧海巨龍", img: "mistseadragon.webp",
-          hp: 10500, dmg: [66, 66], speed: 60, hopAmp: 8, exp: 4800,
+          hp: 10500, dmg: [54, 54], speed: 60, hopAmp: 8, exp: 4800,
           gold: [1600, 2250], drop: { icon: 31, name: "霧海龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 166.2, 135.5, 158.2] },
@@ -3234,7 +3413,7 @@ export const MONSTER_TYPES = {
           gold: [190, 280], drop: { icon: 34, name: "觀雲靈核" },
           headOffs: [71, 70, 69.5, 70.5] },
   clouddragon: { name: "雲海巨龍", img: "clouddragon.webp",
-          hp: 11500, dmg: [60, 60], speed: 60, hopAmp: 8, exp: 5500,
+          hp: 11500, dmg: [52, 52], speed: 60, hopAmp: 8, exp: 5500,
           gold: [1850, 2600], drop: { icon: 35, name: "雲海龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 152.3, 166.2, 163.2] },
@@ -3253,7 +3432,7 @@ export const MONSTER_TYPES = {
           gold: [215, 315], drop: { icon: 38, name: "觀嵐靈核" },
           headOffs: [71, 71, 73, 71] },
   winddragon: { name: "嵐海巨龍", img: "winddragon.webp",
-          hp: 12800, dmg: [58, 58], speed: 60, hopAmp: 8, exp: 6200,
+          hp: 12800, dmg: [50, 50], speed: 60, hopAmp: 8, exp: 6200,
           gold: [2100, 2950], drop: { icon: 39, name: "嵐海龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 164.2, 164.2, 164.2] },
@@ -3268,89 +3447,108 @@ export const MONSTER_TYPES = {
           gold: [200, 300], drop: { icon: 41, name: "霧瀾蛾翼" },
           headOffs: [68, 62, 67.5, 61] },
   surgespirit: { name: "觀瀾靈", img: "surgespirit.webp", hp: 2450,
-          dmg: [58, 58], speed: 70, hopAmp: 8, exp: 925,
+          dmg: [52, 52], speed: 70, hopAmp: 8, exp: 925,
           gold: [240, 350], drop: { icon: 42, name: "觀瀾靈核" },
           headOffs: [71, 71.5, 68.5, 71.5] },
   surgedragon: { name: "瀾海巨龍", img: "surgedragon.webp",
-          hp: 14200, dmg: [60, 60], speed: 60, hopAmp: 8, exp: 7000,
+          hp: 14200, dmg: [52, 52], speed: 60, hopAmp: 8, exp: 7000,
           gold: [2350, 3300], drop: { icon: 43, name: "瀾海龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 166.2, 166.2, 166.2] },
   // v1.25.0 surgeeast monsters (Lv90-100 field; boss guaranteed card,
   // boss damage only slightly above surgedragon per balance note)
   eastfox: { name: "瀾海東狐", img: "eastfox.webp", hp: 2050,
-          dmg: [55, 55], speed: 130, hopAmp: 16, exp: 820,
+          dmg: [50, 50], speed: 130, hopAmp: 16, exp: 820,
           gold: [205, 305], drop: { icon: 44, name: "瀾海東狐尾毛" },
           headOffs: [66, 66.5, 65.5, 66.5] },
   eastmoth: { name: "霧瀾東蛾", img: "eastmoth.webp", hp: 2150,
-          dmg: [57, 57], speed: 95, hopAmp: 18, exp: 880,
+          dmg: [50, 50], speed: 95, hopAmp: 18, exp: 880,
           gold: [220, 330], drop: { icon: 45, name: "霧瀾東蛾翼" },
           headOffs: [68, 73, 74.5, 72] },
   eastspirit: { name: "觀瀾東靈", img: "eastspirit.webp", hp: 2650,
-          dmg: [60, 60], speed: 70, hopAmp: 8, exp: 1020,
+          dmg: [52, 52], speed: 70, hopAmp: 8, exp: 1020,
           gold: [265, 385], drop: { icon: 46, name: "觀瀾東靈核" },
           headOffs: [71, 71.5, 71, 71] },
   eastdragon: { name: "瀾海東巨龍", img: "eastdragon.webp",
-          hp: 15800, dmg: [62, 62], speed: 60, hopAmp: 8, exp: 7800,
+          hp: 15800, dmg: [52, 52], speed: 60, hopAmp: 8, exp: 7800,
           gold: [2600, 3650], drop: { icon: 47, name: "瀾海東龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 161.2, 166.2, 166.2] },
   // v1.26.0 surgenorth monsters (Lv95-100 field; boss guaranteed card,
   // boss damage only slightly above eastdragon per balance note)
   northfox: { name: "瀾海北狐", img: "northfox.webp", hp: 2250,
-          dmg: [58, 58], speed: 130, hopAmp: 16, exp: 900,
+          dmg: [50, 50], speed: 130, hopAmp: 16, exp: 900,
           gold: [225, 335], drop: { icon: 48, name: "瀾海北狐尾毛" },
           headOffs: [66, 66, 64, 66.5] },
   northmoth: { name: "霧瀾北蛾", img: "northmoth.webp", hp: 2350,
-          dmg: [60, 60], speed: 95, hopAmp: 18, exp: 960,
+          dmg: [52, 52], speed: 95, hopAmp: 18, exp: 960,
           gold: [240, 360], drop: { icon: 49, name: "霧瀾北蛾翼" },
           headOffs: [68, 64, 69.5, 65] },
   northspirit: { name: "觀瀾北靈", img: "northspirit.webp", hp: 2850,
-          dmg: [63, 63], speed: 70, hopAmp: 8, exp: 1100,
+          dmg: [54, 54], speed: 70, hopAmp: 8, exp: 1100,
           gold: [285, 415], drop: { icon: 50, name: "觀瀾北靈核" },
           headOffs: [71, 71.5, 73, 74] },
   northdragon: { name: "瀾海北巨龍", img: "northdragon.webp",
-          hp: 17400, dmg: [64, 64], speed: 60, hopAmp: 8, exp: 8600,
+          hp: 17400, dmg: [54, 54], speed: 60, hopAmp: 8, exp: 8600,
           gold: [2850, 4000], drop: { icon: 51, name: "瀾海北龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 164.2, 165.2, 164.2] },
   // v1.27.0 surgepeak monsters (Lv98-100 field; boss guaranteed card,
   // boss damage only slightly above northdragon per balance note)
   peakfox: { name: "瀾海極狐", img: "peakfox.webp", hp: 2450,
-          dmg: [60, 60], speed: 130, hopAmp: 16, exp: 980,
+          dmg: [50, 50], speed: 130, hopAmp: 16, exp: 980,
           gold: [245, 365], drop: { icon: 52, name: "瀾海極狐尾毛" },
           headOffs: [66.0, 68.5, 64.5, 68.0] },
   peakmoth: { name: "霧極蛾", img: "peakmoth.webp", hp: 2550,
-          dmg: [62, 62], speed: 95, hopAmp: 18, exp: 1040,
+          dmg: [52, 52], speed: 95, hopAmp: 18, exp: 1040,
           gold: [260, 390], drop: { icon: 53, name: "霧極蛾翼" },
           headOffs: [68.0, 70.5, 63.5, 63.5] },
   peakspirit: { name: "觀極靈", img: "peakspirit.webp", hp: 3050,
-          dmg: [65, 65], speed: 70, hopAmp: 8, exp: 1180,
+          dmg: [54, 54], speed: 70, hopAmp: 8, exp: 1180,
           gold: [305, 445], drop: { icon: 54, name: "觀極靈核" },
           headOffs: [71.0, 70.0, 68.0, 70.5] },
   peakdragon: { name: "瀾海極巨龍", img: "peakdragon.webp",
-          hp: 19200, dmg: [66, 66], speed: 60, hopAmp: 8, exp: 9400,
+          hp: 19200, dmg: [54, 54], speed: 60, hopAmp: 8, exp: 9400,
           gold: [3100, 4350], drop: { icon: 55, name: "瀾海極龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 166.2, 157.3, 164.2] },
   // v1.28.0 surgesky monsters (boss guaranteed card, headOffs measured)
   skyfox: { name: "瀾海天狐", img: "skyfox.webp", hp: 2650,
-          dmg: [62, 62], speed: 130, hopAmp: 16, exp: 1060,
+          dmg: [52, 52], speed: 130, hopAmp: 16, exp: 1060,
           gold: [265, 395], drop: { icon: 56, name: "瀾海天狐尾毛" },
           headOffs: [66.0, 65.5, 62.0, 65.0] },
   skymoth: { name: "霧天蛾", img: "skymoth.webp", hp: 2750,
-          dmg: [64, 64], speed: 95, hopAmp: 18, exp: 1120,
+          dmg: [54, 54], speed: 95, hopAmp: 18, exp: 1120,
           gold: [275, 410], drop: { icon: 57, name: "霧天蛾翼" },
           headOffs: [68.0, 69.0, 69.0, 70.5] },
   skyspirit: { name: "觀天靈", img: "skyspirit.webp", hp: 3250,
-          dmg: [67, 67], speed: 70, hopAmp: 8, exp: 1260,
+          dmg: [56, 56], speed: 70, hopAmp: 8, exp: 1260,
           gold: [320, 470], drop: { icon: 58, name: "觀天靈核" },
           headOffs: [71.0, 72.5, 69.5, 71.5] },
   skydragon: { name: "瀾海天巨龍", img: "skydragon.webp",
-          hp: 20800, dmg: [68, 68], speed: 60, hopAmp: 8, exp: 10200,
+          hp: 20800, dmg: [56, 56], speed: 60, hopAmp: 8, exp: 10200,
           gold: [3400, 4750], drop: { icon: 59, name: "瀾海天龍鱗" },
           displayH: 190, rareChance: 1,
           headOffs: [164.2, 162.2, 164.2, 162.2] },
+  // v1.29.0 surgestar monsters (boss guaranteed card, headOffs
+  // measured; damage capped so an escape is potion-survivable)
+  astralfox: { name: "瀾海星狐", img: "astralfox.webp", hp: 2850,
+          dmg: [52, 52], speed: 130, hopAmp: 16, exp: 1140,
+          gold: [285, 425], drop: { icon: 60, name: "瀾海星狐尾毛" },
+          headOffs: [66.0, 77.0, 78.5, 67.5] },
+  astralmoth: { name: "霧星蛾", img: "astralmoth.webp", hp: 2950,
+          dmg: [54, 54], speed: 95, hopAmp: 18, exp: 1200,
+          gold: [295, 440], drop: { icon: 61, name: "霧星蛾翼" },
+          headOffs: [68.0, 64.5, 67.5, 66.0] },
+  astralspirit: { name: "觀星靈", img: "astralspirit.webp", hp: 3450,
+          dmg: [56, 56], speed: 70, hopAmp: 8, exp: 1340,
+          gold: [340, 500], drop: { icon: 62, name: "觀星靈核" },
+          headOffs: [71.0, 71.0, 73.0, 72.5] },
+  astraldragon: { name: "瀾海星巨龍", img: "astraldragon.webp",
+          hp: 22500, dmg: [56, 56], speed: 55, hopAmp: 8, exp: 11000,
+          gold: [3650, 5100], drop: { icon: 63, name: "瀾海星龍鱗" },
+          displayH: 190, rareChance: 1,
+          headOffs: [164.2, 166.2, 166.2, 166.2] },
 };
 export const RARE_DROP = { icon: 3, name: "星輝卡片", chance: 0.35 };
 export const NPC_TYPES = {
@@ -3398,6 +3596,9 @@ export const NPC_TYPES = {
   surgeskypostInnkeeper: { img: "surgeskypost-innkeeper.webp" },
   surgeskypostSmith: { img: "surgeskypost-smith.webp" },
   surgeskypostResident: { img: "surgeskypost-resident.webp" },
+  surgestarpostInnkeeper: { img: "surgestarpost-innkeeper.webp" },
+  surgestarpostSmith: { img: "surgestarpost-smith.webp" },
+  surgestarpostResident: { img: "surgestarpost-resident.webp" },
 };
 
 export const SPAWN = MAPS.town.spawn;
@@ -3533,13 +3734,37 @@ export function drawOrder(map, ents) {
 // sample points fall inside that occluder is truly occluded: main.js
 // does not draw its nameplate/HP at all (same depth order as the body,
 // foreground redraw covers it). In front of the object = full plate.
-export function occludingForeground(map, e, headOff = 168) {
-  const plateY = e.y - headOff - 26;
-  const pts = [];
-  for (const dx of [-52, -26, 0, 26, 52]) pts.push([e.x + dx, plateY]);
-  pts.push([e.x, e.y - headOff], [e.x, e.y - 90], [e.x, e.y - 40]);
+// v1.29.0 video fix: occlusion triggers on BODY-RECT overlap with
+// the foreground polygon (not sparse sample points, which missed
+// statue/tree/stall edges covering half the body). Rect = plate
+// width x head-to-feet (includeFeet) or head-to-shins (plate).
+function segIntersect(a, b, c, d) {
+  const cross = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) -
+                             (q[1] - p[1]) * (r[0] - p[0]);
+  const d1 = cross(c, d, a), d2 = cross(c, d, b);
+  const d3 = cross(a, b, c), d4 = cross(a, b, d);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+export function bodyRect(e, headOff = 168, includeFeet = false) {
+  return { x0: e.x - 46, x1: e.x + 46,
+           y0: e.y - headOff - 26, y1: includeFeet ? e.y : e.y - 30 };
+}
+export function rectPolyOverlap(r, poly) {
+  const corners = [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]];
+  if (corners.some(([x, y]) => pointInPolygon(poly, x, y))) return true;
+  if (poly.some(([x, y]) => x >= r.x0 && x <= r.x1 &&
+                            y >= r.y0 && y <= r.y1)) return true;
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < poly.length; j++)
+      if (segIntersect(corners[i], corners[(i + 1) % 4],
+                       poly[j], poly[(j + 1) % poly.length])) return true;
+  return false;
+}
+export function occludingForeground(map, e, headOff = 168,
+                                    includeFeet = false) {
+  const r = bodyRect(e, headOff, includeFeet);
   return (map.foreground || []).filter((f) => f.baseY > e.y &&
-    pts.some(([x, y]) => pointInPolygon(f.poly, x, y)));
+    rectPolyOverlap(r, f.poly));
 }
 export function plateOccluded(map, e, headOff = 168) {
   return occludingForeground(map, e, headOff).length > 0;
@@ -3665,21 +3890,22 @@ export function makeCamera() {
       this.vw = w; this.vh = h;
       // portrait phones: fit ~760 world units across (playable,
       // body visible); landscape keeps the 1280x720 framing
-      this.scale = h > w ? w / 760 : Math.max(w / 1280, h / 720);
+      this.baseScale = h > w ? w / 760 : Math.max(w / 1280, h / 720);
+      this.scale = this.baseScale;
       this.portrait = h > w;
     },
     follow(e, map = MAPS.town) {
-      // portrait: center the player exactly (spawn body+plate fully
-      // in frame, not pushed to an edge by map clamping)
-      if (this.portrait) {
-        const hw2 = this.vw / this.scale / 2, hh2 = this.vh / this.scale / 2;
-        this.x = Math.min(map.w - hw2 + 160, Math.max(hw2 - 160, e.x));
-        this.y = Math.min(map.h - hh2 + 160, Math.max(hh2 - 160, e.y));
-        return;
-      }
+      // v1.29.0 video fix: camera NEVER shows outside the map
+      // (portrait view height 760*vh/vw exceeded 1152-tall maps =
+      // green blank bands). Zoom in just enough that the view fits
+      // inside the map, then clamp the center inside the map.
+      this.scale = Math.max(this.baseScale || this.scale,
+                            this.vw / map.w, this.vh / map.h);
       const hw = this.vw / this.scale / 2, hh = this.vh / this.scale / 2;
-      this.x = map.w <= hw * 2 ? map.w / 2 : Math.min(map.w - hw, Math.max(hw, e.x));
-      this.y = map.h <= hh * 2 ? map.h / 2 : Math.min(map.h - hh, Math.max(hh, e.y));
+      this.x = map.w <= hw * 2 ? map.w / 2
+        : Math.min(map.w - hw, Math.max(hw, e.x));
+      this.y = map.h <= hh * 2 ? map.h / 2
+        : Math.min(map.h - hh, Math.max(hh, e.y));
     },
     toScreen(x, y) {
       return [(x - this.x) * this.scale + this.vw / 2,
